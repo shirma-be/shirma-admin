@@ -409,7 +409,7 @@ async function del(){
 }
 
 /* ---------- Routing ---------- */
-$('nav').insertAdjacentHTML('beforeend',MODULES.map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
+$('navUser').insertAdjacentHTML('beforebegin',MODULES.map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
 function route(){
  const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, v=m?m.id:'accueil';
  if(m!==mod){ closeCard(); $('q').value=''; }
