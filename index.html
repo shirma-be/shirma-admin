@@ -470,6 +470,7 @@ sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY') showAuth('a-setpw
  const {data:{session}}=await sb.auth.getSession();
  if(session&&FLOW){ $('spTitle').textContent=FLOW==='invite'?'Bienvenue ! Choisissez votre mot de passe':'Choisissez un nouveau mot de passe'; $('who').textContent=session.user.email||''; showAuth('a-setpw'); return; }
  if(session) enter(session); else showAuth('a-login');
+ if(/error_code=otp_expired|error=access_denied/.test(location.hash)){ $('liErr').textContent='Ce lien a expiré ou a déjà été utilisé. Cliquez sur « Mot de passe oublié ? » pour recevoir un nouveau lien.'; history.replaceState(null,'',location.pathname); }
 })();
 }
 </script>
