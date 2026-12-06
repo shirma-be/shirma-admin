@@ -4,7 +4,8 @@ Portail d'administration de Shirma : entités juridiques et comptes bancaires.
 
 - **Front-end :** une page statique (`index.html`), sans étape de build.
 - **Données et connexion :** Supabase (projet « Projet Automatisation Shirma »). L'accès est protégé par la connexion Supabase et des règles row-level security : seuls les utilisateurs connectés peuvent lire et modifier les données.
-- **Hébergement :** Netlify, publié depuis la branche `main`.
+- **Hébergement :** Netlify (https://shirma-admin.netlify.app), publié automatiquement à chaque push sur `main`.
+- **Dépôt public :** le code ne contient aucun secret. La clé Supabase présente dans `index.html` est la clé *publishable*, prévue pour être publique ; les données restent protégées par la connexion et les règles row-level security.
 
 ## Gérer les utilisateurs
 
