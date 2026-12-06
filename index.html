@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shirma Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm back-office tool, precise, nothing decorative.
+   IDEA: a company register (registre des sociétés), one line per entity, a record card to edit.
+   PICTURE: the register table itself, right under the band.
+   COLOUR and TYPE: sky band #4fb3e8, ink #10223a, orange #ff7a1a for primary action; Outfit + Inter.
+   LAYOUT: colour band with title and counts, toolbar, register, slide-in record card. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#93a4b8);
+ --line:light-dark(#dde4ec,#1f3149);--soft:light-dark(#f3f7fb,#102036);--sky:#4fb3e8;--skyd:light-dark(#4fb3e8,#123a5c);
+ --or:#ff7a1a;--bad:light-dark(#c62828,#ff8a80);--ok:light-dark(#1b7a43,#7fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.top{background:var(--skyd);color:#10223a}
+:root[data-theme=dark] .top{color:#e8eef6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#e8eef6}}
+.top h1{font-size:clamp(32px,4.5vw,46px)}
+.top p{margin:8px 0 0;max-width:62ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:20px}
+.figs b{display:block;font:600 32px/1 Outfit,sans-serif}
+.figs span{font-size:14px}
+.wrap{max-width:1240px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
+.bar input{flex:1 1 240px;width:auto}.bar select{flex:0 1 170px;width:auto}
+button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--or);border-color:var(--or);color:#1a0d00;font-weight:600}
+button.del{color:var(--bad);border-color:currentColor}
+button:disabled{opacity:.5;cursor:default}
+.note{padding:14px 16px;border-radius:8px;background:var(--soft);border:1px solid var(--line);margin-bottom:16px}
+.note.err{border-color:var(--bad)}
+.note b{display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
+.nowrap{white-space:nowrap}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.on{color:var(--ok)}.off{color:var(--mute)}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+.scrim{position:fixed;inset:0;background:rgb(6 14 26/.45);display:none;z-index:5}
+.card{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:6;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgb(0 0 0/.18)}
+.open .scrim{display:block}.open .card{transform:none}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+.card header{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}
+.card h2{font-size:24px}
+.card form{padding:20px 24px;overflow-y:auto;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 14px;align-content:start}
+.f{display:flex;flex-direction:column;gap:4px}.f.w{grid-column:1/-1}
+.f label{font-size:14px;font-weight:500}.f small{color:var(--mute);font-size:13px}
+.f .e{color:var(--bad);font-size:13px;min-height:0}
+.chk{flex-direction:row;align-items:center;gap:10px}.chk input{width:22px;min-height:22px;height:22px}
+.card footer{padding:16px 24px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card footer .sp{flex:1}
+.confirm{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;display:none;max-width:90vw}
+.meta{color:var(--mute);font-size:13px;grid-column:1/-1}
+.nav{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:0 max(5vw,16px);background:#10223a;color:#fff;min-height:56px}
+.nav .brand{font:600 18px Outfit,sans-serif;margin-right:12px;color:#fff;text-decoration:none}
+.nav a.l{color:#c9d7e6;text-decoration:none;padding:16px 2px;border-bottom:3px solid transparent;font-weight:500}
+.nav a.l[aria-current=page]{color:#fff;border-color:var(--or)}
+.view[hidden]{display:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
+a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
+.tile h2{font-size:24px}.tile .big{font:600 40px/1 Outfit,sans-serif}
+.tile .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.tile.soon{border-style:dashed;color:var(--mute)}
+.sec{font:600 20px Outfit,sans-serif;margin:32px 0 12px}
+.recent{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.recent li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.recent a{color:var(--ink);font-weight:600}
+.recent span{color:var(--mute);font-size:14px}
+.nu{margin-left:auto;display:flex;align-items:center;gap:12px;color:#c9d7e6;font-size:14px}
+.nu button{min-height:36px;background:transparent;color:#fff;border-color:#3a5272}
+#auth{position:fixed;inset:0;z-index:20;background:var(--skyd);display:grid;place-items:center;padding:16px;overflow:auto}
+#auth[hidden]{display:none}
+.box{width:min(420px,100%);background:var(--bg);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgb(16 34 58/.25)}
+.box h1{font-size:30px}.box p{margin:0;color:var(--mute)}
+.box .e{color:var(--bad);font-size:14px}.box .s{font-size:14px}
+.lnk{border:0;background:none;color:var(--ink);text-decoration:underline;min-height:36px}
+body.locked{overflow:hidden}
+#extra{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+#lkList{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.lk{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-weight:400!important}
+.lk input{width:22px;min-height:22px;height:22px;flex:none}.lk>span{flex:1}.lk .s,#lkList .s{color:var(--mute);font-size:13px}
+.lkAdd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px}
+@media(max-width:600px){.lkAdd{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.card form{grid-template-columns:minmax(0,1fr)}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="nav" aria-label="Navigation principale" id="nav">
+ <a class="brand" href="#accueil">Shirma Admin</a>
+ <a class="l" href="#accueil" data-v="accueil">Accueil</a>
+ <span class="nu" id="navUser" hidden><span id="who"></span><button type="button" id="logout">Déconnexion</button></span>
+</nav>
+
+<div class="view" id="v-accueil">
+<section class="band top">
+ <div class="wrap">
+  <h1>Portail d’administration</h1>
+  <p>Gérez ici les données administratives de Shirma. Chaque module ouvre un registre que vous pouvez consulter et modifier.</p>
+ </div>
+</section>
+<main class="band"><div class="wrap">
+ <div id="hmsg" class="note" hidden></div>
+ <div class="tiles" id="tiles"></div>
+ <h2 class="sec">Dernières modifications</h2>
+ <ul class="recent" id="hRecent"><li><span>Chargement…</span></li></ul>
+</div></main>
+</div>
+
+<div class="view" id="v-mod" hidden>
+<section class="band top">
+ <div class="wrap">
+  <h1 id="mTitle"></h1>
+  <p id="mIntro"></p>
+  <div class="figs" id="mFigs"></div>
+ </div>
+</section>
+<main class="band"><div class="wrap">
+ <div id="msg" class="note" hidden></div>
+ <div class="bar">
+  <input id="q" type="search" aria-label="Rechercher">
+  <button id="rf" type="button">Actualiser</button>
+  <button id="add" class="pri" type="button" disabled></button>
+ </div>
+ <table class="stack">
+  <thead><tr id="mHead"></tr></thead>
+  <tbody id="rows"></tbody>
+ </table>
+</div></main>
+</div>
+
+<div id="ov">
+ <div class="scrim" id="scrim"></div>
+ <aside class="card" role="dialog" aria-modal="true" aria-labelledby="ct">
+  <header><h2 id="ct"></h2><button type="button" id="x" aria-label="Fermer">Fermer</button></header>
+  <form id="fm" novalidate>
+   <div id="fields" style="display:contents"></div>
+   <div id="extra" class="f w"></div>
+   <div class="meta" id="meta"></div>
+   <div class="note err confirm" id="cf" hidden><b>Supprimer cet élément ?</b>Il sera retiré de Supabase. Cette action est définitive.<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button type="button" class="del" id="cfy">Oui, supprimer</button><button type="button" id="cfn">Conserver</button></div></div>
+  </form>
+  <footer><button type="button" class="del" id="dl">Supprimer</button><span class="sp"></span><button type="button" id="cn">Annuler</button><button type="submit" form="fm" class="pri" id="sv">Enregistrer</button></footer>
+ </aside>
+</div>
+<div id="auth" hidden>
+ <form id="a-login" class="box" novalidate>
+  <h1>Shirma Admin</h1><p>Connectez-vous avec l’email et le mot de passe de votre invitation.</p>
+  <div class="f"><label for="liEmail">Adresse email</label><input id="liEmail" type="email" autocomplete="username" required></div>
+  <div class="f"><label for="liPw">Mot de passe</label><input id="liPw" type="password" autocomplete="current-password" required></div>
+  <span class="e" id="liErr" role="alert"></span>
+  <button class="pri" id="liBtn" type="submit">Se connecter</button>
+  <button type="button" class="lnk" id="toForgot">Mot de passe oublié ?</button>
+ </form>
+ <form id="a-forgot" class="box" hidden novalidate>
+  <h1>Mot de passe oublié</h1><p>Recevez un lien par email pour choisir un nouveau mot de passe.</p>
+  <div class="f"><label for="fgEmail">Adresse email</label><input id="fgEmail" type="email" required></div>
+  <span class="s" id="fgMsg" role="status"></span>
+  <button class="pri" type="submit">Envoyer le lien</button>
+  <button type="button" class="lnk" id="toLogin">Retour à la connexion</button>
+ </form>
+ <form id="a-setpw" class="box" hidden novalidate>
+  <h1 id="spTitle">Choisissez un nouveau mot de passe</h1>
+  <div class="f"><label for="spPw">Nouveau mot de passe</label><input id="spPw" type="password" autocomplete="new-password" minlength="8"></div>
+  <div class="f"><label for="spPw2">Confirmez le mot de passe</label><input id="spPw2" type="password" autocomplete="new-password"></div>
+  <span class="e" id="spErr" role="alert"></span>
+  <button class="pri" type="submit">Enregistrer le mot de passe</button>
+ </form>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+{
+const PROJECT='menucmsznhsmdlardwae', SERVER='Supabase';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lit=v=>v===null||v===undefined||v===''?'null':"'"+String(v).replace(/'/g,"''")+"'";
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const dt=d=>d?new Date(d).toLocaleString('fr-BE',{dateStyle:'medium',timeStyle:'short'}):'';
+
+// Belgian enterprise number and IBAN checks
+const digits=s=>String(s||'').replace(/\D/g,'');
+const bceOk=d=>/^[01]\d{9}$/.test(d)&&97-(Number(d.slice(0,8))%97)===Number(d.slice(8));
+const bceFmt=d=>d.length===10?d.slice(0,4)+'.'+d.slice(4,7)+'.'+d.slice(7):d;
+const ibanClean=s=>String(s||'').replace(/\s/g,'').toUpperCase();
+function ibanOk(i){
+ if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(i)) return false;
+ if(i.startsWith('BE')&&i.length!==16) return false;
+ const r=(i.slice(4)+i.slice(0,4)).replace(/[A-Z]/g,c=>String(c.charCodeAt(0)-55));
+ let m=0; for(const ch of r) m=(m*10+Number(ch))%97; return m===1;
+}
+const ibanFmt=i=>String(i||'').replace(/(.{4})/g,'$1 ').trim();
+const addr=r=>[[r.street,r.street_number].filter(Boolean).join(' ')+(r.box?' bte '+r.box:''),[r.postal_code,r.city].filter(Boolean).join(' ')].filter(s=>s.trim()).join(', ');
+
+const BANKS=['Argenta','Banque Degroof Petercam','Banque J. Van Breda','Banque Nagelmackers','Belfius','Beobank','BNP Paribas Fortis','bunq','CBC Banque','CPH Banque','Crelan','Delen Private Bank','Deutsche Bank','Europabank','Fintro','Hello bank!','ING Belgique','KBC','KBC Brussels','Keytrade Bank','MeDirect','N26','Revolut','Triodos','vdk bank','Wise'];
+const accountsOf=id=>(data.comptes||[]).filter(a=>a.legal_entity_id===id);
+const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
+/* ---------- Modules: add a new table here ---------- */
+const MODULES=[
+ {id:'entites', table:'public.legal_entity', title:'Entités juridiques', one:'entreprise', add:'Nouvelle entreprise', fem:true,
+  intro:'Les entreprises du registre Shirma : identité, adresse, administrateur et comptes bancaires liés.',
+  search:'Rechercher : nom, n° d’entreprise, administrateur, ville, email',
+  fields:[
+   {k:'name',l:'Entité Juridique',req:1,w:1},
+   {k:'legal_form',l:'Statut juridique',select:['Personne physique','SRL','SA','SC','SNC','SComm','ASBL','Fondation','Entreprise individuelle','SAS','SARL'],other:1,otherL:'Autre statut…',otherPh:'Statut juridique'},
+   {k:'enterprise_number',l:'Numéro entreprise',ph:'0123.456.749',hint:'10 chiffres (BCE)',im:'numeric',
+    norm:v=>{const d=digits(v);return d.length===10&&bceOk(d)?bceFmt(d):d.length===9?d:v;},
+    check:v=>{const d=digits(v);return d.length===9||bceOk(d)?'':'Numéro invalide : 10 chiffres commençant par 0 ou 1, avec un contrôle valide.';}},
+   {k:'street',l:'Rue',w:1},{k:'street_number',l:'Numéro'},{k:'box',l:'Boîte'},
+   {k:'postal_code',l:'Code postal',im:'numeric'},{k:'city',l:'Localité'},
+   {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()},
+   {k:'admin_name',l:'Nom administrateur'},
+   {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+32 470 12 34 56',check:v=>/^\+?[\d\s./-]{8,20}$/.test(v)?'':'Numéro GSM invalide.'},
+   {k:'email',l:'Adresse email',type:'email',check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email incomplète.'}],
+  extra:{render:renderLinks, after:saveLinks},
+  cols:[
+   ['Entité Juridique',r=>'<span class="n">'+esc(r.name)+'</span>'+(r.legal_form?'<div class="s nowrap">'+esc(r.legal_form)+'</div>':'')],
+   ['N° entreprise',r=>esc(r.enterprise_number),'nowrap'],
+   ['Administrateur',r=>esc(r.admin_name)],
+   ['Adresse',r=>esc(addr(r))],
+   ['Contact',r=>esc(r.email)+(r.mobile_phone?'<div class="s nowrap">'+esc(r.mobile_phone)+'</div>':'')],
+   ['Comptes bancaires',r=>accountsOf(r.id).map(a=>'<div class="nowrap">'+esc(a.bank_name)+' <span class="s">'+esc(ibanFmt(a.account_number))+'</span></div>').join('')]],
+  keys:['name','admin_name','city','email','legal_form','mobile_phone','enterprise_number'],
+  figs:rs=>[[rs.length,'entreprises'],[rs.filter(r=>accountsOf(r.id).length).length,'avec compte bancaire'],[rs.filter(r=>r.admin_name).length,'avec administrateur']]},
+ {id:'comptes', table:'public.bank_account', title:'Comptes bancaires', one:'compte bancaire', add:'Nouveau compte bancaire',
+  intro:'Les comptes bancaires gérés par Shirma, chacun pouvant être lié à une entité juridique.',
+  search:'Rechercher : banque, numéro de compte ou entité',
+  fields:[{k:'bank_name',l:'Nom de la banque',req:1,w:1,select:BANKS,other:1},
+   {k:'account_type',l:'Type de compte',w:1,select:['Compte à vue','Compte d’épargne','Compte à terme','Compte-titres','Garantie locative'],other:1,otherL:'Autre type…',otherPh:'Type de compte'},
+   {k:'account_number',l:'Numéro de compte (IBAN)',req:1,w:1,ph:'BE68 5390 0754 7034',show:ibanFmt,norm:ibanClean,
+    check:v=>ibanOk(v)?'':'IBAN invalide : vérifiez les chiffres (un IBAN belge compte 16 caractères).'},
+   {k:'legal_entity_id',l:'Entité juridique',w:1,opts:()=>[['__pp','Personne physique'],...(data.entites||[]).map(e=>[e.id,e.name])],
+    set:r=>r.is_natural_person?'__pp':(r.legal_entity_id||''), get:x=>({legal_entity_id:x==='__pp'?'':x, is_natural_person:x==='__pp'})}],
+  cols:[['Nom de la banque',r=>'<span class="n">'+esc(r.bank_name)+'</span>'],['Type',r=>esc(r.account_type)],['Numéro de compte',r=>esc(ibanFmt(r.account_number)),'nowrap'],['Entité juridique',r=>r.is_natural_person?'Personne physique':esc(entName(r.legal_entity_id))],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  keys:['bank_name','account_type','account_number',r=>r.is_natural_person?'personne physique':entName(r.legal_entity_id)],
+  more:['is_natural_person'],
+  figs:rs=>[[rs.length,'comptes bancaires'],[new Set(rs.map(r=>r.bank_name)).size,'banques']]}
+];
+const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
+const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):r[m.fields[0].k];
+
+let signedIn=false, mod=null, cur=null, busy=false, pendingOpen=null;
+const data={}, errs={};
+
+const SUPABASE_URL='https://menucmsznhsmdlardwae.supabase.co';
+const SUPABASE_KEY='sb_publishable_GgEByuo0kb3BPkXAJicNnw_9sHtIs7D'; // publishable key: safe in the browser, access is enforced by row-level security
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const nz=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v===''?null:v]));
+const ok=({data,error})=>{ if(error) throw error; return data; };
+function errText(e){
+ const s=String((e?.code||'')+' '+(e?.message||e)+' '+(e?.details||''));
+ if(/JWT|not authenticated|permission denied/i.test(s)) return 'Accès refusé : reconnectez-vous.';
+ if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
+ if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
+ if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':'Ce numéro d’entreprise existe déjà.';
+ return s.length>300?s.slice(0,300)+'…':s;
+}
+function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800);}
+
+async function loadMod(m){
+ try{
+  const k0=m.fields[0].k;
+  data[m.id]=ok(await sb.from(m.table.replace('public.','')).select(['id',...m.fields.map(f=>f.k),...(m.more||[]),'created_at','updated_at'].join(','))).sort((x,y)=>String(x[k0]??'').localeCompare(String(y[k0]??''),'fr',{sensitivity:'base'}));
+  delete errs[m.id];
+ }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
+}
+async function loadAll(){ await Promise.all(MODULES.map(loadMod)); renderHome(); if(mod) renderMod(); }
+
+/* ---------- Home ---------- */
+function renderHome(){
+ $('tiles').innerHTML=MODULES.map(m=>{const rs=data[m.id], n=rs?rs.length:null;
+  return '<a class="tile" href="#'+m.id+'"><h2>'+esc(m.title)+'</h2><span class="big">'+(n==null?'–':n)+'</span><span>'+
+   esc(errs[m.id]?errs[m.id]:n==null?'Chargement…':(n===1?m.one:m.title.toLowerCase())+(n===1?(m.fem?' enregistrée':' enregistré'):(m.fem?' enregistrées':' enregistrés')))+
+   '</span><span class="row"><button type="button" class="pri" data-add="'+m.id+'">'+esc(m.add)+'</button></span></a>';}).join('')+
+  '<div class="tile soon"><h2>Prochain module</h2><span>Les prochains registres et formulaires du portail apparaîtront ici.</span></div>';
+ const all=MODULES.flatMap(m=>(data[m.id]||[]).map(r=>({m,r})));
+ const rec=all.sort((a,b)=>String(b.r.updated_at).localeCompare(String(a.r.updated_at))).slice(0,6);
+ $('hRecent').innerHTML=rec.length?rec.map(({m,r})=>'<li><a href="#'+m.id+'" data-m="'+m.id+'" data-id="'+esc(r.id)+'">'+esc(label(m)(r))+'</a><span>'+esc(m.title)+' · '+esc(dt(r.updated_at))+'</span></li>').join(''):'<li><span>'+(Object.keys(data).length?'Aucune modification pour l’instant.':'Chargement…')+'</span></li>';
+}
+
+/* ---------- Module view ---------- */
+function renderMod(){
+ const m=mod, rs=data[m.id]||[];
+ $('mTitle').textContent=m.title; $('mIntro').textContent=m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
+ $('mFigs').innerHTML=m.figs(rs).map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+esc(t)+'</span></div>').join('');
+ $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
+ if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
+ $('add').disabled=!signedIn||!!errs[m.id];
+ const q=$('q').value.trim().toLowerCase(), qd=digits(q);
+ const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
+ const span=m.cols.length;
+ $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
+  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'" tabindex="0">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>').join('')
+  :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?'Aucun résultat pour cette recherche.':'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
+}
+
+
+/* ---------- Comptes liés à une entité ---------- */
+let newAccts=[];
+function renderLinks(r){
+ newAccts=[]; const me=r?r.id:null;
+ $('extra').innerHTML='<label>Comptes bancaires liés</label><div id="lkList"></div>'+
+  '<div class="lkAdd"><select id="lkBank" aria-label="Banque du nouveau compte"><option value="">Banque…</option>'+BANKS.map(b=>'<option>'+esc(b)+'</option>').join('')+'</select>'+
+  '<input id="lkIban" placeholder="IBAN du nouveau compte" aria-label="IBAN du nouveau compte" autocapitalize="characters">'+
+  '<button type="button" id="lkBtn">Ajouter</button></div><span class="e" id="lkErr"></span>'+
+  '<small>Cochez les comptes à lier à cette entité. Un compte ne peut être lié qu’à une seule entité.</small>';
+ drawLinks(me, new Set(accountsOf(me).map(a=>a.id)));
+ $('lkBtn').addEventListener('click',()=>{
+  const b=$('lkBank').value, i=ibanClean($('lkIban').value);
+  const err=!b?'Choisissez la banque.':!ibanOk(i)?'IBAN invalide.':(data.comptes||[]).some(a=>a.account_number===i)||newAccts.some(a=>a.account_number===i)?'Ce compte existe déjà : cochez-le dans la liste.':'';
+  $('lkErr').textContent=err; if(err) return;
+  newAccts.push({bank_name:b,account_number:i}); $('lkBank').value=''; $('lkIban').value='';
+  drawLinks(me, checkedIds());
+ });
+}
+function checkedIds(){return new Set([...document.querySelectorAll('#lkList input[data-a]:checked')].map(c=>c.dataset.a));}
+function drawLinks(me, checked){
+ const all=data.comptes||[];
+ const items=all.map(a=>'<label class="lk"><input type="checkbox" data-a="'+esc(a.id)+'"'+(checked.has(a.id)?' checked':'')+'><span><b>'+esc(a.bank_name)+'</b> '+esc(ibanFmt(a.account_number))+
+   (a.legal_entity_id&&a.legal_entity_id!==me?' <span class="s">(actuellement : '+esc(entName(a.legal_entity_id))+')</span>':a.is_natural_person?' <span class="s">(actuellement : personne physique)</span>':'')+'</span></label>').join('')+
+  newAccts.map((a,n)=>'<label class="lk"><input type="checkbox" checked disabled><span><b>'+esc(a.bank_name)+'</b> '+esc(ibanFmt(a.account_number))+' <span class="s">(nouveau, créé à l’enregistrement)</span></span><button type="button" class="lkRm" data-n="'+n+'">Retirer</button></label>').join('');
+ $('lkList').innerHTML=items||'<p class="s">Aucun compte bancaire pour l’instant. Ajoutez-en un ci-dessous.</p>';
+ for(const b of document.querySelectorAll('.lkRm')) b.addEventListener('click',e=>{e.preventDefault(); newAccts.splice(Number(b.dataset.n),1); drawLinks(me, checkedIds());});
+}
+async function saveLinks(id){
+ if(!UUID.test(id)) return;
+ const on=[...checkedIds()].filter(x=>UUID.test(x));
+ const T=sb.from('bank_account');
+ let un=sb.from('bank_account').update({legal_entity_id:null}).eq('legal_entity_id',id);
+ if(on.length) un=un.not('id','in','('+on.join(',')+')');
+ ok(await un);
+ if(on.length) ok(await sb.from('bank_account').update({is_natural_person:false,legal_entity_id:id}).in('id',on));
+ if(newAccts.length) ok(await T.insert(newAccts.map(a=>({bank_name:a.bank_name,account_number:a.account_number,legal_entity_id:id}))));
+ newAccts=[];
+}
+/* ---------- Form ---------- */
+function buildForm(m){
+ $('fields').innerHTML=m.fields.map(f=>'<div class="f'+(f.w?' w':'')+'"><label for="f_'+f.k+'">'+esc(f.l)+(f.req?' *':'')+'</label>'+
+  (f.opts?'<select id="f_'+f.k+'" name="'+f.k+'"><option value="">Aucune</option>'+f.opts().map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select>':
+  f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">Choisir…</option>'+f.select.map(o=>'<option>'+esc(o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
+   (f.other?'<input id="f_'+f.k+'_o" placeholder="'+esc(f.otherPh||'Nom de la banque')+'" hidden style="margin-top:6px">':''):
+  '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+'>')+
+  (f.list?'<datalist id="dl_'+f.k+'">'+f.list.map(o=>'<option>'+esc(o)+'</option>').join('')+'</datalist>':'')+
+  (f.hint?'<small>'+esc(f.hint)+'</small>':'')+'<span class="e"></span></div>').join('');
+ for(const f of m.fields) if(f.other) $('f_'+f.k).addEventListener('change',e=>{const o=$('f_'+f.k+'_o'); o.hidden=e.target.value!=='__autre'; if(!o.hidden) o.focus();});
+ for(const f of m.fields) if(f.norm) $('f_'+f.k).addEventListener('blur',e=>{const v=e.target.value.trim(); if(v){const n=f.norm(v); e.target.value=f.show?f.show(n):n;}});
+}
+function openCard(r){
+ if(!mod) return; const m=mod; cur=r||null; buildForm(m);
+ $('cf').hidden=true; $('ct').textContent=r?'Modifier : '+label(m)(r):m.add; $('dl').hidden=!r;
+ for(const f of m.fields){const el=$('f_'+f.k); const v=r?r[f.k]:f.def;
+  if(f.opts) el.value=f.set?(r?f.set(r):''):(v||'');
+  else if(f.select){ const known=v==null||v===''||f.select.includes(v); el.value=known?(v||''):'__autre'; if(f.other){const o=$('f_'+f.k+'_o'); o.hidden=known; o.value=known?'':v;} }
+  else el.value=v==null?'':f.show?f.show(v):String(v);}
+ $('extra').innerHTML=''; $('extra').hidden=!m.extra; if(m.extra) m.extra.render(r);
+ $('meta').textContent=r?'Créé le '+dt(r.created_at)+' · modifié le '+dt(r.updated_at):'';
+ document.body.classList.add('open'); setTimeout(()=>$('f_'+m.fields[0].k).focus(),50);
+}
+function closeCard(){document.body.classList.remove('open');cur=null;}
+function readForm(m){
+ const v={}, bad={};
+ for(const f of m.fields){ let x=$('f_'+f.k).value.trim(); if(x==='__autre') x=$('f_'+f.k+'_o').value.trim(); if(x&&f.norm) x=f.norm(x); v[f.k]=x;
+  if(!x&&f.req) bad[f.k]='Ce champ est obligatoire.'; else if(x&&f.check){const c=f.check(x); if(c) bad[f.k]=c;} }
+ for(const f of m.fields) $('f_'+f.k).parentElement.querySelector('.e').textContent=bad[f.k]||'';
+ return Object.keys(bad).length?null:v;
+}
+async function save(ev){
+ ev.preventDefault(); if(busy||!mod) return; const m=mod;
+ const v=readForm(m); if(!v) return;
+ const row={}; for(const f of m.fields){ if(f.get) Object.assign(row,f.get(v[f.k])); else row[f.k]=v[f.k]; }
+ const T=m.table.replace('public.',''), clean=nz(row);
+ busy=true; $('sv').disabled=true; $('sv').textContent='Enregistrement…';
+ try{
+  if(cur){ if(!UUID.test(cur.id)) throw new Error('Identifiant invalide');
+   ok(await sb.from(T).update(clean).eq('id',cur.id));
+   if(m.extra) await m.extra.after(cur.id);
+   toast('« '+label(m)(v)+' » enregistré');
+  }else{ const res=ok(await sb.from(T).insert(clean).select('id'));
+   if(m.extra&&res[0]&&UUID.test(res[0].id)) await m.extra.after(res[0].id);
+   toast('« '+label(m)(v)+' » ajouté'); }
+  closeCard(); await loadAll();
+ }catch(e){ toast(errText(e)); }
+ finally{busy=false;$('sv').disabled=false;$('sv').textContent='Enregistrer';}
+}
+async function del(){
+ if(!cur||busy||!mod||!UUID.test(cur.id)) return; const m=mod;
+ busy=true; $('cfy').disabled=true;
+ try{ ok(await sb.from(m.table.replace('public.','')).delete().eq('id',cur.id)); toast('« '+label(m)(cur)+' » supprimé'); closeCard(); await loadAll(); }
+ catch(e){ toast(errText(e)); }
+ finally{busy=false;$('cfy').disabled=false;}
+}
+
+/* ---------- Routing ---------- */
+$('nav').insertAdjacentHTML('beforeend',MODULES.map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
+function route(){
+ const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, v=m?m.id:'accueil';
+ if(m!==mod){ closeCard(); $('q').value=''; }
+ mod=m;
+ $('v-accueil').hidden=!!m; $('v-mod').hidden=!m;
+ for(const a of document.querySelectorAll('.nav a.l')){ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
+ if(m) renderMod();
+ window.scrollTo(0,0);
+ if(pendingOpen&&m){const p=pendingOpen;pendingOpen=null;openCard(p==='new'?null:(data[m.id]||[]).find(r=>r.id===p));}
+}
+window.addEventListener('hashchange',route);
+$('tiles').addEventListener('click',e=>{const b=e.target.closest('[data-add]'); if(!b) return; e.preventDefault(); e.stopPropagation(); if(!signedIn) return; pendingOpen='new'; location.hash=b.dataset.add;});
+$('hRecent').addEventListener('click',e=>{const a=e.target.closest('a[data-id]'); if(a) pendingOpen=a.dataset.id;});
+$('q').addEventListener('input',renderMod);
+$('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
+$('add').addEventListener('click',()=>openCard(null));
+const rowOpen=e=>{const tr=e.target.closest('tr[data-id]'); if(tr&&mod) openCard((data[mod.id]||[]).find(r=>r.id===tr.dataset.id));};
+$('rows').addEventListener('click',rowOpen);
+$('rows').addEventListener('keydown',e=>{if(e.key==='Enter') rowOpen(e);});
+$('fm').addEventListener('submit',save);
+$('x').addEventListener('click',closeCard); $('cn').addEventListener('click',closeCard); $('scrim').addEventListener('click',closeCard);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('open')) closeCard();});
+$('dl').addEventListener('click',()=>{$('cf').hidden=false;$('cf').scrollIntoView({block:'nearest'});});
+$('cfn').addEventListener('click',()=>$('cf').hidden=true); $('cfy').addEventListener('click',del);
+route(); renderHome();
+
+/* ---------- Connexion ---------- */
+const FLOW=(/type=(invite|recovery)/.exec(location.hash)||[])[1]||null;
+function showAuth(which){ for(const id of ['a-login','a-forgot','a-setpw']) $(id).hidden=id!==which; $('auth').hidden=!which; document.body.classList.toggle('locked',!!which); }
+async function enter(session){
+ signedIn=true; $('who').textContent=session.user.email||''; $('navUser').hidden=false; showAuth(null);
+ await loadAll(); route();
+}
+function leave(){ signedIn=false; $('navUser').hidden=true; for(const k in data) delete data[k]; showAuth('a-login'); }
+$('a-login').addEventListener('submit',async e=>{
+ e.preventDefault(); const b=$('liBtn'); b.disabled=true; $('liErr').textContent='';
+ const {data:d,error}=await sb.auth.signInWithPassword({email:$('liEmail').value.trim(),password:$('liPw').value});
+ b.disabled=false;
+ if(error) $('liErr').textContent=/invalid/i.test(error.message)?'Email ou mot de passe incorrect.':error.message; else enter(d.session);
+});
+$('toForgot').addEventListener('click',()=>{ $('fgEmail').value=$('liEmail').value; $('fgMsg').textContent=''; showAuth('a-forgot'); });
+$('toLogin').addEventListener('click',()=>showAuth('a-login'));
+$('a-forgot').addEventListener('submit',async e=>{
+ e.preventDefault(); const {error}=await sb.auth.resetPasswordForEmail($('fgEmail').value.trim(),{redirectTo:location.origin+location.pathname});
+ $('fgMsg').textContent=error?error.message:'Si ce compte existe, un email avec un lien vient d’être envoyé.';
+});
+$('a-setpw').addEventListener('submit',async e=>{
+ e.preventDefault(); const p1=$('spPw').value, p2=$('spPw2').value;
+ if(p1.length<8){ $('spErr').textContent='Au moins 8 caractères.'; return; }
+ if(p1!==p2){ $('spErr').textContent='Les deux mots de passe sont différents.'; return; }
+ const {data:d,error}=await sb.auth.updateUser({password:p1});
+ if(error){ $('spErr').textContent=error.message; return; }
+ history.replaceState(null,'',location.pathname); toast('Mot de passe enregistré'); const {data:{session}}=await sb.auth.getSession(); enter(session);
+});
+$('logout').addEventListener('click',async()=>{ await sb.auth.signOut(); leave(); });
+sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY') showAuth('a-setpw'); if(ev==='SIGNED_OUT') leave(); });
+(async()=>{
+ const {data:{session}}=await sb.auth.getSession();
+ if(session&&FLOW){ $('spTitle').textContent=FLOW==='invite'?'Bienvenue ! Choisissez votre mot de passe':'Choisissez un nouveau mot de passe'; $('who').textContent=session.user.email||''; showAuth('a-setpw'); return; }
+ if(session) enter(session); else showAuth('a-login');
+})();
+}
+</script>
+</body>
+</html>

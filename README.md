@@ -1,0 +1,21 @@
+# Shirma Admin
+
+Portail d'administration de Shirma : entités juridiques et comptes bancaires.
+
+- **Front-end :** une page statique (`index.html`), sans étape de build.
+- **Données et connexion :** Supabase (projet « Projet Automatisation Shirma »). L'accès est protégé par la connexion Supabase et des règles row-level security : seuls les utilisateurs connectés peuvent lire et modifier les données.
+- **Hébergement :** Netlify, publié depuis la branche `main`.
+
+## Gérer les utilisateurs
+
+Dans Supabase : **Authentication → Users → Invite user**. La personne reçoit un email, clique sur le lien et choisit son mot de passe sur le site.
+
+Les inscriptions publiques doivent rester désactivées (**Authentication → Sign In / Providers → Allow new users to sign up : off**).
+
+Dans **Authentication → URL Configuration**, mettre l'adresse Netlify du site comme *Site URL* pour que les liens d'invitation et de mot de passe oublié y renvoient.
+
+## Fichiers
+
+- `index.html` : l'application.
+- `vendor/supabase.js` : bibliothèque supabase-js 2.119.2 (bundle UMD).
+- `netlify.toml` : configuration Netlify.
