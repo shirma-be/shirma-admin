@@ -137,6 +137,8 @@ main.band{padding-bottom:96px}
 .blkt .tg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:500 13px/1 Inter,sans-serif;padding:7px 10px;border:1px solid var(--bline);border-radius:999px;background:var(--bg);color:var(--ink);white-space:nowrap}
 .blkt:hover .tg{border-color:var(--sky)}.blkt .tg::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(2px) rotate(-135deg);transition:transform .15s}
 .blk.shut .blkt .tg::after{transform:translateY(-2px) rotate(45deg)}
+.blk.done{--bline:light-dark(#7cc39a,#2f7a50)}.blk.done>.blkh{background:light-dark(#d7f0e1,#14402a);border-left-color:light-dark(#2e9e5b,#3fbf74)}
+.blkt .ck{display:none;width:20px;height:20px;border-radius:50%;background:light-dark(#2e9e5b,#3fbf74);color:#fff;font-size:13px;line-height:20px;text-align:center;flex:0 0 auto}.blk.done .blkt .ck{display:inline-block}
 .blk.shut>:not(.blkh){display:none!important}.blk.shut{padding-bottom:0}.blk.shut>.blkh{margin-bottom:0!important;border-bottom:0;border-radius:10px}
 .blkg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .blkh{grid-column:1/-1;font:600 17px/1.2 Outfit,Inter,sans-serif;margin:0 -16px 6px;padding:12px 16px 12px 14px;background:light-dark(#d6eaf7,#16395a);border-bottom:2px solid var(--bline);border-left:6px solid var(--sky);border-radius:10px 10px 0 0;color:var(--ink)}
@@ -711,7 +713,7 @@ function drawDoc(d){
   '<label class="drop'+(has?' sm':'')+'" id="'+id('dz')+'" tabindex="0" aria-label="'+esc((has?'Remplacer : ':'Ajouter : ')+d.l)+'"><input type="file" id="'+id('di')+'" accept="application/pdf,.pdf" hidden>'+
   '<b>'+(has?'Remplacer le PDF':'Déposez le PDF ici')+'</b><span>ou cliquez pour le choisir (10 Mo maximum)</span></label>';
  const z=$(id('dz')), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
-  $('de_'+d.k).textContent=err; if(err) return; st.new=f; st.drop=false; drawDoc(d); };
+  $('de_'+d.k).textContent=err; if(err) return; st.new=f; st.drop=false; drawDoc(d); blockStatusSoon(); };
  $(id('di')).addEventListener('change',e=>take(e.target.files[0]));
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(id('di')).click();}});
  z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
@@ -769,14 +771,14 @@ function openCard(r,m0,pre){
   else el.value=v==null?'':f.show?f.show(v):String(v);}
  $('extra').innerHTML=''; $('extra').hidden=!m.extra; if(m.extra) m.extra.render(r);
  $('meta').textContent=r?'Créé le '+dt(r.created_at)+' · modifié le '+dt(r.updated_at):'';
- wireBlocks();
+ wireBlocks(); blockStatus();
  document.body.classList.add('open'); setTimeout(()=>{ const el=$('f_'+m.fields.find(f=>!f.ro).k); if(!el.closest('.blk.shut')) el.focus(); },50);
 }
 /* Blocs de la fiche : bouton Replier / Déplier en haut de chaque bloc. Repliés par défaut ; pour une nouvelle fiche, le premier bloc reste ouvert pour la saisie */
 function wireBlocks(){
  for(const h of document.querySelectorAll('.card .blkh')){ if(h.querySelector('.blkt')) continue;
   const blk=h.closest('.blk'), t=h.textContent, shut=!(!cur&&blk.id==='fields');
-  h.innerHTML='<button type="button" class="blkt" aria-expanded="'+!shut+'"><span>'+esc(t)+'</span><span class="tg">'+(shut?'Déplier':'Replier')+'</span></button>';
+  h.innerHTML='<button type="button" class="blkt" aria-expanded="'+!shut+'"><span>'+esc(t)+'</span><span class="ck" aria-hidden="true">✓</span><span class="sr ckt"></span><span class="tg">'+(shut?'Déplier':'Replier')+'</span></button>';
   blk.classList.toggle('shut',shut);
   h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut')));
  }
@@ -785,6 +787,21 @@ function setBlock(blk,shut){
  blk.classList.toggle('shut',shut); const b=blk.querySelector('.blkt'); if(!b) return;
  b.setAttribute('aria-expanded',String(!shut)); b.querySelector('.tg').textContent=shut?'Déplier':'Replier';
 }
+/* Bloc complet (tous ses champs remplis et valides) : affiché en vert */
+function blockDone(blk){
+ const q=x=>blk.querySelector(x), qa=x=>[...blk.querySelectorAll(x)], val=x=>(q(x)?.value||'').trim();
+ if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
+ if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
+ if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
+ if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_iban&&ibanOk(v.deposit_iban)&&v.rent_amount>0&&v.deposit_amount>0&&!!v.rent_reference&&ogmOk(v.rent_reference); }
+ if(blk.id==='docsX') return UNIT_DOCS.every(d=>{ const st=docState[d.k]; return st&&(st.new||(st.cur&&!st.drop)); });
+ return false;
+}
+function blockStatus(){
+ for(const blk of document.querySelectorAll('.card .blk')){ const ok=blockDone(blk); blk.classList.toggle('done',ok); const t=blk.querySelector('.ckt'); if(t) t.textContent=ok?' (complet)':''; }
+}
+const blockStatusSoon=()=>setTimeout(blockStatus,0);
+$('fm').addEventListener('input',blockStatusSoon); $('fm').addEventListener('change',blockStatusSoon); $('fm').addEventListener('click',blockStatusSoon);
 const openErrBlocks=()=>{ for(const blk of document.querySelectorAll('.blk.shut')) if([...blk.querySelectorAll('.e')].some(e=>e.textContent.trim())) setBlock(blk,false); };
 function closeCard(){document.body.classList.remove('open');cur=null;}
 function readForm(m){
