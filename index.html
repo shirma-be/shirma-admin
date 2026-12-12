@@ -227,6 +227,9 @@ async function fillCity(f){
   box.innerHTML='<span>Plusieurs localités pour '+esc(pc)+' :</span>'+list.map(n=>'<button type="button" data-city="'+esc(n)+'"'+(n===c.value?' aria-pressed="true"':'')+'>'+esc(n)+'</button>').join('');
   for(const b of box.querySelectorAll('button')) b.addEventListener('click',()=>{c.value=b.dataset.city; box.innerHTML='';}); }
 }
+const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
+const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
+const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim(); return b&&n?b.building_code+'.'+n:'';};
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 const MODULES=[
@@ -276,12 +279,24 @@ const MODULES=[
    {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
-  cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=(data.unites||[]).filter(u=>u.building_id===r.id).length;return n?String(n):'';}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
-  figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités']]}
+  figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités']]},
+ {id:'unites', table:'public.unit', title:'Unités', one:'unité', add:'Nouvelle unité', fem:true,
+  intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
+  search:'Rechercher : IP-U, IP-I, numéro, type ou PEB',
+  fields:[
+   {k:'unit_code',l:'IP-U',ro:1,w:1,ph:'Calculé automatiquement',preview:ipuOf,dep:['building_id','unit_number'],hint:'Calculé automatiquement : IP-I.Numéro Unité'},
+   {k:'building_id',l:'IP-I (immeuble)',req:1,w:1,none:'Choisir un immeuble…',opts:()=>(data.immeubles||[]).map(b=>[b.id,b.building_code+' · '+addr(b)])},
+   {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
+   {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
+   {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G']}],
+  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':'']],
+  keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
+  figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
 ];
 const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
-const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):r[m.fields[0].k];
+const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):m.id==='unites'?(r.unit_code||ipuOf(r)):r[m.fields[0].k];
 
 let signedIn=false, mod=null, cur=null, busy=false, pendingOpen=null;
 const data={}, errs={};
@@ -294,9 +309,10 @@ const ok=({data,error})=>{ if(error) throw error; return data; };
 function errText(e){
  const s=String((e?.code||'')+' '+(e?.message||e)+' '+(e?.details||''));
  if(/JWT|not authenticated|permission denied/i.test(s)) return 'Accès refusé : reconnectez-vous.';
+ if(/23503|foreign key/i.test(s)&&/unit/.test(s)) return 'Cet immeuble a encore des unités : supprimez-les ou rattachez-les à un autre immeuble d’abord.';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
- if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':'Ce numéro d’entreprise existe déjà.';
+ if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit/.test(s)?'Cette unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
  return s.length>300?s.slice(0,300)+'…':s;
 }
 function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
@@ -381,7 +397,7 @@ async function saveLinks(id){
 /* ---------- Form ---------- */
 function buildForm(m){
  $('fields').innerHTML=m.fields.map(f=>'<div class="f'+(f.w?' w':'')+'"><label for="f_'+f.k+'">'+esc(f.l)+(f.req?' *':'')+'</label>'+
-  (f.opts?'<select id="f_'+f.k+'" name="'+f.k+'"><option value="">Aucune</option>'+f.opts().map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select>':
+  (f.opts?'<select id="f_'+f.k+'" name="'+f.k+'"><option value="">'+esc(f.none||'Aucune')+'</option>'+f.opts().map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select>':
   f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">Choisir…</option>'+f.select.map(o=>'<option>'+esc(o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
    (f.other?'<input id="f_'+f.k+'_o" placeholder="'+esc(f.otherPh||'Nom de la banque')+'" hidden style="margin-top:6px">':''):
   '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+(f.ro?' readonly':'')+'>')+
