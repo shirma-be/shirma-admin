@@ -32,6 +32,7 @@ h1,h2{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;text-
 .wrap{max-width:1240px;margin:0 auto}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft);font-weight:600}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
 .bar input{flex:1 1 240px;width:auto}.bar select{flex:0 1 170px;width:auto}
 button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -211,6 +212,8 @@ const addr=r=>[[r.street,r.street_number].filter(Boolean).join(' ')+(r.box?' bte
 
 const BANKS=['Argenta','Banque Degroof Petercam','Banque J. Van Breda','Banque Nagelmackers','Belfius','Beobank','BNP Paribas Fortis','bunq','CBC Banque','CPH Banque','Crelan','Delen Private Bank','Deutsche Bank','Europabank','Fintro','Hello bank!','ING Belgique','KBC','KBC Brussels','Keytrade Bank','MeDirect','N26','Revolut','Triodos','vdk bank','Wise'];
 const accountsOf=id=>(data.comptes||[]).filter(a=>a.legal_entity_id===id);
+// IP of a building, as computed by the database: <numéro>_<dernier mot de la rue> (preview only; the database adds _2, _3… if taken)
+const ipOf=r=>{const n=String(r.street_number||'').replace(/\s/g,''), w=(/([^\s'’]+)$/.exec(String(r.street||'').replace(/[\s.,;:]+$/,''))||[])[1]||''; return n&&w?n+'_'+w:'';};
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 const MODULES=[
@@ -251,10 +254,21 @@ const MODULES=[
   cols:[['Nom de la banque',r=>'<span class="n">'+esc(r.bank_name)+'</span>'],['Type',r=>esc(r.account_type)],['Numéro de compte',r=>esc(ibanFmt(r.account_number)),'nowrap'],['Entité juridique',r=>r.is_natural_person?'Personne physique':esc(entName(r.legal_entity_id))],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['bank_name','account_type','account_number',r=>r.is_natural_person?'personne physique':entName(r.legal_entity_id)],
   more:['is_natural_person'],
-  figs:rs=>[[rs.length,'comptes bancaires'],[new Set(rs.map(r=>r.bank_name)).size,'banques']]}
+  figs:rs=>[[rs.length,'comptes bancaires'],[new Set(rs.map(r=>r.bank_name)).size,'banques']]},
+ {id:'immeubles', table:'public.building', title:'Immeubles', one:'immeuble', add:'Nouvel immeuble',
+  intro:'Les immeubles gérés par AppStraps. L’IP de chaque immeuble est calculé automatiquement : numéro, puis dernier mot de la rue (ex. 12_Loi).',
+  search:'Rechercher : IP, rue, code postal ou localité',
+  fields:[
+   {k:'building_code',l:'IP',ro:1,w:1,ph:'Calculé automatiquement',preview:ipOf,dep:['street','street_number'],hint:'Calculé automatiquement : Numéro_Dernier mot de la rue. Si cet IP existe déjà, un suffixe est ajouté (_2, _3…).'},
+   {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
+   {k:'postal_code',l:'Code postal',im:'numeric'},{k:'city',l:'Localité'},
+   {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
+  cols:[['IP',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  keys:['building_code','street','street_number','postal_code','city','country'],
+  figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités']]}
 ];
 const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
-const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):r[m.fields[0].k];
+const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):r[m.fields[0].k];
 
 let signedIn=false, mod=null, cur=null, busy=false, pendingOpen=null;
 const data={}, errs={};
@@ -269,7 +283,7 @@ function errText(e){
  if(/JWT|not authenticated|permission denied/i.test(s)) return 'Accès refusé : reconnectez-vous.';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
- if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':'Ce numéro d’entreprise existe déjà.';
+ if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP vient d’être pris : réessayez.':'Ce numéro d’entreprise existe déjà.';
  return s.length>300?s.slice(0,300)+'…':s;
 }
 function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
@@ -357,10 +371,11 @@ function buildForm(m){
   (f.opts?'<select id="f_'+f.k+'" name="'+f.k+'"><option value="">Aucune</option>'+f.opts().map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select>':
   f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">Choisir…</option>'+f.select.map(o=>'<option>'+esc(o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
    (f.other?'<input id="f_'+f.k+'_o" placeholder="'+esc(f.otherPh||'Nom de la banque')+'" hidden style="margin-top:6px">':''):
-  '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+'>')+
+  '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+(f.ro?' readonly':'')+'>')+
   (f.list?'<datalist id="dl_'+f.k+'">'+f.list.map(o=>'<option>'+esc(o)+'</option>').join('')+'</datalist>':'')+
   (f.hint?'<small>'+esc(f.hint)+'</small>':'')+'<span class="e"></span></div>').join('');
  for(const f of m.fields) if(f.other) $('f_'+f.k).addEventListener('change',e=>{const o=$('f_'+f.k+'_o'); o.hidden=e.target.value!=='__autre'; if(!o.hidden) o.focus();});
+ for(const f of m.fields) if(f.preview) $('fields').addEventListener('input',()=>{ const v={}; for(const g of m.fields) v[g.k]=$('f_'+g.k).value; const same=cur&&cur[f.k]&&f.dep.every(k=>v[k].trim()===String(cur[k]??'')); $('f_'+f.k).value=same?cur[f.k]:f.preview(v); });
  for(const f of m.fields) if(f.norm) $('f_'+f.k).addEventListener('blur',e=>{const v=e.target.value.trim(); if(v){const n=f.norm(v); e.target.value=f.show?f.show(n):n;}});
 }
 function openCard(r){
@@ -372,20 +387,20 @@ function openCard(r){
   else el.value=v==null?'':f.show?f.show(v):String(v);}
  $('extra').innerHTML=''; $('extra').hidden=!m.extra; if(m.extra) m.extra.render(r);
  $('meta').textContent=r?'Créé le '+dt(r.created_at)+' · modifié le '+dt(r.updated_at):'';
- document.body.classList.add('open'); setTimeout(()=>$('f_'+m.fields[0].k).focus(),50);
+ document.body.classList.add('open'); setTimeout(()=>$('f_'+m.fields.find(f=>!f.ro).k).focus(),50);
 }
 function closeCard(){document.body.classList.remove('open');cur=null;}
 function readForm(m){
  const v={}, bad={};
- for(const f of m.fields){ let x=$('f_'+f.k).value.trim(); if(x==='__autre') x=$('f_'+f.k+'_o').value.trim(); if(x&&f.norm) x=f.norm(x); v[f.k]=x;
+ for(const f of m.fields){ if(f.ro) continue; let x=$('f_'+f.k).value.trim(); if(x==='__autre') x=$('f_'+f.k+'_o').value.trim(); if(x&&f.norm) x=f.norm(x); v[f.k]=x;
   if(!x&&f.req) bad[f.k]='Ce champ est obligatoire.'; else if(x&&f.check){const c=f.check(x); if(c) bad[f.k]=c;} }
- for(const f of m.fields) $('f_'+f.k).parentElement.querySelector('.e').textContent=bad[f.k]||'';
+ for(const f of m.fields) if(!f.ro) $('f_'+f.k).parentElement.querySelector('.e').textContent=bad[f.k]||'';
  return Object.keys(bad).length?null:v;
 }
 async function save(ev){
  ev.preventDefault(); if(busy||!mod) return; const m=mod;
  const v=readForm(m); if(!v) return;
- const row={}; for(const f of m.fields){ if(f.get) Object.assign(row,f.get(v[f.k])); else row[f.k]=v[f.k]; }
+ const row={}; for(const f of m.fields){ if(f.ro) continue; if(f.get) Object.assign(row,f.get(v[f.k])); else row[f.k]=v[f.k]; }
  const T=m.table.replace('public.',''), clean=nz(row);
  busy=true; $('sv').disabled=true; $('sv').textContent='Enregistrement…';
  try{
