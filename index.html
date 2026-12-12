@@ -72,6 +72,10 @@ td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
 .nav a.l{color:#c9d7e6;text-decoration:none;padding:16px 2px;border-bottom:3px solid transparent;font-weight:500}
 .nav a.l[aria-current=page]{color:#fff;border-color:var(--or)}
 .view[hidden]{display:none}
+tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft);padding:10px 12px}.stack td.subc{padding-inline-start:12px}.stack td.subc::before{display:none}
+.ul{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.uit{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:6px 12px;text-align:left;line-height:1.3}.uit span{color:var(--mute);font-size:13px}
+.ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .tile{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
 a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
@@ -140,6 +144,7 @@ main.band{padding-bottom:96px}
  <div class="bar">
   <input id="q" type="search" aria-label="Rechercher">
   <button id="rf" type="button">Actualiser</button>
+  <button id="allU" type="button" hidden></button>
   <button id="add" class="pri" type="button" disabled></button>
  </div>
  <table class="stack">
@@ -228,6 +233,15 @@ async function fillCity(f){
   for(const b of box.querySelectorAll('button')) b.addEventListener('click',()=>{c.value=b.dataset.city; box.innerHTML='';}); }
 }
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
+const cmpTxt=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{sensitivity:'base',numeric:true});
+const unitsOf=id=>(data.unites||[]).filter(u=>u.building_id===id).sort((a,b)=>cmpTxt(a.unit_number,b.unit_number));
+const openU=new Set();
+function unitsRow(b,span){
+ const us=unitsOf(b.id);
+ return '<tr class="sub"><td colspan="'+span+'" class="subc" data-l=""><div class="ul">'+
+  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
+  '<button type="button" class="pri uadd" data-addunit="'+esc(b.id)+'">+ Ajouter une unité</button></div></td></tr>';
+}
 const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
 const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim(); return b&&n?b.building_code+'.'+n:'';};
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
@@ -279,10 +293,10 @@ const MODULES=[
    {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
-  cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=(data.unites||[]).filter(u=>u.building_id===r.id).length;return n?String(n):'';}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
   figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités']]},
- {id:'unites', table:'public.unit', title:'Unités', one:'unité', add:'Nouvelle unité', fem:true,
+ {id:'unites', table:'public.unit', title:'Unités', hidden:1, one:'unité', add:'Nouvelle unité', fem:true,
   intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
   search:'Rechercher : IP-U, IP-I, numéro, type ou PEB',
   fields:[
@@ -321,7 +335,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';cle
 async function loadMod(m){
  try{
   const k0=m.fields[0].k;
-  data[m.id]=ok(await sb.from(m.table.replace('public.','')).select(['id',...m.fields.map(f=>f.k),...(m.more||[]),'created_at','updated_at'].join(','))).sort((x,y)=>String(x[k0]??'').localeCompare(String(y[k0]??''),'fr',{sensitivity:'base'}));
+  data[m.id]=ok(await sb.from(m.table.replace('public.','')).select(['id',...m.fields.map(f=>f.k),...(m.more||[]),'created_at','updated_at'].join(','))).sort((x,y)=>String(x[k0]??'').localeCompare(String(y[k0]??''),'fr',{sensitivity:'base',numeric:true}));
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
@@ -329,7 +343,7 @@ async function loadAll(){ await Promise.all(MODULES.map(loadMod)); renderHome();
 
 /* ---------- Home ---------- */
 function renderHome(){
- $('tiles').innerHTML=MODULES.map(m=>{const rs=data[m.id], n=rs?rs.length:null;
+ $('tiles').innerHTML=MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?rs.length:null;
   return '<a class="tile" href="#'+m.id+'"><h2>'+esc(m.title)+'</h2><span class="big">'+(n==null?'–':n)+'</span><span>'+
    esc(errs[m.id]?errs[m.id]:n==null?'Chargement…':(n===1?m.one:m.title.toLowerCase())+(n===1?(m.fem?' enregistrée':' enregistré'):(m.fem?' enregistrées':' enregistrés')))+
    '</span><span class="row"><button type="button" class="pri" data-add="'+m.id+'">'+esc(m.add)+'</button></span></a>';}).join('')+
@@ -347,11 +361,12 @@ function renderMod(){
  $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
+ $('allU').hidden=m.id!=='immeubles'; $('allU').textContent=(data.immeubles||[]).length&&(data.immeubles||[]).every(b=>openU.has(b.id))?'Masquer toutes les unités':'Afficher toutes les unités';
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
  const span=m.cols.length;
  $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
-  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'" tabindex="0">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>').join('')
+  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'" tabindex="0">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
   :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?'Aucun résultat pour cette recherche.':'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
 }
 
@@ -408,10 +423,11 @@ function buildForm(m){
  for(const f of m.fields) if(f.zip&&$('f_'+f.zip)){ $('f_'+f.zip).parentElement.insertAdjacentHTML('beforeend','<div class="zc" id="zc_'+f.zip+'"></div>'); $('f_'+f.k).addEventListener('input',()=>fillCity(f)); }
  for(const f of m.fields) if(f.norm) $('f_'+f.k).addEventListener('blur',e=>{const v=e.target.value.trim(); if(v){const n=f.norm(v); e.target.value=f.show?f.show(n):n;}});
 }
-function openCard(r){
- if(!mod) return; const m=mod; cur=r||null; buildForm(m);
+let cardMod=null;
+function openCard(r,m0,pre){
+ if(!mod) return; const m=m0||mod; cardMod=m; cur=r||null; buildForm(m);
  $('cf').hidden=true; $('ct').textContent=r?'Modifier : '+label(m)(r):m.add; $('dl').hidden=!r;
- for(const f of m.fields){const el=$('f_'+f.k); const v=r?r[f.k]:f.def;
+ for(const f of m.fields){const el=$('f_'+f.k); const v=r?r[f.k]:(pre&&pre[f.k]!=null?pre[f.k]:f.def);
   if(f.opts) el.value=f.set?(r?f.set(r):''):(v||'');
   else if(f.select){ const known=v==null||v===''||f.select.includes(v); el.value=known?(v||''):'__autre'; if(f.other){const o=$('f_'+f.k+'_o'); o.hidden=known; o.value=known?'':v;} }
   else el.value=v==null?'':f.show?f.show(v):String(v);}
@@ -428,7 +444,7 @@ function readForm(m){
  return Object.keys(bad).length?null:v;
 }
 async function save(ev){
- ev.preventDefault(); if(busy||!mod) return; const m=mod;
+ ev.preventDefault(); if(busy||!cardMod) return; const m=cardMod;
  const v=readForm(m); if(!v) return;
  const row={}; for(const f of m.fields){ if(f.ro) continue; if(f.get) Object.assign(row,f.get(v[f.k])); else row[f.k]=v[f.k]; }
  const T=m.table.replace('public.',''), clean=nz(row);
@@ -446,7 +462,7 @@ async function save(ev){
  finally{busy=false;$('sv').disabled=false;$('sv').textContent='Enregistrer';}
 }
 async function del(){
- if(!cur||busy||!mod||!UUID.test(cur.id)) return; const m=mod;
+ if(!cur||busy||!cardMod||!UUID.test(cur.id)) return; const m=cardMod;
  busy=true; $('cfy').disabled=true;
  try{ ok(await sb.from(m.table.replace('public.','')).delete().eq('id',cur.id)); toast('« '+label(m)(cur)+' » supprimé'); closeCard(); await loadAll(); }
  catch(e){ toast(errText(e)); }
@@ -454,7 +470,7 @@ async function del(){
 }
 
 /* ---------- Routing ---------- */
-$('navUser').insertAdjacentHTML('beforebegin',MODULES.map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
+$('navUser').insertAdjacentHTML('beforebegin',MODULES.filter(m=>!m.hidden).map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
 function route(){
  const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, v=m?m.id:'accueil';
  if(m!==mod){ closeCard(); $('q').value=''; }
@@ -471,7 +487,14 @@ $('hRecent').addEventListener('click',e=>{const a=e.target.closest('a[data-id]')
 $('q').addEventListener('input',renderMod);
 $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
 $('add').addEventListener('click',()=>openCard(null));
-const rowOpen=e=>{const tr=e.target.closest('tr[data-id]'); if(tr&&mod) openCard((data[mod.id]||[]).find(r=>r.id===tr.dataset.id));};
+$('rows').addEventListener('click',e=>{
+ const t=e.target.closest('[data-units],[data-unit],[data-addunit]'); if(!t) return; e.stopImmediatePropagation();
+ if(t.dataset.units){ const id=t.dataset.units; if(openU.has(id)) openU.delete(id); else openU.add(id); renderMod(); const b=document.querySelector('[data-units="'+id+'"]'); if(b) b.focus(); }
+ else if(t.dataset.unit) openCard((data.unites||[]).find(u=>u.id===t.dataset.unit),byId.unites);
+ else if(signedIn) openCard(null,byId.unites,{building_id:t.dataset.addunit});
+},true);
+$('allU').addEventListener('click',()=>{const bs=data.immeubles||[]; if(bs.every(b=>openU.has(b.id))) openU.clear(); else bs.forEach(b=>openU.add(b.id)); renderMod();});
+const rowOpen=e=>{if(e.target.closest('.sub,button')) return; const tr=e.target.closest('tr[data-id]'); if(tr&&mod) openCard((data[mod.id]||[]).find(r=>r.id===tr.dataset.id));};
 $('rows').addEventListener('click',rowOpen);
 $('rows').addEventListener('keydown',e=>{if(e.key==='Enter') rowOpen(e);});
 $('fm').addEventListener('submit',save);
