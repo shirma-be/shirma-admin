@@ -144,7 +144,6 @@ main.band{padding-bottom:96px}
  <div class="bar">
   <input id="q" type="search" aria-label="Rechercher">
   <button id="rf" type="button">Actualiser</button>
-  <button id="allU" type="button" hidden></button>
   <button id="add" class="pri" type="button" disabled></button>
  </div>
  <table class="stack">
@@ -364,7 +363,6 @@ function renderMod(){
  $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
- $('allU').hidden=m.id!=='immeubles'; $('allU').textContent=(data.immeubles||[]).length&&(data.immeubles||[]).every(b=>openU.has(b.id))?'Masquer toutes les unités':'Afficher toutes les unités';
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
  const span=m.cols.length;
@@ -492,11 +490,10 @@ $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(
 $('add').addEventListener('click',()=>openCard(null));
 $('rows').addEventListener('click',e=>{
  const t=e.target.closest('[data-units],[data-unit],[data-addunit]'); if(!t) return; e.stopImmediatePropagation();
- if(t.dataset.units){ const id=t.dataset.units; if(openU.has(id)) openU.delete(id); else openU.add(id); renderMod(); const b=document.querySelector('[data-units="'+id+'"]'); if(b) b.focus(); }
+ if(t.dataset.units){ const id=t.dataset.units; const was=openU.has(id); openU.clear(); if(!was) openU.add(id); /* one building open at a time */ renderMod(); const b=document.querySelector('[data-units="'+id+'"]'); if(b) b.focus(); }
  else if(t.dataset.unit) openCard((data.unites||[]).find(u=>u.id===t.dataset.unit),byId.unites);
  else if(signedIn) openCard(null,byId.unites,{building_id:t.dataset.addunit});
 },true);
-$('allU').addEventListener('click',()=>{const bs=data.immeubles||[]; if(bs.every(b=>openU.has(b.id))) openU.clear(); else bs.forEach(b=>openU.add(b.id)); renderMod();});
 const rowOpen=e=>{if(e.target.closest('.sub,button')) return; const tr=e.target.closest('tr[data-id]'); if(tr&&mod) openCard((data[mod.id]||[]).find(r=>r.id===tr.dataset.id));};
 $('rows').addEventListener('click',rowOpen);
 $('rows').addEventListener('keydown',e=>{if(e.key==='Enter') rowOpen(e);});
