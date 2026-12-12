@@ -108,6 +108,9 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:18px 12px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--mute);font-size:14px;font-weight:400!important}
 .drop.sm{padding:8px 12px;flex-direction:row;justify-content:center;gap:8px}.drop.sm span{display:none}
 .drop b{color:var(--ink);font-weight:600}.drop.over,.drop:hover,.drop:focus-visible{border-color:var(--sky);background:var(--soft);outline:none}
+.rmAddW{position:relative;display:inline-block}
+.pick{position:absolute;left:0;bottom:calc(100% + 4px);z-index:8;width:min(320px,80vw);max-height:min(360px,60vh);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 34 58/.2);padding:4px;display:flex;flex-direction:column}
+.pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
 .rm{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:8px}.rm button{min-height:44px}#rmList{margin-top:4px}#roomsX{margin-bottom:16px}
 .docs{display:grid;gap:12px}.doc .dl{display:block;font-size:14px;margin-bottom:4px}.pebf .fn{font-weight:600;overflow-wrap:anywhere}
 .pebf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.pebf .sp{flex:1}.pebf .s{color:var(--mute);font-size:13px}.pebf button{min-height:36px}
@@ -504,9 +507,24 @@ const roomCount=id=>roomsOf(id).reduce((n,x)=>n+x.quantity,0);
 let roomsOrig=[];
 function renderRooms(r){
  roomsOrig=r?roomsOf(r.id):[];
- $('roomsX').innerHTML='<label>Composition</label><div id="rmList"></div><button type="button" id="rmAdd">+ Ajouter un espace</button><span class="e" id="rmErr" role="alert"></span>';
+ $('roomsX').innerHTML='<label>Composition</label><div id="rmList"></div><div class="rmAddW"><button type="button" id="rmAdd" aria-expanded="false" aria-controls="rmPick">+ Ajouter un espace</button><div id="rmPick" class="pick" role="listbox" aria-label="Choisir un espace" hidden></div></div><span class="e" id="rmErr" role="alert"></span>';
  $('rmList').innerHTML=roomsOrig.map(roomRow).join('');
- $('rmAdd').addEventListener('click',()=>{ $('rmList').insertAdjacentHTML('beforeend',roomRow({room_type:'',quantity:1})); const s=$('rmList').lastElementChild.querySelector('select'); s.focus(); try{ s.showPicker(); }catch(e){} /* open the list right away where the browser allows it */ });
+ // our own list (not the browser's), so it opens at once in every browser; espaces already listed are left out
+ const pick=$('rmPick'), closePick=()=>{ pick.hidden=true; $('rmAdd').setAttribute('aria-expanded','false'); };
+ $('rmAdd').addEventListener('click',()=>{
+  if(!pick.hidden){ closePick(); return; }
+  const used=new Set(roomRows().map(x=>x.room_type)), free=ROOM_TYPES.filter(t=>!used.has(t));
+  pick.innerHTML=free.length?free.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join(''):'<span class="s">Tous les espaces sont déjà dans la liste.</span>';
+  pick.hidden=false; $('rmAdd').setAttribute('aria-expanded','true'); const f=pick.querySelector('button'); if(f) f.focus();
+ });
+ pick.addEventListener('click',e=>{ const b=e.target.closest('[data-type]'); if(!b) return;
+  $('rmList').insertAdjacentHTML('beforeend',roomRow({room_type:b.dataset.type,quantity:1})); closePick(); roomErr();
+  const q=$('rmList').lastElementChild.querySelector('input'); q.focus(); q.select(); });
+ pick.addEventListener('keydown',e=>{ const bs=[...pick.querySelectorAll('button')], i=bs.indexOf(document.activeElement);
+  if(e.key==='Escape'){ e.stopPropagation(); closePick(); $('rmAdd').focus(); }
+  else if(e.key==='ArrowDown'&&bs.length){ e.preventDefault(); bs[(i+1)%bs.length].focus(); }
+  else if(e.key==='ArrowUp'&&bs.length){ e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); } });
+ $('roomsX').addEventListener('focusout',e=>{ if(!pick.hidden&&!e.currentTarget.querySelector('.rmAddW').contains(e.relatedTarget)) setTimeout(()=>{ if(!$('roomsX')?.querySelector('.rmAddW')?.contains(document.activeElement)) closePick(); },0); });
  $('rmList').addEventListener('click',e=>{ const b=e.target.closest('.rmDel'); if(b){ b.closest('.rm').remove(); roomErr(); } });
  $('rmList').addEventListener('input',()=>roomErr());
 }
