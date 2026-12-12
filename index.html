@@ -111,12 +111,17 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .rmAddW{position:relative;display:inline-block}
 .pick{position:absolute;left:0;bottom:calc(100% + 4px);z-index:8;width:min(320px,80vw);max-height:min(360px,60vh);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 34 58/.2);padding:4px;display:flex;flex-direction:column}
 .pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
-.rm{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:8px}.rm button{min-height:44px}#rmList{margin-top:4px}#roomsX{margin-bottom:16px}
+.rm{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:8px}.rm button{min-height:44px}#rmList{margin-top:4px}
 .docs{display:grid;gap:12px}.doc .dl{display:block;font-size:14px;margin-bottom:4px}.pebf .fn{font-weight:600;overflow-wrap:anywhere}
 .pebf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.pebf .sp{flex:1}.pebf .s{color:var(--mute);font-size:13px}.pebf button{min-height:36px}
 main.band{padding-bottom:96px}
 .zc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}.zc:empty{display:none}.zc button{min-height:32px;padding:0 10px;font-size:14px}
 #extra{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+#extra.blocks{border-top:0;padding-top:0;margin-top:0;display:grid;gap:14px}
+.blk{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.blkg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.blkh{grid-column:1/-1;font:600 17px/1.2 Outfit,Inter,sans-serif;margin:0 0 4px}
+@media(max-width:600px){.blkg{grid-template-columns:minmax(0,1fr)}}
 #lkList{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
 .lk{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-weight:400!important}
 .lk input{width:22px;min-height:22px;height:22px;flex:none}.lk>span{flex:1}.lk .s,#lkList .s{color:var(--mute);font-size:13px}
@@ -325,7 +330,7 @@ const MODULES=[
    ['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
   figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités']]},
- {id:'unites', table:'public.unit', title:'Unités', hidden:1, sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
+ {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
   intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
   search:'Rechercher : IP-U, IP-I, numéro, type ou PEB',
   fields:[
@@ -335,7 +340,7 @@ const MODULES=[
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G']}],
   validate:v=>({...unitDup(v),...roomErr()}), vdep:['building_id','unit_number'],
-  more:UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']), extra:{render:r=>{$('extra').innerHTML='<div id="roomsX"></div><div id="docsX"></div>'; renderRooms(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveDocs(id);}}, onDelete:dropDocs,
+  more:UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']), extra:{render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
@@ -507,7 +512,7 @@ const roomCount=id=>roomsOf(id).reduce((n,x)=>n+x.quantity,0);
 let roomsOrig=[];
 function renderRooms(r){
  roomsOrig=r?roomsOf(r.id):[];
- $('roomsX').innerHTML='<label>Composition</label><div id="rmList"></div><div class="rmAddW"><button type="button" id="rmAdd" aria-expanded="false" aria-controls="rmPick">+ Ajouter un espace</button><div id="rmPick" class="pick" role="listbox" aria-label="Choisir un espace" hidden></div></div><span class="e" id="rmErr" role="alert"></span>';
+ $('roomsX').innerHTML='<h3 class="blkh">Composition</h3><div id="rmList"></div><div class="rmAddW"><button type="button" id="rmAdd" aria-expanded="false" aria-controls="rmPick">+ Ajouter un espace</button><div id="rmPick" class="pick" role="listbox" aria-label="Choisir un espace" hidden></div></div><span class="e" id="rmErr" role="alert"></span>';
  $('rmList').innerHTML=roomsOrig.map(roomRow).join('');
  // our own list (not the browser's), so it opens at once in every browser; espaces already listed are left out
  const pick=$('rmPick'), closePick=()=>{ pick.hidden=true; $('rmAdd').setAttribute('aria-expanded','false'); };
@@ -555,7 +560,7 @@ const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
 const docState={};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 function renderDocs(r){
- $('docsX').innerHTML='<label>Documents (PDF)</label><div class="docs">'+UNIT_DOCS.map(d=>{
+ $('docsX').innerHTML='<h3 class="blkh">Documents</h3><div class="docs">'+UNIT_DOCS.map(d=>{
   docState[d.k]={new:null,drop:false,cur:r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null};
   return '<div class="doc"><b class="dl">'+esc(d.l)+'</b><div id="db_'+d.k+'"></div><span class="e" id="de_'+d.k+'" role="alert"></span></div>';}).join('')+'</div>';
  for(const d of UNIT_DOCS) drawDoc(d);
@@ -612,6 +617,9 @@ function buildForm(m){
  for(const f of m.fields) if(f.zip&&$('f_'+f.zip)){ $('f_'+f.zip).parentElement.insertAdjacentHTML('beforeend','<div class="zc" id="zc_'+f.zip+'"></div>'); $('f_'+f.k).addEventListener('input',()=>fillCity(f)); }
  if(m.validate) for(const k of m.vdep) $('f_'+k).addEventListener('input',()=>{const v={}; for(const f of m.fields) v[f.k]=$('f_'+f.k).value; const bad=m.validate(v); for(const j of m.vdep) $('f_'+j).parentElement.querySelector('.e').textContent=bad[j]||'';});
  for(const f of m.fields) if(f.norm) $('f_'+f.k).addEventListener('blur',e=>{const v=e.target.value.trim(); if(v){const n=f.norm(v); e.target.value=f.show?f.show(n):n;}});
+ const fb=$('fields'); fb.className=m.block?'blk blkg':''; fb.style.display=m.block?'':'contents';
+ if(m.block) fb.insertAdjacentHTML('afterbegin','<h3 class="blkh">'+esc(m.block)+'</h3>');
+ $('extra').classList.toggle('blocks',!!m.block);
 }
 let cardMod=null;
 function openCard(r,m0,pre){
