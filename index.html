@@ -506,7 +506,7 @@ function renderRooms(r){
  roomsOrig=r?roomsOf(r.id):[];
  $('roomsX').innerHTML='<label>Composition</label><div id="rmList"></div><button type="button" id="rmAdd">+ Ajouter un espace</button><span class="e" id="rmErr" role="alert"></span>';
  $('rmList').innerHTML=roomsOrig.map(roomRow).join('');
- $('rmAdd').addEventListener('click',()=>{ $('rmList').insertAdjacentHTML('beforeend',roomRow({room_type:'',quantity:1})); const s=$('rmList').lastElementChild.querySelector('select'); s.focus(); });
+ $('rmAdd').addEventListener('click',()=>{ $('rmList').insertAdjacentHTML('beforeend',roomRow({room_type:'',quantity:1})); const s=$('rmList').lastElementChild.querySelector('select'); s.focus(); try{ s.showPicker(); }catch(e){} /* open the list right away where the browser allows it */ });
  $('rmList').addEventListener('click',e=>{ const b=e.target.closest('.rmDel'); if(b){ b.closest('.rm').remove(); roomErr(); } });
  $('rmList').addEventListener('input',()=>roomErr());
 }
