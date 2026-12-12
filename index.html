@@ -602,6 +602,11 @@ function renderMeters(r){
  list.addEventListener('click',e=>{ const b=e.target.closest('.mtDel'); if(b){ b.closest('.mt').remove(); meterErr(); } });
  list.addEventListener('change',e=>{ if(e.target.matches('select.typ')){ const row=e.target.closest('.mt'), v=row.querySelector('input.ean')?.value||''; const x=meterOf(row); if(x.company&&ALL_COMPANIES.has(x.company)&&!METER_COMPANIES[x.meter_type].includes(x.company)) x.company=null; row.outerHTML=meterRow({...x,ean:v.replace(/\D/g,'')}); meterErr(); }
   else if(e.target.matches('select.cp')){ const o=e.target.closest('.mt').querySelector('input.cpo'); o.hidden=e.target.value!=='Autre'; if(!o.hidden) o.focus(); meterErr(); } });
+ // coller : on garde tous les chiffres (Excel ajoute séparateurs de milliers, espaces insécables, tabulation…), puis on applique le masque
+ list.addEventListener('paste',e=>{ const el=e.target; if(!el.matches('input.ean')) return;
+  const t=(e.clipboardData||window.clipboardData)?.getData('text')||''; e.preventDefault();
+  const v=el.value, a=v.slice(0,el.selectionStart).replace(/\D/g,''), z=v.slice(el.selectionEnd).replace(/\D/g,''), d=(a+t.replace(/\D/g,'')+z).slice(0,18);
+  el.value=eanFmt(d); const n=Math.min((a+t.replace(/\D/g,'')).length,18); let pos=0,k=0; while(pos<el.value.length&&k<n){ if(/\d/.test(el.value[pos])) k++; pos++; } el.setSelectionRange(pos,pos); meterErr(); });
  list.addEventListener('input',e=>{ const el=e.target;
   if(el.matches('input.ean')){ // masque : uniquement des chiffres, groupés par 4, 18 au maximum
    const before=el.value.slice(0,el.selectionStart).replace(/\D/g,'').length, f=eanFmt(el.value); el.value=f;
@@ -616,7 +621,7 @@ function meterRow(x){
   (()=>{ const list=METER_COMPANIES[x.meter_type]||[], c=x.company||'', other=!!c&&!list.includes(c);
    return '<div class="eanw"><label for="'+k+'c">Compagnie</label><span class="cpw"><select id="'+k+'c" class="cp"><option value="">Choisir…</option>'+list.map(t=>'<option'+(t===c?' selected':'')+'>'+esc(t)+'</option>').join('')+'<option value="Autre"'+(other?' selected':'')+'>Autre…</option></select>'+
     '<input class="cpo" type="text" maxlength="80" autocomplete="off" aria-label="Nom de la compagnie" placeholder="Nom de la compagnie" value="'+esc(other?c:'')+'"'+(other?'':' hidden')+'></span></div>'; })()+
-  (ean?'<div class="eanw"><label for="'+k+'">Numéro EAN</label><input id="'+k+'" class="ean" type="text" inputmode="numeric" autocomplete="off" maxlength="22" placeholder="54xx xxxx xxxx xxxx xx" value="'+esc(eanFmt(x.ean))+'"></div>':'')+'</div>';
+  (ean?'<div class="eanw"><label for="'+k+'">Numéro EAN</label><input id="'+k+'" class="ean" type="text" inputmode="numeric" autocomplete="off" placeholder="54xx xxxx xxxx xxxx xx" value="'+esc(eanFmt(x.ean))+'"></div>':'')+'</div>';
 }
 meterRow.n=0;
 function meterOf(el){ const e=el.querySelector('input.ean'), cs=el.querySelector('select.cp')?.value||'', co=el.querySelector('input.cpo')?.value.trim()||''; return {id:el.dataset.meter||null, meter_type:el.querySelector('select.typ').value, meter_number:el.querySelector('input.num').value.trim(), ean:e?e.value.replace(/\D/g,'')||null:null, company:(cs==='Autre'?co:cs)||null, noName:cs==='Autre'&&!co}; }
