@@ -113,7 +113,7 @@ body.locked{overflow:hidden}
 <section class="band top">
  <div class="wrap">
   <h1>Portail d’administration</h1>
-  <p>Gérez ici les données administratives de Shirma. Chaque module ouvre un registre que vous pouvez consulter et modifier.</p>
+  <p>Gérez ici les données administratives d’AppStraps. Chaque module ouvre un registre que vous pouvez consulter et modifier.</p>
  </div>
 </section>
 <main class="band"><div class="wrap">
@@ -215,7 +215,7 @@ const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 const MODULES=[
  {id:'entites', table:'public.legal_entity', title:'Entités juridiques', one:'entreprise', add:'Nouvelle entreprise', fem:true,
-  intro:'Les entreprises du registre Shirma : identité, adresse, administrateur et comptes bancaires liés.',
+  intro:'Les entreprises du registre AppStraps : identité, adresse, administrateur et comptes bancaires liés.',
   search:'Rechercher : nom, n° d’entreprise, administrateur, ville, email',
   fields:[
    {k:'name',l:'Entité Juridique',req:1,w:1},
@@ -240,7 +240,7 @@ const MODULES=[
   keys:['name','admin_name','city','email','legal_form','mobile_phone','enterprise_number'],
   figs:rs=>[[rs.length,'entreprises'],[rs.filter(r=>accountsOf(r.id).length).length,'avec compte bancaire'],[rs.filter(r=>r.admin_name).length,'avec administrateur']]},
  {id:'comptes', table:'public.bank_account', title:'Comptes bancaires', one:'compte bancaire', add:'Nouveau compte bancaire',
-  intro:'Les comptes bancaires gérés par Shirma, chacun pouvant être lié à une entité juridique.',
+  intro:'Les comptes bancaires gérés par AppStraps, chacun pouvant être lié à une entité juridique.',
   search:'Rechercher : banque, numéro de compte ou entité',
   fields:[{k:'bank_name',l:'Nom de la banque',req:1,w:1,select:BANKS,other:1},
    {k:'account_type',l:'Type de compte',w:1,select:['Compte à vue','Compte d’épargne','Compte à terme','Compte-titres','Garantie locative'],other:1,otherL:'Autre type…',otherPh:'Type de compte'},
