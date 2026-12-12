@@ -96,6 +96,12 @@ a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
 .box .e{color:var(--bad);font-size:14px}.box .s{font-size:14px}
 .lnk{border:0;background:none;color:var(--ink);text-decoration:underline;min-height:36px}
 body.locked{overflow:hidden}
+.thumb{display:inline-block;width:64px;height:48px;padding:0;min-height:0;border-radius:6px;overflow:hidden;background:var(--soft);border:1px solid var(--line);cursor:zoom-in;vertical-align:middle}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}.thumb.big{width:120px;height:90px;cursor:default}
+.nophoto{display:inline-block;width:64px;height:48px;border-radius:6px;border:1px dashed var(--line)}
+.lb{position:fixed;inset:0;z-index:30;background:rgb(6 14 26/.88);display:flex;align-items:center;justify-content:center;padding:56px 16px 24px}.lb[hidden]{display:none}
+.lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgb(0 0 0/.5)}.lb span{color:#fff}
+.lb #lbX{position:absolute;top:12px;right:16px;background:transparent;color:#fff;border-color:#ffffff66}
 .drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:18px 12px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--mute);font-size:14px;font-weight:400!important}
 .drop b{color:var(--ink);font-weight:600}.drop.over,.drop:hover,.drop:focus-visible{border-color:var(--sky);background:var(--soft);outline:none}
 .pebf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.pebf .sp{flex:1}.pebf .s{color:var(--mute);font-size:13px}.pebf button{min-height:36px}
@@ -194,6 +200,7 @@ main.band{padding-bottom:96px}
  </form>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Photo de l’immeuble" hidden><button type="button" id="lbX">Fermer</button><img id="lbImg" alt="Photo de l’immeuble"><span id="lbMsg"></span></div>
 
 <script src="vendor/supabase.js"></script>
 <script>
@@ -302,7 +309,9 @@ const MODULES=[
    {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
-  cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  more:['photo_file','photo_thumb'], extra:{render:renderPhoto, after:savePhoto}, onDelete:dropPhoto,
+  cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
+   ['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
   figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités']]},
  {id:'unites', table:'public.unit', title:'Unités', hidden:1, sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
@@ -350,7 +359,67 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all(MODULES.map(loadMod)); renderHome(); if(mod) renderMod(); }
+async function loadAll(){ await Promise.all(MODULES.map(loadMod)); renderHome(); if(mod) renderMod(); loadThumbs(); }
+/* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
+const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
+async function loadThumbs(){
+ const need=(data.immeubles||[]).map(b=>b.photo_thumb).filter(t=>t&&!thumbUrl[t]); if(!need.length) return;
+ try{ const d=ok(await sb.storage.from(PH_BUCKET).createSignedUrls(need,3600)); for(const x of d) if(x.signedUrl&&x.path) thumbUrl[x.path]=x.signedUrl; if(mod&&mod.id==='immeubles') renderMod(); }catch(e){}
+}
+// photos are resized in the browser to a JPEG (max 1600 px) and a thumbnail (max 320 px)
+async function toJpeg(file,max,q){
+ const bmp=await createImageBitmap(file); const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); bmp.close&&bmp.close();
+ return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('conversion')),'image/jpeg',q));
+}
+let phNew=null, phDrop=false, phCur=null, phPrev=null;
+function renderPhoto(r){
+ phNew=null; phDrop=false; phCur=r&&r.photo_file?{file:r.photo_file,thumb:r.photo_thumb}:null; if(phPrev){URL.revokeObjectURL(phPrev);phPrev=null;}
+ $('extra').innerHTML='<label for="phIn">Photo de l’immeuble</label><div id="phBox"></div><span class="e" id="phErr" role="alert"></span>';
+ drawPhoto();
+}
+function drawPhoto(){
+ const has=phNew||(phCur&&!phDrop), src=phNew?phPrev:phCur?thumbUrl[phCur.thumb]:'';
+ $('phBox').innerHTML=(has?'<div class="pebf"><span class="thumb big">'+(src?'<img src="'+esc(src)+'" alt="Photo de l’immeuble">':'')+'</span>'+(phNew?' <span class="s">Nouvelle photo, envoyée à l’enregistrement</span>':'')+
+   '<span class="sp"></span>'+(!phNew?'<button type="button" id="phView">Agrandir</button>':'')+'<button type="button" class="del" id="phRm">Retirer</button></div>':
+   (phDrop?'<p class="s">La photo sera retirée à l’enregistrement. <button type="button" class="lnk" id="phUndo">Annuler</button></p>':''))+
+  '<label class="drop" id="phZone" tabindex="0"><input type="file" id="phIn" accept="image/*" hidden>'+
+  '<b>'+(has?'Remplacer la photo':'Déposez une photo de l’immeuble ici')+'</b><span>Glissez une image (JPEG, PNG, WebP…) ou cliquez pour la choisir</span></label>';
+ const z=$('phZone'), take=async f=>{ if(!f) return; $('phErr').textContent='';
+  if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name)){ $('phErr').textContent='Ce fichier n’est pas une image.'; return; }
+  if(f.size>PH_MAX){ $('phErr').textContent='Image trop lourde : 30 Mo maximum.'; return; }
+  try{ const big=await toJpeg(f,1600,.85), small=await toJpeg(f,320,.8); phNew={big,small}; phDrop=false; if(phPrev) URL.revokeObjectURL(phPrev); phPrev=URL.createObjectURL(small); drawPhoto(); }
+  catch(e){ $('phErr').textContent='Ce format d’image ne peut pas être lu par le navigateur. Essayez en JPEG ou PNG.'; } };
+ $('phIn').addEventListener('change',e=>take(e.target.files[0]));
+ z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('phIn').click();}});
+ z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
+ z.addEventListener('dragleave',()=>z.classList.remove('over'));
+ z.addEventListener('drop',e=>{e.preventDefault(); z.classList.remove('over'); take(e.dataTransfer.files[0]);});
+ if($('phRm')) $('phRm').addEventListener('click',()=>{ if(phNew) phNew=null; else phDrop=true; drawPhoto(); });
+ if($('phUndo')) $('phUndo').addEventListener('click',()=>{phDrop=false; drawPhoto();});
+ if($('phView')) $('phView').addEventListener('click',()=>showPhoto(phCur.file));
+}
+async function savePhoto(id){
+ if(!UUID.test(id)) return;
+ const old=phCur?[phCur.file,phCur.thumb].filter(Boolean):[];
+ if(phNew){ const t=Date.now(), f=id+'/'+t+'.jpg', th=id+'/'+t+'_thumb.jpg', S=sb.storage.from(PH_BUCKET);
+  ok(await S.upload(f,phNew.big,{contentType:'image/jpeg'})); ok(await S.upload(th,phNew.small,{contentType:'image/jpeg'}));
+  ok(await sb.from('building').update({photo_file:f,photo_thumb:th}).eq('id',id));
+  if(old.length) await S.remove(old);
+ }else if(phDrop&&old.length){
+  ok(await sb.from('building').update({photo_file:null,photo_thumb:null}).eq('id',id));
+  await sb.storage.from(PH_BUCKET).remove(old);
+ }
+ phNew=null; phDrop=false;
+}
+async function dropPhoto(r){ const f=[r&&r.photo_file,r&&r.photo_thumb].filter(Boolean); if(f.length) await sb.storage.from(PH_BUCKET).remove(f); }
+async function showPhoto(path){
+ const lb=$('lb'); lb.hidden=false; $('lbImg').removeAttribute('src'); $('lbMsg').textContent='Chargement…'; $('lbX').focus();
+ try{ const d=ok(await sb.storage.from(PH_BUCKET).createSignedUrl(path,3600)); $('lbImg').src=d.signedUrl; $('lbMsg').textContent=''; }
+ catch(e){ $('lbMsg').textContent='Impossible d’afficher la photo : '+errText(e); }
+}
+function closePhoto(){ $('lb').hidden=true; $('lbImg').removeAttribute('src'); }
 
 /* ---------- Home ---------- */
 function renderHome(){
@@ -544,8 +613,9 @@ $('q').addEventListener('input',renderMod);
 $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
 $('add').addEventListener('click',()=>openCard(null));
 $('rows').addEventListener('click',e=>{
- const t=e.target.closest('[data-units],[data-unit],[data-addunit]'); if(!t) return; e.stopImmediatePropagation();
- if(t.dataset.units){ const id=t.dataset.units; const was=openU.has(id); openU.clear(); if(!was) openU.add(id); /* one building open at a time */ renderMod(); const b=document.querySelector('[data-units="'+id+'"]'); if(b) b.focus(); }
+ const t=e.target.closest('[data-units],[data-unit],[data-addunit],[data-photo]'); if(!t) return; e.stopImmediatePropagation();
+ if(t.dataset.photo){ const b=(data.immeubles||[]).find(x=>x.id===t.dataset.photo); if(b&&b.photo_file) showPhoto(b.photo_file); }
+ else if(t.dataset.units){ const id=t.dataset.units; const was=openU.has(id); openU.clear(); if(!was) openU.add(id); /* one building open at a time */ renderMod(); const b=document.querySelector('[data-units="'+id+'"]'); if(b) b.focus(); }
  else if(t.dataset.unit) openCard((data.unites||[]).find(u=>u.id===t.dataset.unit),byId.unites);
  else if(signedIn) openCard(null,byId.unites,{building_id:t.dataset.addunit});
 },true);
@@ -554,7 +624,8 @@ $('rows').addEventListener('click',rowOpen);
 $('rows').addEventListener('keydown',e=>{if(e.key==='Enter') rowOpen(e);});
 $('fm').addEventListener('submit',save);
 $('x').addEventListener('click',closeCard); $('cn').addEventListener('click',closeCard); $('scrim').addEventListener('click',closeCard);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('open')) closeCard();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape') return; if(!$('lb').hidden) closePhoto(); else if(document.body.classList.contains('open')) closeCard();});
+$('lb').addEventListener('click',e=>{ if(e.target.id!=='lbImg') closePhoto(); });
 $('dl').addEventListener('click',()=>{$('cf').hidden=false;$('cf').scrollIntoView({block:'nearest'});});
 $('cfn').addEventListener('click',()=>$('cf').hidden=true); $('cfy').addEventListener('click',del);
 route(); renderHome();
