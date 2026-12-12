@@ -46,7 +46,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:2px solid var(--line)}
 td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
-td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
+td .n{font-weight:600;color:light-dark(#0b6fa8,#7cc8f2);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}tbody tr[data-id]:hover td .n{text-decoration-color:currentColor}td .s{color:var(--mute);font-size:13px}
 .nowrap{white-space:nowrap}
 .pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
 .on{color:var(--ok)}.off{color:var(--mute)}
@@ -96,6 +96,9 @@ a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
 .box .e{color:var(--bad);font-size:14px}.box .s{font-size:14px}
 .lnk{border:0;background:none;color:var(--ink);text-decoration:underline;min-height:36px}
 body.locked{overflow:hidden}
+th.act,td.act{text-align:right;width:1%;white-space:nowrap}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6fa8,#7cc8f2);border-color:currentColor}button.edit:hover{background:var(--soft)}
+@media(max-width:600px){.stack td.act{padding-inline-start:0;text-align:start}.stack td.act::before{display:none}}
 .thumb{display:inline-block;width:64px;height:48px;padding:0;min-height:0;border-radius:6px;overflow:hidden;background:var(--soft);border:1px solid var(--line);cursor:zoom-in;vertical-align:middle}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}.thumb.big{width:120px;height:90px;cursor:default}
 .nophoto{display:inline-block;width:64px;height:48px;border-radius:6px;border:1px dashed var(--line)}
@@ -442,14 +445,14 @@ function renderMod(){
  const m=mod, rs=data[m.id]||[];
  $('mTitle').textContent=m.title; $('mIntro').textContent=m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
  $('mFigs').innerHTML=m.figs(rs).map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+esc(t)+'</span></div>').join('');
- $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
+ $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('')+'<th class="act"><span class="sr">Actions</span></th>';
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
- const span=m.cols.length;
+ const span=m.cols.length+1;
  $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
-  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'" tabindex="0">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
+  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'" tabindex="0">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'<td class="act" data-l=""><button type="button" class="edit" data-edit="'+esc(r.id)+'" aria-label="Modifier '+esc(label(m)(r))+'"><span aria-hidden="true">✎</span> Modifier</button></td></tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
   :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?'Aucun résultat pour cette recherche.':'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
 }
 
@@ -621,8 +624,9 @@ $('q').addEventListener('input',renderMod);
 $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
 $('add').addEventListener('click',()=>openCard(null));
 $('rows').addEventListener('click',e=>{
- const t=e.target.closest('[data-units],[data-unit],[data-addunit],[data-photo]'); if(!t) return; e.stopImmediatePropagation();
- if(t.dataset.photo){ const b=(data.immeubles||[]).find(x=>x.id===t.dataset.photo); if(b&&b.photo_file) showPhoto(b.photo_file); }
+ const t=e.target.closest('[data-units],[data-unit],[data-addunit],[data-photo],[data-edit]'); if(!t) return; e.stopImmediatePropagation();
+ if(t.dataset.edit){ if(mod) openCard((data[mod.id]||[]).find(r=>r.id===t.dataset.edit)); }
+ else if(t.dataset.photo){ const b=(data.immeubles||[]).find(x=>x.id===t.dataset.photo); if(b&&b.photo_file) showPhoto(b.photo_file); }
  else if(t.dataset.units){ const id=t.dataset.units; const was=openU.has(id); openU.clear(); if(!was) openU.add(id); /* one building open at a time */ renderMod(); const b=document.querySelector('[data-units="'+id+'"]'); if(b) b.focus(); }
  else if(t.dataset.unit) openCard((data.unites||[]).find(u=>u.id===t.dataset.unit),byId.unites);
  else if(signedIn) openCard(null,byId.unites,{building_id:t.dataset.addunit});
