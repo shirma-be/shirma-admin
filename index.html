@@ -132,6 +132,12 @@ main.band{padding-bottom:96px}
 .blk{--bline:light-dark(#8fb8d6,#3a6a94);grid-column:1/-1;border:2px solid var(--bline);border-radius:12px;padding:0 16px 16px;background:var(--soft);box-shadow:0 2px 8px light-dark(rgba(16,34,58,.08),rgba(0,0,0,.35))}
 .blk .drop{background:var(--bg)}.blk input[readonly]{background:light-dark(#e6eef6,#0b1726)}
 .blk:not(.blkg)>.blkh{margin-bottom:14px}
+.blkh .blkt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer;font:inherit;color:inherit}
+.blkh .blkt:focus-visible{outline:3px solid var(--sky);outline-offset:4px;border-radius:4px}
+.blkt .tg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:500 13px/1 Inter,sans-serif;padding:7px 10px;border:1px solid var(--bline);border-radius:999px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.blkt:hover .tg{border-color:var(--sky)}.blkt .tg::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(2px) rotate(-135deg);transition:transform .15s}
+.blk.shut .blkt .tg::after{transform:translateY(-2px) rotate(45deg)}
+.blk.shut>:not(.blkh){display:none!important}.blk.shut{padding-bottom:0}.blk.shut>.blkh{margin-bottom:0!important;border-bottom:0;border-radius:10px}
 .blkg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .blkh{grid-column:1/-1;font:600 17px/1.2 Outfit,Inter,sans-serif;margin:0 -16px 6px;padding:12px 16px 12px 14px;background:light-dark(#d6eaf7,#16395a);border-bottom:2px solid var(--bline);border-left:6px solid var(--sky);border-radius:10px 10px 0 0;color:var(--ink)}
 @media(max-width:600px){.blkg{grid-template-columns:minmax(0,1fr)}}
@@ -763,8 +769,23 @@ function openCard(r,m0,pre){
   else el.value=v==null?'':f.show?f.show(v):String(v);}
  $('extra').innerHTML=''; $('extra').hidden=!m.extra; if(m.extra) m.extra.render(r);
  $('meta').textContent=r?'Créé le '+dt(r.created_at)+' · modifié le '+dt(r.updated_at):'';
- document.body.classList.add('open'); setTimeout(()=>$('f_'+m.fields.find(f=>!f.ro).k).focus(),50);
+ wireBlocks();
+ document.body.classList.add('open'); setTimeout(()=>{ const el=$('f_'+m.fields.find(f=>!f.ro).k); if(!el.closest('.blk.shut')) el.focus(); },50);
 }
+/* Blocs de la fiche : bouton Replier / Déplier en haut de chaque bloc. Repliés par défaut ; pour une nouvelle fiche, le premier bloc reste ouvert pour la saisie */
+function wireBlocks(){
+ for(const h of document.querySelectorAll('.card .blkh')){ if(h.querySelector('.blkt')) continue;
+  const blk=h.closest('.blk'), t=h.textContent, shut=!(!cur&&blk.id==='fields');
+  h.innerHTML='<button type="button" class="blkt" aria-expanded="'+!shut+'"><span>'+esc(t)+'</span><span class="tg">'+(shut?'Déplier':'Replier')+'</span></button>';
+  blk.classList.toggle('shut',shut);
+  h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut')));
+ }
+}
+function setBlock(blk,shut){
+ blk.classList.toggle('shut',shut); const b=blk.querySelector('.blkt'); if(!b) return;
+ b.setAttribute('aria-expanded',String(!shut)); b.querySelector('.tg').textContent=shut?'Déplier':'Replier';
+}
+const openErrBlocks=()=>{ for(const blk of document.querySelectorAll('.blk.shut')) if([...blk.querySelectorAll('.e')].some(e=>e.textContent.trim())) setBlock(blk,false); };
 function closeCard(){document.body.classList.remove('open');cur=null;}
 function readForm(m){
  const v={}, bad={};
@@ -776,7 +797,7 @@ function readForm(m){
 }
 async function save(ev){
  ev.preventDefault(); if(busy||!cardMod) return; const m=cardMod;
- const v=readForm(m); if(!v) return;
+ const v=readForm(m); if(!v){ openErrBlocks(); return; }
  const row={}; for(const f of m.fields){ if(f.ro) continue; if(f.get) Object.assign(row,f.get(v[f.k])); else row[f.k]=v[f.k]; }
  if(m.extra?.row) Object.assign(row,m.extra.row());
  const T=m.table.replace('public.',''), clean=nz(row);
