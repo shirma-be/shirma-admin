@@ -236,6 +236,10 @@ const cmpTxt=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{sensitivity:
 // units: "Commun" first, then natural order of the unit number (1, 2, 10, Rez)
 const cmpUnit=(a,b)=>(b.unit_type==='Commun')-(a.unit_type==='Commun')||cmpTxt(a.unit_number,b.unit_number);
 const ipiOfUnit=u=>String(u.unit_code||'').slice(0,-(String(u.unit_number||'').length+1));
+// a unit number exists only once per building (case and spaces ignored), as enforced by the database
+const unitDup=v=>{const n=String(v.unit_number||'').trim().toLowerCase(); if(!n||!v.building_id) return {};
+ const d=(data.unites||[]).find(u=>u.building_id===v.building_id&&String(u.unit_number).trim().toLowerCase()===n&&(!cur||u.id!==cur.id));
+ return d?{unit_number:'Le numéro « '+d.unit_number+' » existe déjà dans cet immeuble ('+d.unit_code+').'}:{};};
 const unitsOf=id=>(data.unites||[]).filter(u=>u.building_id===id).sort(cmpUnit);
 const openU=new Set();
 function unitsRow(b,span){
@@ -307,6 +311,7 @@ const MODULES=[
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G']}],
+  validate:unitDup, vdep:['building_id','unit_number'],
   cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':'']],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
@@ -328,7 +333,7 @@ function errText(e){
  if(/23503|foreign key/i.test(s)&&/unit/.test(s)) return 'Cet immeuble a encore des unités : supprimez-les ou rattachez-les à un autre immeuble d’abord.';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
- if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit/.test(s)?'Cette unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
+ if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit/.test(s)?'Ce numéro d’unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
  return s.length>300?s.slice(0,300)+'…':s;
 }
 function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
@@ -422,6 +427,7 @@ function buildForm(m){
  for(const f of m.fields) if(f.other) $('f_'+f.k).addEventListener('change',e=>{const o=$('f_'+f.k+'_o'); o.hidden=e.target.value!=='__autre'; if(!o.hidden) o.focus();});
  for(const f of m.fields) if(f.preview) for(const k of f.dep) $('f_'+k).addEventListener('input',()=>{ const v={}; for(const g of m.fields) v[g.k]=$('f_'+g.k).value; const same=cur&&cur[f.k]&&f.dep.every(k=>v[k].trim()===String(cur[k]??'')); $('f_'+f.k).value=same?cur[f.k]:f.preview(v); });
  for(const f of m.fields) if(f.zip&&$('f_'+f.zip)){ $('f_'+f.zip).parentElement.insertAdjacentHTML('beforeend','<div class="zc" id="zc_'+f.zip+'"></div>'); $('f_'+f.k).addEventListener('input',()=>fillCity(f)); }
+ if(m.validate) for(const k of m.vdep) $('f_'+k).addEventListener('input',()=>{const v={}; for(const f of m.fields) v[f.k]=$('f_'+f.k).value; const bad=m.validate(v); for(const j of m.vdep) $('f_'+j).parentElement.querySelector('.e').textContent=bad[j]||'';});
  for(const f of m.fields) if(f.norm) $('f_'+f.k).addEventListener('blur',e=>{const v=e.target.value.trim(); if(v){const n=f.norm(v); e.target.value=f.show?f.show(n):n;}});
 }
 let cardMod=null;
@@ -441,6 +447,7 @@ function readForm(m){
  const v={}, bad={};
  for(const f of m.fields){ if(f.ro) continue; let x=$('f_'+f.k).value.trim(); if(x==='__autre') x=$('f_'+f.k+'_o').value.trim(); if(x&&f.norm) x=f.norm(x); v[f.k]=x;
   if(!x&&f.req) bad[f.k]='Ce champ est obligatoire.'; else if(x&&f.check){const c=f.check(x); if(c) bad[f.k]=c;} }
+ if(m.validate){const e=m.validate(v); for(const k in e) if(!bad[k]) bad[k]=e[k];}
  for(const f of m.fields) if(!f.ro) $('f_'+f.k).parentElement.querySelector('.e').textContent=bad[f.k]||'';
  return Object.keys(bad).length?null:v;
 }
