@@ -62,10 +62,10 @@ td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
 .f label{font-size:14px;font-weight:500}.f small{color:var(--mute);font-size:13px}
 .f .e{color:var(--bad);font-size:13px;min-height:0}
 .chk{flex-direction:row;align-items:center;gap:10px}.chk input{width:22px;min-height:22px;height:22px}
-.card footer{padding:16px 24px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card footer{padding:16px 24px 76px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .card footer .sp{flex:1}
 .confirm{grid-column:1/-1}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;display:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;display:none;max-width:90vw}
 .meta{color:var(--mute);font-size:13px;grid-column:1/-1}
 .nav{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:0 max(5vw,16px);background:#10223a;color:#fff;min-height:56px}
 .nav .brand{font:600 18px Outfit,sans-serif;margin-right:12px;color:#fff;text-decoration:none}
@@ -92,6 +92,8 @@ a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
 .box .e{color:var(--bad);font-size:14px}.box .s{font-size:14px}
 .lnk{border:0;background:none;color:var(--ink);text-decoration:underline;min-height:36px}
 body.locked{overflow:hidden}
+main.band{padding-bottom:96px}
+.zc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}.zc:empty{display:none}.zc button{min-height:32px;padding:0 10px;font-size:14px}
 #extra{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
 #lkList{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
 .lk{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-weight:400!important}
@@ -214,6 +216,17 @@ const BANKS=['Argenta','Banque Degroof Petercam','Banque J. Van Breda','Banque N
 const accountsOf=id=>(data.comptes||[]).filter(a=>a.legal_entity_id===id);
 // IP of a building, as computed by the database: <numéro>_<dernier mot de la rue> (preview only; the database adds _2, _3… if taken)
 const ipOf=r=>{const n=String(r.street_number||'').replace(/\s/g,''), w=(/([^\s'’]+)$/.exec(String(r.street||'').replace(/[\s.,;:]+$/,''))||[])[1]||''; return n&&w?n+'_'+w:'';};
+// Belgian postal codes (bpost list) -> localities; loaded on first use
+let ZIPS=null; const zips=()=>ZIPS||(ZIPS=fetch('vendor/be-postcodes.json').then(r=>r.ok?r.json():{}).catch(()=>{ZIPS=null;return {};}));
+async function fillCity(f){
+ const pc=$('f_'+f.k).value.trim(), c=$('f_'+f.zip), box=$('zc_'+f.zip), land=($('f_country')?$('f_country').value:'BE').trim().toUpperCase();
+ box.innerHTML=''; if(!/^\d{4}$/.test(pc)||(land&&land!=='BE')) return;
+ const list=(await zips())[pc]||[]; if($('f_'+f.k).value.trim()!==pc) return;
+ if(list.length===1) c.value=list[0];
+ else if(list.length>1){ if(!list.includes(c.value)) c.value='';
+  box.innerHTML='<span>Plusieurs localités pour '+esc(pc)+' :</span>'+list.map(n=>'<button type="button" data-city="'+esc(n)+'"'+(n===c.value?' aria-pressed="true"':'')+'>'+esc(n)+'</button>').join('');
+  for(const b of box.querySelectorAll('button')) b.addEventListener('click',()=>{c.value=b.dataset.city; box.innerHTML='';}); }
+}
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 const MODULES=[
@@ -227,7 +240,7 @@ const MODULES=[
     norm:v=>{const d=digits(v);return d.length===10&&bceOk(d)?bceFmt(d):d.length===9?d:v;},
     check:v=>{const d=digits(v);return d.length===9||bceOk(d)?'':'Numéro invalide : 10 chiffres commençant par 0 ou 1, avec un contrôle valide.';}},
    {k:'street',l:'Rue',w:1},{k:'street_number',l:'Numéro'},{k:'box',l:'Boîte'},
-   {k:'postal_code',l:'Code postal',im:'numeric'},{k:'city',l:'Localité'},
+   {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()},
    {k:'admin_name',l:'Nom administrateur'},
    {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+32 470 12 34 56',check:v=>/^\+?[\d\s./-]{8,20}$/.test(v)?'':'Numéro GSM invalide.'},
@@ -261,7 +274,7 @@ const MODULES=[
   fields:[
    {k:'building_code',l:'IP-I',ro:1,w:1,ph:'Calculé automatiquement',preview:ipOf,dep:['street','street_number'],hint:'Calculé automatiquement : Numéro_Dernier mot de la rue. Si cet IP-I existe déjà, un suffixe est ajouté (_2, _3…).'},
    {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
-   {k:'postal_code',l:'Code postal',im:'numeric'},{k:'city',l:'Localité'},
+   {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
   cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
@@ -375,7 +388,8 @@ function buildForm(m){
   (f.list?'<datalist id="dl_'+f.k+'">'+f.list.map(o=>'<option>'+esc(o)+'</option>').join('')+'</datalist>':'')+
   (f.hint?'<small>'+esc(f.hint)+'</small>':'')+'<span class="e"></span></div>').join('');
  for(const f of m.fields) if(f.other) $('f_'+f.k).addEventListener('change',e=>{const o=$('f_'+f.k+'_o'); o.hidden=e.target.value!=='__autre'; if(!o.hidden) o.focus();});
- for(const f of m.fields) if(f.preview) $('fields').addEventListener('input',()=>{ const v={}; for(const g of m.fields) v[g.k]=$('f_'+g.k).value; const same=cur&&cur[f.k]&&f.dep.every(k=>v[k].trim()===String(cur[k]??'')); $('f_'+f.k).value=same?cur[f.k]:f.preview(v); });
+ for(const f of m.fields) if(f.preview) for(const k of f.dep) $('f_'+k).addEventListener('input',()=>{ const v={}; for(const g of m.fields) v[g.k]=$('f_'+g.k).value; const same=cur&&cur[f.k]&&f.dep.every(k=>v[k].trim()===String(cur[k]??'')); $('f_'+f.k).value=same?cur[f.k]:f.preview(v); });
+ for(const f of m.fields) if(f.zip&&$('f_'+f.zip)){ $('f_'+f.zip).parentElement.insertAdjacentHTML('beforeend','<div class="zc" id="zc_'+f.zip+'"></div>'); $('f_'+f.k).addEventListener('input',()=>fillCity(f)); }
  for(const f of m.fields) if(f.norm) $('f_'+f.k).addEventListener('blur',e=>{const v=e.target.value.trim(); if(v){const n=f.norm(v); e.target.value=f.show?f.show(n):n;}});
 }
 function openCard(r){

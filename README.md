@@ -19,4 +19,5 @@ Dans **Authentication → URL Configuration**, mettre l'adresse Netlify du site 
 
 - `index.html` : l'application.
 - `vendor/supabase.js` : bibliothèque supabase-js 2.119.2 (bundle UMD).
+- `vendor/be-postcodes.json` : codes postaux belges et localités (liste bpost), pour remplir la localité automatiquement.
 - `netlify.toml` : configuration Netlify.
