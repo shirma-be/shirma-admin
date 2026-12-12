@@ -2,8 +2,8 @@
   "name": "shirma-admin",
   "version": "1.0.0",
   "private": true,
-  "description": "AppStraps Admin: static portal (no build step)",
+  "description": "AppStraps Admin: static portal (build only stamps the deploy version)",
   "scripts": {
-    "build": "echo \"Static site: nothing to build\""
+    "build": "sed -i \"s/__BUILD__/${COMMIT_REF:-dev}/\" index.html"
   }
 }
