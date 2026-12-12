@@ -115,6 +115,9 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .rmAddW{position:relative;display:inline-block}
 .pick{position:absolute;left:0;bottom:calc(100% + 4px);z-index:8;width:min(320px,80vw);max-height:min(360px,60vh);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 34 58/.2);padding:4px;display:flex;flex-direction:column}
 .pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
+.mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
+.mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt input.ean{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+@media(max-width:600px){.mt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mt .eanw{grid-column:1/-1;flex-wrap:wrap}.mt .eanw label{flex:0 0 auto}.mt .mtDel{grid-column:1/-1;justify-self:start}}
 .rm{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:8px}.rm button{min-height:44px}#rmList{margin-top:4px}
 .docs{display:grid;gap:12px}.doc .dl{display:block;font-size:14px;margin-bottom:4px}.pebf .fn{font-weight:600;overflow-wrap:anywhere}
 .pebf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.pebf .sp{flex:1}.pebf .s{color:var(--mute);font-size:13px}.pebf button{min-height:36px}
@@ -278,7 +281,7 @@ const openU=new Set();
 function unitsRow(b,span){
  const us=unitsOf(b.id);
  return '<tr class="sub"><td colspan="'+span+'" class="subc" data-l=""><div class="ul">'+
-  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',roomsOf(u.id).length?roomCount(u.id)+' espace'+(roomCount(u.id)>1?'s':''):'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
+  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',roomsOf(u.id).length?roomCount(u.id)+' espace'+(roomCount(u.id)>1?'s':''):'',metersOf(u.id).length?metersOf(u.id).length+' compteur'+(metersOf(u.id).length>1?'s':''):'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
   '<button type="button" class="pri uadd" data-addunit="'+esc(b.id)+'">+ Ajouter une unité</button></div></td></tr>';
 }
 const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
@@ -346,9 +349,9 @@ const MODULES=[
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G']}],
-  validate:v=>({...unitDup(v),...roomErr()}), vdep:['building_id','unit_number'],
-  more:UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']), extra:{render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveDocs(id);}}, onDelete:dropDocs,
-  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
+  validate:v=>({...unitDup(v),...roomErr(),...meterErr()}), vdep:['building_id','unit_number'],
+  more:UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']), extra:{render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
+  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type)).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
 ];
@@ -369,7 +372,7 @@ function errText(e){
  if(/23503|foreign key/i.test(s)&&/unit/.test(s)) return 'Cet immeuble a encore des unités : supprimez-les ou rattachez-les à un autre immeuble d’abord.';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
- if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit_room/.test(s)?'Cet espace est déjà dans la composition de cette unité.':/unit/.test(s)?'Ce numéro d’unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
+ if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit_room/.test(s)?'Cet espace est déjà dans la composition de cette unité.':/unit_meter/.test(s)?'Ce compteur est déjà enregistré pour cette unité.':/unit/.test(s)?'Ce numéro d’unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
  return s.length>300?s.slice(0,300)+'…':s;
 }
 function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
@@ -382,7 +385,7 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
+async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
 /* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
 const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
 async function loadThumbs(){
@@ -560,6 +563,72 @@ async function saveRooms(id){
  if(gone.length) ok(await sb.from(T).delete().in('id',gone));
  for(const x of rows.filter(x=>x.id&&UUID.test(x.id))){ const o=roomsOrig.find(o=>o.id===x.id); if(o&&(o.room_type!==x.room_type||o.quantity!==x.quantity)) ok(await sb.from(T).update({room_type:x.room_type,quantity:x.quantity}).eq('id',x.id)); }
  const add=rows.filter(x=>!x.id).map(x=>({unit_id:id,room_type:x.room_type,quantity:x.quantity}));
+ if(add.length) ok(await sb.from(T).insert(add));
+}
+/* ---------- Compteurs d'une unité (table unit_meter) : EAN de 18 chiffres pour Gaz et Électricité ---------- */
+const METER_TYPES=['Eau','Électricité','Gaz'].sort(cmpTxt), EAN_TYPES=new Set(['Électricité','Gaz']);
+async function loadMeters(){ try{ data.compteurs=ok(await sb.from('unit_meter').select('id,unit_id,meter_type,meter_number,ean')); }catch(e){ data.compteurs=[]; } }
+const metersOf=id=>(data.compteurs||[]).filter(x=>x.unit_id===id).sort((a,b)=>cmpTxt(a.meter_type,b.meter_type)||cmpTxt(a.meter_number,b.meter_number));
+const eanFmt=d=>String(d||'').replace(/\D/g,'').slice(0,18).replace(/(\d{4})(?=\d)/g,'$1 ');
+function eanCheck(d){ // chiffre de contrôle GS1 (modulo 10) du code EAN-18
+ let t=0; for(let i=0;i<17;i++) t+=Number(d[16-i])*(i%2?1:3); return (10-t%10)%10===Number(d[17]);
+}
+let metersOrig=[];
+function renderMeters(r){
+ metersOrig=r?metersOf(r.id):[];
+ $('metersX').innerHTML='<h3 class="blkh">Compteurs</h3><div id="mtList"></div><div class="rmAddW"><button type="button" id="mtAdd" aria-expanded="false" aria-controls="mtPick">+ Ajouter un compteur</button><div id="mtPick" class="pick" role="listbox" aria-label="Choisir le type de compteur" hidden></div></div><span class="e" id="mtErr" role="alert"></span>';
+ $('mtList').innerHTML=metersOrig.map(meterRow).join('');
+ const pick=$('mtPick'), closePick=()=>{ pick.hidden=true; $('mtAdd').setAttribute('aria-expanded','false'); };
+ $('mtAdd').addEventListener('click',()=>{
+  if(!pick.hidden){ closePick(); return; }
+  pick.innerHTML=METER_TYPES.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join('');
+  pick.hidden=false; $('mtAdd').setAttribute('aria-expanded','true'); pick.querySelector('button').focus();
+ });
+ pick.addEventListener('click',e=>{ const b=e.target.closest('[data-type]'); if(!b) return;
+  $('mtList').insertAdjacentHTML('beforeend',meterRow({meter_type:b.dataset.type})); closePick(); meterErr();
+  $('mtList').lastElementChild.querySelector('.num').focus(); });
+ pick.addEventListener('keydown',e=>{ const bs=[...pick.querySelectorAll('button')], i=bs.indexOf(document.activeElement);
+  if(e.key==='Escape'){ e.stopPropagation(); closePick(); $('mtAdd').focus(); }
+  else if(e.key==='ArrowDown'){ e.preventDefault(); bs[(i+1)%bs.length].focus(); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); } });
+ $('metersX').addEventListener('focusout',e=>{ if(!pick.hidden&&!e.currentTarget.querySelector('.rmAddW').contains(e.relatedTarget)) setTimeout(()=>{ if(!$('metersX')?.querySelector('.rmAddW')?.contains(document.activeElement)) closePick(); },0); });
+ const list=$('mtList');
+ list.addEventListener('click',e=>{ const b=e.target.closest('.mtDel'); if(b){ b.closest('.mt').remove(); meterErr(); } });
+ list.addEventListener('change',e=>{ if(e.target.matches('select.typ')){ const row=e.target.closest('.mt'), v=row.querySelector('input.ean')?.value||''; row.outerHTML=meterRow({...meterOf(row),ean:v.replace(/\D/g,'')}); meterErr(); } });
+ list.addEventListener('input',e=>{ const el=e.target;
+  if(el.matches('input.ean')){ // masque : uniquement des chiffres, groupés par 4, 18 au maximum
+   const before=el.value.slice(0,el.selectionStart).replace(/\D/g,'').length, f=eanFmt(el.value); el.value=f;
+   let pos=0,n=0; while(pos<f.length&&n<before){ if(/\d/.test(f[pos])) n++; pos++; } el.setSelectionRange(pos,pos); }
+  meterErr(); });
+}
+function meterRow(x){
+ const ean=EAN_TYPES.has(x.meter_type), k='ean'+(++meterRow.n);
+ return '<div class="mt"'+(x.id?' data-meter="'+esc(x.id)+'"':'')+'><select class="typ" aria-label="Type compteur">'+METER_TYPES.map(t=>'<option'+(t===x.meter_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
+  '<input class="num" type="text" maxlength="40" autocomplete="off" aria-label="Numéro compteur" placeholder="Numéro compteur" value="'+esc(x.meter_number||'')+'">'+
+  '<button type="button" class="del mtDel" aria-label="Retirer ce compteur">Retirer</button>'+
+  (ean?'<div class="eanw"><label for="'+k+'">Numéro EAN</label><input id="'+k+'" class="ean" type="text" inputmode="numeric" autocomplete="off" maxlength="22" placeholder="54xx xxxx xxxx xxxx xx" value="'+esc(eanFmt(x.ean))+'"></div>':'')+'</div>';
+}
+meterRow.n=0;
+function meterOf(el){ const e=el.querySelector('input.ean'); return {id:el.dataset.meter||null, meter_type:el.querySelector('select.typ').value, meter_number:el.querySelector('input.num').value.trim(), ean:e?e.value.replace(/\D/g,'')||null:null}; }
+const meterRows=()=>[...document.querySelectorAll('#mtList .mt')].map(meterOf);
+function meterErr(){
+ if(!$('mtList')) return {};
+ const seen=new Set(); let err='';
+ for(const x of meterRows()){
+  if(!x.meter_number){err='Indiquez le numéro de chaque compteur '+x.meter_type+' (ou retirez la ligne).';break;}
+  if(x.ean&&x.ean.length!==18){err='L’EAN du compteur '+x.meter_type+' '+x.meter_number+' doit compter 18 chiffres ('+x.ean.length+' saisis).';break;}
+  if(x.ean&&!x.ean.startsWith('54')){err='L’EAN du compteur '+x.meter_type+' '+x.meter_number+' doit commencer par 54 (code belge).';break;}
+  if(x.ean&&!eanCheck(x.ean)){err='L’EAN du compteur '+x.meter_type+' '+x.meter_number+' n’est pas valide : vérifiez les chiffres (le dernier est un chiffre de contrôle).';break;}
+  const k=x.meter_type+'|'+x.meter_number.toLowerCase(); if(seen.has(k)){err='Le compteur '+x.meter_type+' '+x.meter_number+' apparaît deux fois.';break;} seen.add(k); }
+ $('mtErr').textContent=err; return err?{__meters:err}:{};
+}
+async function saveMeters(id){
+ if(!UUID.test(id)||!$('mtList')) return;
+ const rows=meterRows(), T='unit_meter', keep=new Set(rows.filter(x=>x.id).map(x=>x.id));
+ const gone=metersOrig.filter(o=>!keep.has(o.id)).map(o=>o.id).filter(x=>UUID.test(x));
+ if(gone.length) ok(await sb.from(T).delete().in('id',gone));
+ for(const x of rows.filter(x=>x.id&&UUID.test(x.id))){ const o=metersOrig.find(o=>o.id===x.id); if(o&&(o.meter_type!==x.meter_type||o.meter_number!==x.meter_number||(o.ean||null)!==x.ean)) ok(await sb.from(T).update({meter_type:x.meter_type,meter_number:x.meter_number,ean:x.ean}).eq('id',x.id)); }
+ const add=rows.filter(x=>!x.id).map(x=>({unit_id:id,meter_type:x.meter_type,meter_number:x.meter_number,ean:x.ean}));
  if(add.length) ok(await sb.from(T).insert(add));
 }
 /* ---------- Documents PDF d'une unité (certificat PEB, réceptions gaz / électricité / eau) ---------- */
