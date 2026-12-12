@@ -45,8 +45,8 @@ button:disabled{opacity:.5;cursor:default}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:2px solid var(--line)}
 td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
-td .n{font-weight:600;color:light-dark(#0b6fa8,#7cc8f2);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}tbody tr[data-id]:hover td .n{text-decoration-color:currentColor}td .s{color:var(--mute);font-size:13px}
+tbody tr:hover{background:var(--soft)}
+td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
 .nowrap{white-space:nowrap}
 .pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
 .on{color:var(--ok)}.off{color:var(--mute)}
@@ -452,7 +452,7 @@ function renderMod(){
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
  const span=m.cols.length+1;
  $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
-  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'" tabindex="0">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'<td class="act" data-l=""><button type="button" class="edit" data-edit="'+esc(r.id)+'" aria-label="Modifier '+esc(label(m)(r))+'"><span aria-hidden="true">✎</span> Modifier</button></td></tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
+  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'<td class="act" data-l=""><button type="button" class="edit" data-edit="'+esc(r.id)+'" aria-label="Modifier '+esc(label(m)(r))+'"><span aria-hidden="true">✎</span> Modifier</button></td></tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
   :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?'Aucun résultat pour cette recherche.':'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
 }
 
@@ -631,9 +631,7 @@ $('rows').addEventListener('click',e=>{
  else if(t.dataset.unit) openCard((data.unites||[]).find(u=>u.id===t.dataset.unit),byId.unites);
  else if(signedIn) openCard(null,byId.unites,{building_id:t.dataset.addunit});
 },true);
-const rowOpen=e=>{if(e.target.closest('.sub,button')) return; const tr=e.target.closest('tr[data-id]'); if(tr&&mod) openCard((data[mod.id]||[]).find(r=>r.id===tr.dataset.id));};
-$('rows').addEventListener('click',rowOpen);
-$('rows').addEventListener('keydown',e=>{if(e.key==='Enter') rowOpen(e);});
+// records open only with their Modifier button (the row itself is not clickable)
 $('fm').addEventListener('submit',save);
 $('x').addEventListener('click',closeCard); $('cn').addEventListener('click',closeCard); $('scrim').addEventListener('click',closeCard);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape') return; if(!$('lb').hidden) closePhoto(); else if(document.body.classList.contains('open')) closeCard();});
