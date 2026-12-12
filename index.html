@@ -512,7 +512,7 @@ async function saveLinks(id){
  newAccts=[];
 }
 /* ---------- Composition d'une unité : espaces et quantités (table unit_room) ---------- */
-const ROOM_TYPES=['Buanderie','Bureau','Cave','Chambre à Coucher','Cuisine','Cuisine Ouverte','Hall','Living','Parking Extérieur','Parking Intérieur','Salle à Manger','Salle de Bain avec WC','Salle de Bain sans WC','Terrasse','WC Séparé'].sort(cmpTxt);
+const ROOM_TYPES=['Buanderie','Bureau','Cave','Chambre à Coucher','Cuisine','Cuisine Ouverte','Espace de Stockage','Hall','Living','Local Poubelles','Parking Extérieur','Parking Intérieur','Salle à Manger','Salle de Bain avec WC','Salle de Bain sans WC','Terrasse','WC Séparé'].sort(cmpTxt);
 async function loadRooms(){ try{ data.pieces=ok(await sb.from('unit_room').select('id,unit_id,room_type,quantity')); }catch(e){ data.pieces=[]; } }
 const roomsOf=id=>(data.pieces||[]).filter(x=>x.unit_id===id).sort((a,b)=>cmpTxt(a.room_type,b.room_type));
 const roomCount=id=>roomsOf(id).reduce((n,x)=>n+x.quantity,0);
