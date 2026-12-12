@@ -256,14 +256,14 @@ const MODULES=[
   more:['is_natural_person'],
   figs:rs=>[[rs.length,'comptes bancaires'],[new Set(rs.map(r=>r.bank_name)).size,'banques']]},
  {id:'immeubles', table:'public.building', title:'Immeubles', one:'immeuble', add:'Nouvel immeuble',
-  intro:'Les immeubles gérés par AppStraps. L’IP de chaque immeuble est calculé automatiquement : numéro, puis dernier mot de la rue (ex. 12_Loi).',
-  search:'Rechercher : IP, rue, code postal ou localité',
+  intro:'Les immeubles gérés par AppStraps. L’IP-I de chaque immeuble est calculé automatiquement : numéro, puis dernier mot de la rue (ex. 12_Loi).',
+  search:'Rechercher : IP-I, rue, code postal ou localité',
   fields:[
-   {k:'building_code',l:'IP',ro:1,w:1,ph:'Calculé automatiquement',preview:ipOf,dep:['street','street_number'],hint:'Calculé automatiquement : Numéro_Dernier mot de la rue. Si cet IP existe déjà, un suffixe est ajouté (_2, _3…).'},
+   {k:'building_code',l:'IP-I',ro:1,w:1,ph:'Calculé automatiquement',preview:ipOf,dep:['street','street_number'],hint:'Calculé automatiquement : Numéro_Dernier mot de la rue. Si cet IP-I existe déjà, un suffixe est ajouté (_2, _3…).'},
    {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
    {k:'postal_code',l:'Code postal',im:'numeric'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
-  cols:[['IP',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
   figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités']]}
 ];
@@ -283,7 +283,7 @@ function errText(e){
  if(/JWT|not authenticated|permission denied/i.test(s)) return 'Accès refusé : reconnectez-vous.';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
- if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP vient d’être pris : réessayez.':'Ce numéro d’entreprise existe déjà.';
+ if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':'Ce numéro d’entreprise existe déjà.';
  return s.length>300?s.slice(0,300)+'…':s;
 }
 function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
