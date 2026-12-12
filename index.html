@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="app-version" content="__BUILD__">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AppStraps Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,6 +66,9 @@ td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
 .card footer{padding:16px 24px 76px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .card footer .sp{flex:1}
 .confirm{grid-column:1/-1}
+.upd{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:10px;z-index:20;display:none;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw}
+.upd.on{display:flex}
+.upd button{background:var(--bg);color:var(--ink);border:0;border-radius:7px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;display:none;max-width:90vw}
 .meta{color:var(--mute);font-size:13px;grid-column:1/-1}
 .nav{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:0 max(5vw,16px);background:#10223a;color:#fff;min-height:56px}
@@ -214,6 +218,7 @@ main.band{padding-bottom:96px}
  </form>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="upd" id="upd" role="status"><span>Une nouvelle version du portail est disponible.</span><button type="button" id="updGo">Recharger</button></div>
 <div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Photo de l’immeuble" hidden><button type="button" id="lbX">Fermer</button><img id="lbImg" alt="Photo de l’immeuble"><span id="lbMsg"></span></div>
 
 <script src="vendor/supabase.js"></script>
@@ -684,6 +689,17 @@ window.addEventListener('hashchange',route);
 $('tiles').addEventListener('click',e=>{const b=e.target.closest('[data-add]'); if(!b) return; e.preventDefault(); e.stopPropagation(); if(!signedIn) return; pendingOpen='new'; location.hash=b.dataset.add;});
 $('hRecent').addEventListener('click',e=>{const a=e.target.closest('a[data-id]'); if(a) pendingOpen=a.dataset.id;});
 $('q').addEventListener('input',renderMod);
+/* ---------- Nouvelle version en ligne : proposer de recharger la page ---------- */
+const APP_VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
+async function checkVer(){
+ if(!/^[0-9a-f]{7,}$/i.test(APP_VER)||$('upd').classList.contains('on')) return;
+ try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
+  const m=(await r.text()).match(/<meta name="app-version" content="([^"]*)"/);
+  if(m&&/^[0-9a-f]{7,}$/i.test(m[1])&&m[1]!==APP_VER) $('upd').classList.add('on'); }catch(e){}
+}
+$('updGo').addEventListener('click',()=>location.reload());
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
+window.addEventListener('focus',checkVer); setInterval(checkVer,120000);
 $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
 $('add').addEventListener('click',()=>openCard(null));
 $('rows').addEventListener('click',e=>{
