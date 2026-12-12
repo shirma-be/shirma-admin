@@ -1,6 +1,6 @@
 # AppStraps Admin
 
-Portail d'administration d'AppStraps : entités juridiques, comptes bancaires et immeubles.
+Portail d'administration d'AppStraps : entités juridiques, comptes bancaires, immeubles et unités.
 
 - **Front-end :** une page statique (`index.html`), sans étape de build.
 - **Données et connexion :** Supabase (projet « Projet Automatisation Shirma »). L'accès est protégé par la connexion Supabase et des règles row-level security : seuls les utilisateurs connectés peuvent lire et modifier les données.
