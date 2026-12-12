@@ -234,7 +234,10 @@ async function fillCity(f){
 }
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
 const cmpTxt=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{sensitivity:'base',numeric:true});
-const unitsOf=id=>(data.unites||[]).filter(u=>u.building_id===id).sort((a,b)=>cmpTxt(a.unit_number,b.unit_number));
+// units: "Commun" first, then natural order of the unit number (1, 2, 10, Rez)
+const cmpUnit=(a,b)=>(b.unit_type==='Commun')-(a.unit_type==='Commun')||cmpTxt(a.unit_number,b.unit_number);
+const ipiOfUnit=u=>String(u.unit_code||'').slice(0,-(String(u.unit_number||'').length+1));
+const unitsOf=id=>(data.unites||[]).filter(u=>u.building_id===id).sort(cmpUnit);
 const openU=new Set();
 function unitsRow(b,span){
  const us=unitsOf(b.id);
@@ -296,7 +299,7 @@ const MODULES=[
   cols:[['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
   figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités']]},
- {id:'unites', table:'public.unit', title:'Unités', hidden:1, one:'unité', add:'Nouvelle unité', fem:true,
+ {id:'unites', table:'public.unit', title:'Unités', hidden:1, sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
   intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
   search:'Rechercher : IP-U, IP-I, numéro, type ou PEB',
   fields:[
@@ -335,7 +338,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';cle
 async function loadMod(m){
  try{
   const k0=m.fields[0].k;
-  data[m.id]=ok(await sb.from(m.table.replace('public.','')).select(['id',...m.fields.map(f=>f.k),...(m.more||[]),'created_at','updated_at'].join(','))).sort((x,y)=>String(x[k0]??'').localeCompare(String(y[k0]??''),'fr',{sensitivity:'base',numeric:true}));
+  data[m.id]=ok(await sb.from(m.table.replace('public.','')).select(['id',...m.fields.map(f=>f.k),...(m.more||[]),'created_at','updated_at'].join(','))).sort(m.sort||((x,y)=>String(x[k0]??'').localeCompare(String(y[k0]??''),'fr',{sensitivity:'base',numeric:true})));
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
