@@ -1,4 +1,4 @@
-# Shirma Admin
+# AppStraps Admin
 
 Portail d'administration de Shirma : entités juridiques et comptes bancaires.
 
