@@ -568,9 +568,8 @@ async function saveRooms(id){
 }
 /* ---------- Compteurs d'une unité (table unit_meter) : EAN de 18 chiffres pour Gaz et Électricité ---------- */
 const METER_TYPES=['Eau','Électricité','Gaz'].sort(cmpTxt), EAN_TYPES=new Set(['Électricité','Gaz']);
-// Compagnies par type : fournisseurs avec licence pour les résidentiels en Wallonie (CWaPE, déc. 2026) et distributeurs d'eau wallons
-const SUPPLIERS_GAS=['Bolt','DATS 24','Ecofix','Eneco','Energyvision','Engie','Luminus','Mega','Octa+','Sparki','TotalEnergies'];
-const METER_COMPANIES={'Électricité':[...SUPPLIERS_GAS,'Aspiravi Energy','Cociter'].sort(cmpTxt),'Gaz':[...SUPPLIERS_GAS].sort(cmpTxt),
+// Compagnies par type : gestionnaires de réseau de distribution (GRD) en Wallonie (CWaPE) et distributeurs d'eau wallons
+const METER_COMPANIES={'Électricité':['AIEG','AIESH','ORES','RESA','REW'],'Gaz':['ORES','RESA'],
  'Eau':['AIEC','AIEM','CIESAC','CILE','IDEA','IDEN','inBW','INASEP','Régie communale','SWDE'].sort(cmpTxt)};
 const ALL_COMPANIES=new Set(Object.values(METER_COMPANIES).flat());
 async function loadMeters(){ try{ data.compteurs=ok(await sb.from('unit_meter').select('id,unit_id,meter_type,meter_number,ean,company')); }catch(e){ data.compteurs=[]; } }
