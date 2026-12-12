@@ -96,6 +96,9 @@ a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
 .box .e{color:var(--bad);font-size:14px}.box .s{font-size:14px}
 .lnk{border:0;background:none;color:var(--ink);text-decoration:underline;min-height:36px}
 body.locked{overflow:hidden}
+.drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:18px 12px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--mute);font-size:14px;font-weight:400!important}
+.drop b{color:var(--ink);font-weight:600}.drop.over,.drop:hover,.drop:focus-visible{border-color:var(--sky);background:var(--soft);outline:none}
+.pebf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.pebf .sp{flex:1}.pebf .s{color:var(--mute);font-size:13px}.pebf button{min-height:36px}
 main.band{padding-bottom:96px}
 .zc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}.zc:empty{display:none}.zc button{min-height:32px;padding:0 10px;font-size:14px}
 #extra{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
@@ -245,7 +248,7 @@ const openU=new Set();
 function unitsRow(b,span){
  const us=unitsOf(b.id);
  return '<tr class="sub"><td colspan="'+span+'" class="subc" data-l=""><div class="ul">'+
-  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
+  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',u.peb_file?'certificat PDF':''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
   '<button type="button" class="pri uadd" data-addunit="'+esc(b.id)+'">+ Ajouter une unité</button></div></td></tr>';
 }
 const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
@@ -312,7 +315,8 @@ const MODULES=[
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G']}],
   validate:unitDup, vdep:['building_id','unit_number'],
-  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':'']],
+  more:['peb_file','peb_file_name'], extra:{render:renderPeb, after:savePeb}, onDelete:dropPeb,
+  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>(r.peb?'<span class="pill">'+esc(r.peb)+'</span>':'')+(r.peb_file?' <span class="s">PDF</span>':'')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
 ];
@@ -415,6 +419,50 @@ async function saveLinks(id){
  if(newAccts.length) ok(await T.insert(newAccts.map(a=>({bank_name:a.bank_name,account_number:a.account_number,legal_entity_id:id}))));
  newAccts=[];
 }
+/* ---------- Certificat PEB (PDF) d'une unité ---------- */
+const PEB_BUCKET='peb-certificates', PEB_MAX=10*1024*1024;
+let pebNew=null, pebDrop=false, pebCur=null;
+function renderPeb(r){
+ pebNew=null; pebDrop=false; pebCur=r&&r.peb_file?{path:r.peb_file,name:r.peb_file_name||'certificat.pdf'}:null;
+ $('extra').innerHTML='<label for="pebIn">Certificat PEB (PDF)</label><div id="pebBox"></div><span class="e" id="pebErr" role="alert"></span>';
+ drawPeb();
+}
+function drawPeb(){
+ const has=pebNew||(pebCur&&!pebDrop), name=pebNew?pebNew.name:pebCur?pebCur.name:'';
+ $('pebBox').innerHTML=(has?'<div class="pebf"><b>'+esc(name)+'</b>'+(pebNew?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
+   '<span class="sp"></span>'+(!pebNew?'<button type="button" id="pebView">Voir</button>':'')+'<button type="button" class="del" id="pebRm">Retirer</button></div>':
+   (pebDrop?'<p class="s">Le certificat sera retiré à l’enregistrement. <button type="button" class="lnk" id="pebUndo">Annuler</button></p>':''))+
+  '<label class="drop" id="pebZone" tabindex="0"><input type="file" id="pebIn" accept="application/pdf,.pdf" hidden>'+
+  '<b>'+(has?'Remplacer le certificat':'Déposez le certificat PEB ici')+'</b><span>Glissez un fichier PDF ou cliquez pour le choisir (10 Mo maximum)</span></label>';
+ const z=$('pebZone'), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>PEB_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
+  $('pebErr').textContent=err; if(err) return; pebNew=f; pebDrop=false; drawPeb(); };
+ $('pebIn').addEventListener('change',e=>take(e.target.files[0]));
+ z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pebIn').click();}});
+ z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
+ z.addEventListener('dragleave',()=>z.classList.remove('over'));
+ z.addEventListener('drop',e=>{e.preventDefault(); z.classList.remove('over'); take(e.dataTransfer.files[0]);});
+ if($('pebRm')) $('pebRm').addEventListener('click',()=>{ if(pebNew) pebNew=null; else pebDrop=true; $('pebErr').textContent=''; drawPeb(); });
+ if($('pebUndo')) $('pebUndo').addEventListener('click',()=>{pebDrop=false; drawPeb();});
+ if($('pebView')) $('pebView').addEventListener('click',async()=>{ const w=window.open('','_blank');
+  try{ const d=ok(await sb.storage.from(PEB_BUCKET).createSignedUrl(pebCur.path,300)); if(w) w.location=d.signedUrl; else location.href=d.signedUrl; }
+  catch(e){ if(w) w.close(); $('pebErr').textContent='Impossible d’ouvrir le certificat : '+errText(e); } });
+}
+async function savePeb(id){
+ if(!UUID.test(id)) return;
+ const old=pebCur&&pebCur.path;
+ if(pebNew){ const path=id+'/'+Date.now()+'.pdf';
+  ok(await sb.storage.from(PEB_BUCKET).upload(path,new Blob([pebNew],{type:'application/pdf'}),{contentType:'application/pdf'}));  /* some systems give PDFs no type */
+  ok(await sb.from('unit').update({peb_file:path,peb_file_name:pebNew.name}).eq('id',id));
+  if(old) await sb.storage.from(PEB_BUCKET).remove([old]);
+ }else if(pebDrop&&old){
+  ok(await sb.from('unit').update({peb_file:null,peb_file_name:null}).eq('id',id));
+  await sb.storage.from(PEB_BUCKET).remove([old]);
+ }
+ pebNew=null; pebDrop=false;
+}
+// a file dropped outside the drop zone must not replace the page
+for(const ev of ['dragover','drop']) window.addEventListener(ev,e=>{ if(!e.target.closest||!e.target.closest('.drop')) e.preventDefault(); });
+async function dropPeb(r){ if(r&&r.peb_file) await sb.storage.from(PEB_BUCKET).remove([r.peb_file]); }
 /* ---------- Form ---------- */
 function buildForm(m){
  $('fields').innerHTML=m.fields.map(f=>'<div class="f'+(f.w?' w':'')+'"><label for="f_'+f.k+'">'+esc(f.l)+(f.req?' *':'')+'</label>'+
@@ -472,7 +520,7 @@ async function save(ev){
 async function del(){
  if(!cur||busy||!cardMod||!UUID.test(cur.id)) return; const m=cardMod;
  busy=true; $('cfy').disabled=true;
- try{ ok(await sb.from(m.table.replace('public.','')).delete().eq('id',cur.id)); toast('« '+label(m)(cur)+' » supprimé'); closeCard(); await loadAll(); }
+ try{ ok(await sb.from(m.table.replace('public.','')).delete().eq('id',cur.id)); if(m.onDelete) await m.onDelete(cur); toast('« '+label(m)(cur)+' » supprimé'); closeCard(); await loadAll(); }
  catch(e){ toast(errText(e)); }
  finally{busy=false;$('cfy').disabled=false;}
 }
