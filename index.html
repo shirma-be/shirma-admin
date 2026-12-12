@@ -108,6 +108,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:18px 12px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--mute);font-size:14px;font-weight:400!important}
 .drop.sm{padding:8px 12px;flex-direction:row;justify-content:center;gap:8px}.drop.sm span{display:none}
 .drop b{color:var(--ink);font-weight:600}.drop.over,.drop:hover,.drop:focus-visible{border-color:var(--sky);background:var(--soft);outline:none}
+.rm{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:8px}.rm button{min-height:44px}#rmList{margin-top:4px}#roomsX{margin-bottom:16px}
 .docs{display:grid;gap:12px}.doc .dl{display:block;font-size:14px;margin-bottom:4px}.pebf .fn{font-weight:600;overflow-wrap:anywhere}
 .pebf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.pebf .sp{flex:1}.pebf .s{color:var(--mute);font-size:13px}.pebf button{min-height:36px}
 main.band{padding-bottom:96px}
@@ -262,7 +263,7 @@ const openU=new Set();
 function unitsRow(b,span){
  const us=unitsOf(b.id);
  return '<tr class="sub"><td colspan="'+span+'" class="subc" data-l=""><div class="ul">'+
-  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
+  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',roomsOf(u.id).length?roomCount(u.id)+' pièce'+(roomCount(u.id)>1?'s':''):'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
   '<button type="button" class="pri uadd" data-addunit="'+esc(b.id)+'">+ Ajouter une unité</button></div></td></tr>';
 }
 const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
@@ -330,9 +331,9 @@ const MODULES=[
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G']}],
-  validate:unitDup, vdep:['building_id','unit_number'],
-  more:UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']), extra:{render:renderDocs, after:saveDocs}, onDelete:dropDocs,
-  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
+  validate:v=>({...unitDup(v),...roomErr()}), vdep:['building_id','unit_number'],
+  more:UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']), extra:{render:r=>{$('extra').innerHTML='<div id="roomsX"></div><div id="docsX"></div>'; renderRooms(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveDocs(id);}}, onDelete:dropDocs,
+  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Pièces',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
 ];
@@ -353,7 +354,7 @@ function errText(e){
  if(/23503|foreign key/i.test(s)&&/unit/.test(s)) return 'Cet immeuble a encore des unités : supprimez-les ou rattachez-les à un autre immeuble d’abord.';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
- if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit/.test(s)?'Ce numéro d’unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
+ if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit_room/.test(s)?'Cette pièce est déjà listée pour cette unité.':/unit/.test(s)?'Ce numéro d’unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
  return s.length>300?s.slice(0,300)+'…':s;
 }
 function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
@@ -366,7 +367,7 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all(MODULES.map(loadMod)); renderHome(); if(mod) renderMod(); loadThumbs(); }
+async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
 /* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
 const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
 async function loadThumbs(){
@@ -495,12 +496,48 @@ async function saveLinks(id){
  if(newAccts.length) ok(await T.insert(newAccts.map(a=>({bank_name:a.bank_name,account_number:a.account_number,legal_entity_id:id}))));
  newAccts=[];
 }
+/* ---------- Pièces d'une unité (table unit_room) ---------- */
+const ROOM_TYPES=['Bureau','Cave','Chambre à Coucher','Cuisine','Cuisine Ouverte','Hall','Living','Parking Extérieur','Parking Intérieur','Salle à Manger','Salle de Bain avec WC','Salle de Bain sans WC','Terrasse','WC Séparé'].sort(cmpTxt);
+async function loadRooms(){ try{ data.pieces=ok(await sb.from('unit_room').select('id,unit_id,room_type,quantity')); }catch(e){ data.pieces=[]; } }
+const roomsOf=id=>(data.pieces||[]).filter(x=>x.unit_id===id).sort((a,b)=>cmpTxt(a.room_type,b.room_type));
+const roomCount=id=>roomsOf(id).reduce((n,x)=>n+x.quantity,0);
+let roomsOrig=[];
+function renderRooms(r){
+ roomsOrig=r?roomsOf(r.id):[];
+ $('roomsX').innerHTML='<label>Pièces</label><div id="rmList"></div><button type="button" id="rmAdd">+ Ajouter une pièce</button><span class="e" id="rmErr" role="alert"></span>';
+ $('rmList').innerHTML=roomsOrig.map(roomRow).join('');
+ $('rmAdd').addEventListener('click',()=>{ $('rmList').insertAdjacentHTML('beforeend',roomRow({room_type:'',quantity:1})); const s=$('rmList').lastElementChild.querySelector('select'); s.focus(); });
+ $('rmList').addEventListener('click',e=>{ const b=e.target.closest('.rmDel'); if(b){ b.closest('.rm').remove(); roomErr(); } });
+ $('rmList').addEventListener('input',()=>roomErr());
+}
+function roomRow(x){
+ return '<div class="rm"'+(x.id?' data-room="'+esc(x.id)+'"':'')+'><select aria-label="Pièce"><option value="">Choisir une pièce…</option>'+ROOM_TYPES.map(t=>'<option'+(t===x.room_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
+  '<input type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Quantité" value="'+esc(x.quantity)+'"><button type="button" class="del rmDel" aria-label="Retirer cette pièce">Retirer</button></div>';
+}
+function roomRows(){ return [...document.querySelectorAll('#rmList .rm')].map(el=>({id:el.dataset.room||null, room_type:el.querySelector('select').value, quantity:Number(el.querySelector('input').value)})); }
+function roomErr(){
+ if(!$('rmList')) return {};
+ const rows=roomRows(), seen=new Set(); let err='';
+ for(const x of rows){ if(!x.room_type){err='Choisissez la pièce de chaque ligne (ou retirez la ligne).';break;}
+  if(!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>99){err='La quantité de « '+x.room_type+' » doit être un nombre entier entre 1 et 99.';break;}
+  if(seen.has(x.room_type)){err='« '+x.room_type+' » apparaît deux fois : gardez une seule ligne et modifiez la quantité.';break;} seen.add(x.room_type); }
+ $('rmErr').textContent=err; return err?{__rooms:err}:{};
+}
+async function saveRooms(id){
+ if(!UUID.test(id)||!$('rmList')) return;
+ const rows=roomRows(), T='unit_room', keep=new Set(rows.filter(x=>x.id).map(x=>x.id));
+ const gone=roomsOrig.filter(o=>!keep.has(o.id)).map(o=>o.id).filter(x=>UUID.test(x));
+ if(gone.length) ok(await sb.from(T).delete().in('id',gone));
+ for(const x of rows.filter(x=>x.id&&UUID.test(x.id))){ const o=roomsOrig.find(o=>o.id===x.id); if(o&&(o.room_type!==x.room_type||o.quantity!==x.quantity)) ok(await sb.from(T).update({room_type:x.room_type,quantity:x.quantity}).eq('id',x.id)); }
+ const add=rows.filter(x=>!x.id).map(x=>({unit_id:id,room_type:x.room_type,quantity:x.quantity}));
+ if(add.length) ok(await sb.from(T).insert(add));
+}
 /* ---------- Documents PDF d'une unité (certificat PEB, réceptions gaz / électricité / eau) ---------- */
 const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
 const docState={};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 function renderDocs(r){
- $('extra').innerHTML='<label>Documents (PDF)</label><div class="docs">'+UNIT_DOCS.map(d=>{
+ $('docsX').innerHTML='<label>Documents (PDF)</label><div class="docs">'+UNIT_DOCS.map(d=>{
   docState[d.k]={new:null,drop:false,cur:r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null};
   return '<div class="doc"><b class="dl">'+esc(d.l)+'</b><div id="db_'+d.k+'"></div><span class="e" id="de_'+d.k+'" role="alert"></span></div>';}).join('')+'</div>';
  for(const d of UNIT_DOCS) drawDoc(d);
