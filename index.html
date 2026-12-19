@@ -339,7 +339,9 @@ const QUARTERS=Array.from({length:4*15},(_,i)=>{ const h=7+Math.floor(i/4), m=(i
 let candOrig=[];
 async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,last_name,first_name,company_name,enterprise_number,representative,email,phone')); }catch(e){ data.candPersons=[]; } }
 const personsOf=id=>(data.candPersons||[]).filter(x=>x.candidate_id===id).sort((a,b)=>a.position-b.position);
-const pName=x=>x.person_type==='morale'?(x.company_name||''):[x.last_name,x.first_name].filter(Boolean).join(' ');
+const upName=v=>String(v||'').trim().toLocaleUpperCase('fr');
+const capName=v=>String(v||'').trim().toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr'));
+const pName=x=>x.person_type==='morale'?(x.company_name||''):[upName(x.last_name),capName(x.first_name)].filter(Boolean).join(' ');
 const cpRows=()=>[...document.querySelectorAll('#cpList .cp')].map(el=>{ const g=c=>el.querySelector('.'+c).value.trim().replace(/\s+/g,' '), mo=el.querySelector('.pt').value==='morale', d=digits(g('bce'));
  return {id:el.dataset.cp||null, person_type:mo?'morale':'physique', last_name:mo?null:g('ln'), first_name:mo?null:g('fn'), company_name:mo?g('cn')||null:null, enterprise_number:mo&&d?(d.length===9?'0'+d:d):null, representative:mo?g('rep')||null:null, email:g('em')||null, phone:g('ph')?phoneFmt(g('ph')):null}; });
 const candLabel=r=>{ const n=(r&&r.id?personsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Candidature sans nom'; };
