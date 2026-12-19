@@ -445,12 +445,12 @@ function leaseParse(text){
  const zone=s>0||e>0?'\n'+T.slice(s,e):'';
  const WHO_L=/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s/i, CO_L=/^(?:Soci[ée]t[ée]|D[ée]nomination|Raison sociale)\s*:/i, CO_W=/\b(?:SRL|SPRL|SA|SC|SCRL|SCS|SNC|ASBL|BV|NV|SARL|SAS|GmbH)\b/;
  const chunks=[]; let curB=[];
- for(const raw of zone.split('\n')){ const l=raw.replace(/[\u00a0\u202f]/g,' ').trim(), bare=l.replace(/^Et\s*:?\s*/i,'');
+ for(const raw of zone.split('\n')){ const l=raw.replace(/[\u00a0\u202f]/g,' ').trim(), bare=l.replace(/^(?:Et|Assist[ée]e?s? (?:de|par)|Ainsi que|Avec)\s*:?\s*/i,'');
   if(/^Et\s*:?$/i.test(l)){ if(curB.length) chunks.push(curB); curB=[]; continue; }
   if(WHO_L.test(bare)||CO_L.test(bare)){ if(curB.length) chunks.push(curB); curB=[bare]; continue; }
   if(l) curB.push(l); }
  if(curB.length) chunks.push(curB);
- const addr=(p,a)=>{ a=a.replace(/\.\s*$/,'').trim(); const am=a.match(/^(.*?),\s*([0-9]+[A-Za-z]?)\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/);
+ const addr=(p,a)=>{ a=a.replace(/\.\s*$/,'').trim(); const tail=/\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/.source, am=a.match(new RegExp('^(.*?),\\s*([0-9]+[A-Za-z]?)'+tail))||a.match(new RegExp('^(.+)\\s+([0-9]+[A-Za-z]?)'+tail));
   if(am){ p.street=am[1].trim(); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); } };
  const contact=(p,rest)=>{ const tel=rest.match(/(?:T[ée]l|GSM)\.?\s*:?\s*(\+?[0-9][0-9 .\/]{7,18}[0-9])/i); if(tel) p.phone=tel[1];
   const ml=rest.match(/(?:Mail|E-?mail)\s*:?\s*([^\s@]+@[^\s@]+\.[a-z]{2,})/i); if(ml) p.email=ml[1].toLowerCase(); };
