@@ -441,7 +441,7 @@ function leaseParse(text){
  const zone=s>=0&&e>s?T.slice(T.indexOf('\n',s)+1,e):'';
  const blocks=zone.split(/\n(?=\s*(?:Et\s*:\s*)?(?:Madame|Monsieur|Mme|Mr|M\.)\s)/i).map(b=>b.replace(/^\s*Et\s*:\s*/i,'').trim()).filter(Boolean);
  for(const b of blocks){
-  const lines=b.split('\n'), head=lines[0], rest=b.slice(head.length);
+  const cut=b.search(/N[°o]\s*Nat|T[ée]l\.?\s*:|(?:Mail|E-?mail)\s*:|GSM\s*:/i), head=(cut>0?b.slice(0,cut):b.split('\n')[0]).replace(/\s+/g,' ').trim().replace(/,\s*$/,''), rest=cut>0?b.slice(cut):b.slice(b.split('\n')[0].length);
   const m=head.match(/^(?:Madame|Monsieur|Mme|Mr|M\.)\s+([^,]+),\s*(.*)$/i); if(!m) continue;
   const words=m[1].trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
   const p={person_type:'physique',nationality:'BE',last_name:up.length?up.join(' '):words.slice(-1).join(' '),first_name:up.length?low.join(' '):words.slice(0,-1).join(' '),country:'BE'};
@@ -475,9 +475,9 @@ const OCR_LABELS={lease_type:'Choix du Bail',move_in_date:'Date d’Entrée',mov
 const ocrShow=(k,v)=>/_date$/.test(k)?dateIn(v):k==='rent_amount'||k==='deposit_amount'?String(v).replace('.',',')+' €':k==='rent_due_day'?(v===1?'1er':v)+' du mois':k==='deposit_iban'?v.replace(/(.{4})/g,'$1 ').trim():k==='inspection_expert_id'?((data.experts||[]).find(x=>x.id===v)||{}).name||'':String(v);
 function renderOcr(){
  $('extra').insertAdjacentHTML('afterbegin','<section class="blk" id="ocrX" data-open="1"><h3 class="blkh">Préremplir depuis un bail</h3>'+
-  '<label class="drop" id="ocrZ" tabindex="0" aria-label="Choisir un bail signé à lire"><input type="file" id="ocrI" accept="application/pdf,.pdf" hidden><b>Déposez un bail signé (PDF) à lire</b><span>Les personnes, l’unité et les données du bail sont préremplies. Vérifiez avant d’enregistrer.</span></label>'+
+  '<label class="drop" id="ocrZ" tabindex="0" aria-label="Choisir un bail à lire (PDF ou Word)"><input type="file" id="ocrI" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden><b>Déposez un bail à lire (PDF ou Word .docx)</b><span>Les personnes, l’unité et les données du bail sont préremplies. Vérifiez avant d’enregistrer.</span></label>'+
   '<p class="s" id="ocrS" role="status" aria-live="polite"></p><div id="ocrR"></div><span class="e" id="ocrE" role="alert"></span></section>');
- const z=$('ocrZ'), take=f=>{ if(!f) return; if(!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))){ $('ocrE').textContent='Seuls les fichiers PDF sont acceptés.'; return; } if(f.size>DOC_MAX){ $('ocrE').textContent='Fichier trop lourd : 10 Mo maximum.'; return; } ocrRun(f); };
+ const z=$('ocrZ'), take=f=>{ if(!f) return; if(/\.doc$/i.test(f.name)){ $('ocrE').textContent='Ancien format Word (.doc) : enregistrez-le en .docx dans Word, puis déposez-le à nouveau.'; return; } if(!(f.type==='application/pdf'||/\.(pdf|docx)$/i.test(f.name))){ $('ocrE').textContent='Seuls les fichiers PDF et Word (.docx) sont acceptés.'; return; } if(f.size>DOC_MAX){ $('ocrE').textContent='Fichier trop lourd : 10 Mo maximum.'; return; } ocrRun(f); };
  $('ocrI').addEventListener('change',e=>{ take(e.target.files[0]); e.target.value=''; });
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('ocrI').click();}});
  z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
@@ -498,10 +498,24 @@ async function ocrText(file,say){
  finally{ await w.terminate(); }
  return text;
 }
+/* Texte d'un fichier Word (.docx) : archive zip lue dans le navigateur, sans OCR */
+async function docxText(file){
+ const buf=new Uint8Array(await file.arrayBuffer()), dv=new DataView(buf.buffer); let e=-1;
+ for(let i=buf.length-22;i>=Math.max(0,buf.length-66000);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+ if(e<0) throw new Error('fichier Word illisible');
+ let p=dv.getUint32(e+16,true); const n=dv.getUint16(e+10,true), dec=new TextDecoder();
+ for(let k=0;k<n;k++){ const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), fl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true), name=dec.decode(buf.subarray(p+46,p+46+fl));
+  if(name==='word/document.xml'){ const d0=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true), raw=buf.subarray(d0,d0+csz);
+   const data=meth===0?raw:new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+   const doc=new DOMParser().parseFromString(dec.decode(data),'application/xml'), W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+   return [...doc.getElementsByTagNameNS(W,'p')].map(pp=>{ let t=''; const walk=nd=>{ for(const c of nd.childNodes){ if(c.namespaceURI===W&&c.localName==='t') t+=c.textContent; else if(c.namespaceURI===W&&(c.localName==='br'||c.localName==='cr')) t+='\n'; else if(c.namespaceURI===W&&c.localName==='tab') t+='\t'; else if(c.namespaceURI===W&&c.localName==='p') continue; else walk(c); } }; walk(pp); return t; }).join('\n'); }
+  p+=46+fl+xl+cl; }
+ throw new Error('fichier Word illisible');
+}
 async function ocrRun(file){
  const say=t=>{ $('ocrS').textContent=t; }; $('ocrE').textContent=''; $('ocrR').innerHTML=''; ocrLease=null; $('ocrZ').hidden=true;
  try{
-  const t0=Date.now(), text=await ocrText(file,say), r=leaseParse(text), got=[];
+  const word=/\.docx$/i.test(file.name), t0=Date.now(), text=word?await docxText(file):await ocrText(file,say), r=leaseParse(text), got=[];
   /* Personnes */
   if(r.persons.length){ const z=await zips(), byCity={}; for(const [pc,l] of Object.entries(z)) for(const c of l){ const k=deacc(c).toLowerCase(); (byCity[k]=byCity[k]||[]).push(pc); }
    for(const p of r.persons) if(!p.postal_code&&p.city){ const l=byCity[deacc(p.city).toLowerCase()]||[]; if(l.length) p.postal_code=l.sort()[0]; }
@@ -512,13 +526,13 @@ async function ocrRun(file){
   const u=(data.unites||[]).filter(x=>x.unit_type!=='Commun'&&x.unit_code&&fn.includes(norm(x.unit_code))).sort((a,b)=>b.unit_code.length-a.unit_code.length)[0];
   if(u&&!$('f_unit_id').value){ $('f_unit_id').value=u.id; got.push('l’unité '+u.unit_code); }
   /* Bail signé */
-  if(!leaseSt.new&&!leaseSt.cur){ leaseSt.new=file; leaseSt.drop=false; drawLease(); got.push('le PDF comme bail signé'); }
+  if(!word&&!leaseSt.new&&!leaseSt.cur){ leaseSt.new=file; leaseSt.drop=false; drawLease(); got.push('le PDF comme bail signé'); }
   /* Données du bail, pour le bloc Bail de l'unité */
   const L={...r.lease}; if(L.expert){ const e=(data.experts||[]).find(x=>norm(x.name).includes(norm(L.expert))||norm(L.expert).includes(norm(x.name))); if(e) L.inspection_expert_id=e.id; } delete L.expert;
   ocrLease=L; const ks=Object.keys(OCR_LABELS).filter(k=>L[k]!=null&&L[k]!=='');
   $('ocrR').innerHTML=ks.length?'<div class="doc"><b class="dl">Données du bail lues</b><ul class="ocrL">'+ks.map(k=>'<li><span>'+esc(OCR_LABELS[k])+'</span><b>'+esc(ocrShow(k,L[k]))+'</b></li>').join('')+'</ul>'+
    '<label class="ck2"><input type="checkbox" id="ocrApply" checked> Reporter ces données dans le bloc Bail de l’unité louée (seulement les champs encore vides)</label></div>':'';
-  say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.');
+  say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.'+(word?' Pensez à déposer le bail signé en PDF dans le bloc « Bail signé ».':''));
   for(const id of ['personsX','leaseX']) if($(id)) setBlock($(id),false); blockStatus();
  }catch(e){ say(''); $('ocrE').textContent='Lecture du bail impossible : '+errText(e); }
  finally{ $('ocrZ').hidden=false; $('ocrZ').classList.add('sm'); $('ocrZ').querySelector('b').textContent='Lire un autre bail'; }
