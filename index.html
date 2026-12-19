@@ -286,7 +286,7 @@ async function fillCity(f){
   for(const b of box.querySelectorAll('button')) b.addEventListener('click',()=>{c.value=b.dataset.city; box.innerHTML='';}); }
 }
 // PDF documents of a unit: column <k>_file / <k>_file_name
-const LEASE_TYPES=['Bail Longue Durée (9 Ans)','Bail Courte Durée (1 An)','Convention Garage','Convention Hall','Bail Commercial'];
+const LEASE_TYPES=['Bail Longue Durée (9 Ans)','Bail Courte Durée (1 An)','Convention Garage','Convention Hall','Bail Commercial','Non Applicable'];
 const FIN_COLS=['lease_type','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
@@ -845,7 +845,7 @@ function blockDone(blk){
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
- if(blk.id==='bailX'){ const v=finVals(); return !!v.lease_type&&v.rent_amount>0&&v.deposit_amount>0; }
+ if(blk.id==='bailX'){ const v=finVals(); if(v.lease_type==='Non Applicable') return true; return !!v.lease_type&&v.rent_amount>0&&v.deposit_amount>0; }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
