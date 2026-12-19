@@ -364,7 +364,8 @@ const MODULES=[
    {k:'legal_entity_id',l:'Entité juridique',w:1,none:'Aucune',opts:()=>(data.entites||[]).map(e=>[e.id,e.name]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
-   {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
+   {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()},
+   {k:'barrier_code',l:'Code Barrière',max:40,opt:1,hint:'Facultatif'}],
   more:['photo_file','photo_thumb'], extra:{render:renderPhoto, after:savePhoto}, onDelete:dropPhoto,
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
    ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
@@ -379,7 +380,8 @@ const MODULES=[
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}},
-   {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'}],
+   {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
+   {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...chgErr(),...docErr()}), vdep:['building_id','unit_number'],
   more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...chgRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk blkg" id="bailX"></section><section class="blk" id="chgX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderCharges(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveCharges(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
@@ -936,7 +938,7 @@ function setBlock(blk,shut){
 /* Bloc complet (tous ses champs remplis et valides) : affiché en vert */
 function blockDone(blk){
  const q=x=>blk.querySelector(x), qa=x=>[...blk.querySelectorAll(x)], val=x=>(q(x)?.value||'').trim();
- if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro&&!(f.skip&&f.skip())).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
+ if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro&&!f.opt&&!(f.skip&&f.skip())).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
