@@ -125,6 +125,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
+.expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -706,8 +707,13 @@ function renderFin(r){
   fe('finChg','Montant Charges','<div class="amt"><input id="finChg" readonly tabindex="-1" placeholder="—" title="Somme des charges mensuelles (bloc Charges), non modifiable" value=""></div>')+
   fe('finDue','Loyer dû au plus tard le','<select id="finDue"><option value="">Choisir…</option>'+Array.from({length:31},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===r?.rent_due_day?' selected':'')+'>'+n+(n===1?'er':'')+' du mois</option>').join('')+'</select>')+
   fe('finMonths','Montant de la Caution','<div class="dep"><select id="finMonths" aria-label="Caution : nombre de mois de loyer"><option value="">Pas de caution</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(n===mo?' selected':'')+'>'+n+' mois de loyer</option>').join('')+'</select><div class="amt"><input id="finDep" readonly tabindex="-1" aria-label="Montant de la caution" value=""></div></div>','La caution est toujours un nombre entier de mois de loyer.')+
-  fe('finExp','État des Lieux (expert)','<div class="ogm"><select id="finExp">'+expOpts(r?.inspection_expert_id)+'</select><button type="button" id="finExpAdd">+ Ajouter un expert</button></div>'+
-   '<div class="ogm" id="finExpNew" hidden style="margin-top:8px"><input id="finExpName" maxlength="120" autocomplete="off" placeholder="Nom de l’expert" aria-label="Nom du nouvel expert"><button type="button" id="finExpOk">Ajouter</button><button type="button" class="lnk" id="finExpNo">Annuler</button></div>','')+
+  fe('finExp','État des Lieux (expert)','<select id="finExp">'+expOpts(r?.inspection_expert_id)+'</select><button type="button" class="lnk" id="finExpAdd" style="margin-top:6px">+ Ajouter un expert à la liste</button>'+
+   '<div class="expNew" id="finExpNew" hidden><b>Nouvel expert</b>'+
+   '<label for="finExpName">Nom de l’Expert *</label><input id="finExpName" maxlength="120" autocomplete="off">'+
+   '<label for="finExpWeb">Site Internet</label><input id="finExpWeb" type="url" maxlength="200" autocomplete="off" placeholder="www.exemple.be">'+
+   '<label for="finExpMail">Adresse Email</label><input id="finExpMail" type="email" maxlength="200" autocomplete="off" placeholder="nom@exemple.be">'+
+   '<label for="finExpTel">Numéro de Téléphone</label><input id="finExpTel" type="tel" maxlength="40" autocomplete="off" placeholder="+32 …">'+
+   '<div class="expBtns"><button type="button" class="pri" id="finExpOk">Ajouter l’expert</button><button type="button" id="finExpNo">Annuler</button></div></div>','')+
   fe('finEdlDate','Date de l’État des Lieux','<input id="finEdlDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.inspection_date))+'">')+
   fe('finEdlTime','Heure de l’État des Lieux','<input id="finEdlTime" type="time" step="900" value="'+esc((r?.inspection_time||'').slice(0,5))+'">');
  const mask=(el,clean,fmt,max)=>{ const at=clean(el.value.slice(0,el.selectionStart)).length, f=fmt(clean(el.value).slice(0,max)); el.value=f; let p=0,n=0; while(p<f.length&&n<at){ if(/[A-Z0-9]/i.test(f[p])) n++; p++; } el.setSelectionRange(p,p); };
@@ -718,16 +724,18 @@ function renderFin(r){
  $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
  $('finLease').addEventListener('change',outCalc);
  $('finEdlDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
- const expShow=on=>{ $('finExpNew').hidden=!on; $('finExpAdd').hidden=on; if(on){ $('finExpName').value=''; $('finExpName').focus(); } $('finExpE').textContent=''; };
+ const expShow=on=>{ $('finExpNew').hidden=!on; $('finExpAdd').hidden=on; if(on){ for(const k of ['Name','Web','Mail','Tel']) $('finExp'+k).value=''; $('finExpName').focus(); } $('finExpE').textContent=''; };
  $('finExpAdd').addEventListener('click',()=>expShow(true)); $('finExpNo').addEventListener('click',()=>expShow(false));
- const expAdd=async()=>{ const n=$('finExpName').value.trim().replace(/\s+/g,' '); if(!n){ $('finExpE').textContent='Indiquez le nom de l’expert.'; return; }
+ const expAdd=async()=>{ const n=$('finExpName').value.trim().replace(/\s+/g,' '), web=$('finExpWeb').value.trim()||null, mail=$('finExpMail').value.trim()||null, tel=$('finExpTel').value.trim()||null;
+  if(!n){ $('finExpE').textContent='Indiquez le nom de l’expert.'; $('finExpName').focus(); return; }
+  if(mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ $('finExpE').textContent='Adresse email invalide (ex. nom@exemple.be).'; $('finExpMail').focus(); return; }
   const ex=(data.experts||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());
   if(ex){ $('finExp').value=ex.id; expShow(false); return; }
   $('finExpOk').disabled=true;
-  try{ const d=ok(await sb.from('expert').insert({name:n}).select('id,name').single()); data.experts=[...(data.experts||[]),d].sort((a,b)=>cmpTxt(a.name,b.name)); $('finExp').innerHTML=expOpts(d.id); expShow(false); toast('Expert ajouté : '+d.name); }
+  try{ const d=ok(await sb.from('expert').insert({name:n,website:web,email:mail,phone:tel}).select('id,name').single()); data.experts=[...(data.experts||[]),d].sort((a,b)=>cmpTxt(a.name,b.name)); $('finExp').innerHTML=expOpts(d.id); expShow(false); toast('Expert ajouté : '+d.name); }
   catch(e){ $('finExpE').textContent=/23505|duplicate/i.test(String(e&&e.message||e))?'Cet expert existe déjà : actualisez la page.':'Ajout impossible : '+errText(e); }
   finally{ $('finExpOk').disabled=false; } };
- $('finExpOk').addEventListener('click',expAdd); $('finExpName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); expAdd(); } if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); expShow(false); } }); $('finDue').addEventListener('change',blockStatusSoon);
+ $('finExpOk').addEventListener('click',expAdd); $('finExpNew').addEventListener('input',()=>{ $('finExpE').textContent=''; }); $('finExpNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); expAdd(); } if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); expShow(false); } }); $('finDue').addEventListener('change',blockStatusSoon);
  $('finOut').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  const depCalc=()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); $('finDep').value=n&&Number.isFinite(r)&&r>0?moneyIn(Math.round(n*r*100)/100):''; };
  $('finRent').addEventListener('input',()=>{ depCalc(); finErr(); }); $('finMonths').addEventListener('change',()=>{ depCalc(); finErr(); });
