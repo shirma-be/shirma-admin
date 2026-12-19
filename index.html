@@ -370,7 +370,7 @@ const MODULES=[
    {k:'building_id',l:'IP-I (immeuble)',req:1,w:1,none:'Choisir un immeuble…',opts:()=>(data.immeubles||[]).map(b=>[b.id,b.building_code+' · '+addr(b)])},
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
-   {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA']}],
+   {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
   more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable'], extra:{row:()=>({...finRow(),...docRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
@@ -716,14 +716,14 @@ const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 function renderDocs(r){
  docNA=!!(r&&r.docs_not_applicable);
  for(const d of UNIT_DOCS){ const cur=r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null; docState[d.k]={new:null,drop:false,cur,on:!!cur}; }
- $('docsX').innerHTML='<h3 class="blkh">Documents</h3><p class="s" id="docNone">Aucun document. Choisissez un document ou « Non applicable » dans « + Ajouter un document ».</p><div class="pebf" id="docNA"><span class="fn">Non applicable</span><span class="sp"></span><button type="button" class="del" id="docNAx">Retirer</button></div><div class="docs" id="docList"></div>'+
+ $('docsX').innerHTML='<h3 class="blkh">Documents</h3><p class="s" id="docNone">Aucun document. Choisissez un document ou « Non Applicable » dans « + Ajouter un document ».</p><div class="pebf" id="docNA"><span class="fn">Non Applicable</span><span class="sp"></span><button type="button" class="del" id="docNAx">Retirer</button></div><div class="docs" id="docList"></div>'+
   '<div class="rmAddW"><button type="button" id="docAdd" aria-expanded="false" aria-controls="docPick">+ Ajouter un document</button><div id="docPick" class="pick" role="listbox" aria-label="Choisir un document" hidden></div></div><span class="e" id="docErr" role="alert"></span>';
  drawDocList();
  const pick=$('docPick'), closePick=()=>{ pick.hidden=true; $('docAdd').setAttribute('aria-expanded','false'); };
  $('docAdd').addEventListener('click',()=>{
   if(!pick.hidden){ closePick(); return; }
   const free=UNIT_DOCS.filter(d=>!docState[d.k].on), none=free.length===UNIT_DOCS.length&&!docNA;
-  pick.innerHTML=free.length?(none?'<button type="button" role="option" data-doc="na">Non applicable</button>':'')+free.map(d=>'<button type="button" role="option" data-doc="'+d.k+'">'+esc(d.l)+'</button>').join(''):'<span class="s">Tous les documents sont déjà dans la liste.</span>';
+  pick.innerHTML=free.length?(none?'<button type="button" role="option" data-doc="na">Non Applicable</button>':'')+free.map(d=>'<button type="button" role="option" data-doc="'+d.k+'">'+esc(d.l)+'</button>').join(''):'<span class="s">Tous les documents sont déjà dans la liste.</span>';
   pick.hidden=false; $('docAdd').setAttribute('aria-expanded','true'); const f=pick.querySelector('button'); if(f) f.focus();
  });
  pick.addEventListener('click',e=>{ const b=e.target.closest('[data-doc]'); if(!b) return; if(b.dataset.doc==='na'){ docNA=true; closePick(); drawDocList(); docErr(); blockStatusSoon(); $('docAdd').focus(); return; } docNA=false; docState[b.dataset.doc].on=true; closePick(); drawDocList(); docErr(); blockStatusSoon();
@@ -793,7 +793,7 @@ async function dropDocs(r){ const f=UNIT_DOCS.map(d=>r&&r[d.k+'_file']).filter(B
 function buildForm(m){
  $('fields').innerHTML=m.fields.map(f=>'<div class="f'+(f.w?' w':'')+'"><label for="f_'+f.k+'">'+esc(f.l)+(f.req?' *':'')+'</label>'+
   (f.opts?'<select id="f_'+f.k+'" name="'+f.k+'"><option value="">'+esc(f.none||'Aucune')+'</option>'+f.opts().map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select>':
-  f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">Choisir…</option>'+f.select.map(o=>'<option>'+esc(o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
+  f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">Choisir…</option>'+f.select.map(o=>'<option value="'+esc(o)+'">'+esc((f.labels&&f.labels[o])||o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
    (f.other?'<input id="f_'+f.k+'_o" placeholder="'+esc(f.otherPh||'Nom de la banque')+'" hidden style="margin-top:6px">':''):
   '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+(f.ro?' readonly':'')+'>')+
   (f.list?'<datalist id="dl_'+f.k+'">'+f.list.map(o=>'<option>'+esc(o)+'</option>').join('')+'</datalist>':'')+
