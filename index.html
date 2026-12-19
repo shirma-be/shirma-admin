@@ -132,7 +132,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
-.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpMv{display:flex;gap:14px}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpS2{margin-top:6px}.idc,.cpS2{grid-column:1/-1}.idc{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.idc[hidden],.cpS2[hidden]{display:none}.idS{display:grid;gap:4px;align-content:start}.idL{font-size:13px;color:var(--mute)}.idImg{width:100%;max-height:140px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.idB{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}.idS .drop{padding:12px 8px}.cpMv{display:flex;gap:14px}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -363,19 +363,20 @@ const idShow=(nat,kind,v)=>{ const s=idSpec(nat,kind); return v?s.fmt(s.clean(v)
 const idVal=(nat,kind,v)=>{ const s=idSpec(nat,kind); let c=s.clean(v).trim(); if(s.pre) c=s.pre(c); return c?{ok:s.ok(c),v:s.fmt(c)}:null; };
 /* ---------- Personnes d'une candidature (liste dynamique) ---------- */
 let candOrig=[];
-async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone,street,street_number,box,postal_code,city,country')); }catch(e){ data.candPersons=[]; } }
+async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone,street,street_number,box,postal_code,city,country,id_card_front,id_card_back')); }catch(e){ data.candPersons=[]; } }
 const personsOf=id=>(data.candPersons||[]).filter(x=>x.candidate_id===id).sort((a,b)=>a.position-b.position);
-async function loadTenPersons(){ try{ data.tenPersons=ok(await sb.from('tenant_person').select('id,tenant_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone,street,street_number,box,postal_code,city,country')); }catch(e){ data.tenPersons=[]; } }
+async function loadTenPersons(){ try{ data.tenPersons=ok(await sb.from('tenant_person').select('id,tenant_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone,street,street_number,box,postal_code,city,country,id_card_front,id_card_back')); }catch(e){ data.tenPersons=[]; } }
 const tenPersonsOf=id=>(data.tenPersons||[]).filter(x=>x.tenant_id===id).sort((a,b)=>a.position-b.position);
 const upName=v=>String(v||'').trim().toLocaleUpperCase('fr');
 const capName=v=>String(v||'').trim().toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr'));
 const pName=x=>x.person_type==='morale'?(x.company_name||''):[upName(x.last_name),capName(x.first_name)].filter(Boolean).join(' ');
 const cpRows=()=>[...document.querySelectorAll('#cpList .cp')].map(el=>{ const g=c=>el.querySelector('.'+c).value.trim().replace(/\s+/g,' '), mo=el.querySelector('.pt').value==='morale', nat=el.querySelector('.nat').value||'BE', idv=idVal(nat,mo?'co':'nn',g('nid'));
- return {id:el.dataset.cp||null, person_type:mo?'morale':'physique', nationality:nat, last_name:mo?null:g('ln'), first_name:mo?null:g('fn'), company_name:mo?g('cn')||null:null, national_number:!mo&&idv?idv.v:null, enterprise_number:mo&&idv?idv.v:null, representative:mo?g('rep')||null:null, email:g('em')||null, phone:g('ph')?phoneFmt(g('ph')):null, street:g('ast')||null, street_number:g('anr')||null, box:g('abx')||null, postal_code:g('apc')||null, city:g('aci')||null, country:el.querySelector('.aco').value||'BE', _idok:!idv||idv.ok}; });
+ return {id:el.dataset.cp||null, person_type:mo?'morale':'physique', nationality:nat, last_name:mo?null:g('ln'), first_name:mo?null:g('fn'), company_name:mo?g('cn')||null:null, national_number:!mo&&idv?idv.v:null, enterprise_number:mo&&idv?idv.v:null, representative:mo?g('rep')||null:null, email:g('em')||null, phone:g('ph')?phoneFmt(g('ph')):null, street:g('ast')||null, street_number:g('anr')||null, box:g('abx')||null, postal_code:g('apc')||null, city:g('aci')||null, country:el.querySelector('.aco').value||'BE', id_card_front:el.dataset.icf||null, id_card_back:el.dataset.icb||null, _k:el.dataset.k, _idok:!idv||idv.ok}; });
 const candLabel=r=>{ const n=(r&&r.id?personsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Candidature sans nom'; };
 const tenLabel=r=>{ const n=(r&&r.id?tenPersonsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Locataire sans nom'; };
 const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE', sp=idSpec(nat,mo?'co':'nn');
- return '<div class="cp"'+(x.id?' data-cp="'+esc(x.id)+'"':'')+'><div class="cpH"><b>Personne '+n+'</b><span class="cpMv"><button type="button" class="lnk cpUp" aria-label="Monter cette personne" title="Monter">↑ Monter</button><button type="button" class="lnk cpDn" aria-label="Descendre cette personne" title="Descendre">↓ Descendre</button><button type="button" class="lnk cpDel">Retirer</button></span></div>'+
+ const k=x._k||('k'+Math.random().toString(36).slice(2,10));
+ return '<div class="cp" data-k="'+k+'"'+(x.id?' data-cp="'+esc(x.id)+'"':'')+(x.id_card_front?' data-icf="'+esc(x.id_card_front)+'"':'')+(x.id_card_back?' data-icb="'+esc(x.id_card_back)+'"':'')+'><div class="cpH"><b>Personne '+n+'</b><span class="cpMv"><button type="button" class="lnk cpUp" aria-label="Monter cette personne" title="Monter">↑ Monter</button><button type="button" class="lnk cpDn" aria-label="Descendre cette personne" title="Descendre">↓ Descendre</button><button type="button" class="lnk cpDel">Retirer</button></span></div>'+
  '<div class="cpG"><label class="w">Type<select class="pt"><option value="physique"'+(mo?'':' selected')+'>Personne physique</option><option value="morale"'+(mo?' selected':'')+'>Personne morale (société)</option></select></label>'+
  '<label class="pp"'+(mo?' hidden':'')+'>Nom *<input class="ln" maxlength="80" autocomplete="off" value="'+esc(x.last_name||'')+'"></label><label class="pp"'+(mo?' hidden':'')+'>Prénom *<input class="fn" maxlength="80" autocomplete="off" value="'+esc(x.first_name||'')+'"></label>'+
  '<label class="pm w"'+(mo?'':' hidden')+'>Dénomination *<input class="cn" maxlength="120" autocomplete="off" placeholder="ex. Immo Services SRL" value="'+esc(x.company_name||'')+'"></label>'+
@@ -387,7 +388,22 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE'
  '<label class="w">Rue<input class="ast" maxlength="120" autocomplete="off" value="'+esc(x.street||'')+'"></label>'+
  '<label>Numéro<input class="anr" maxlength="10" autocomplete="off" value="'+esc(x.street_number||'')+'"></label><label>Boîte<input class="abx" maxlength="10" autocomplete="off" value="'+esc(x.box||'')+'"></label>'+
  '<label>Code postal<input class="apc" maxlength="12" autocomplete="off" inputmode="'+((x.country||'BE')==='BE'?'numeric':'text')+'" value="'+esc(x.postal_code||'')+'"></label><label>Localité<input class="aci" maxlength="80" autocomplete="off" list="aciL'+n+'" value="'+esc(x.city||'')+'"><datalist id="aciL'+n+'"></datalist></label>'+
- '<label>Pays<select class="aco">'+NATS.filter(([c])=>c!=='XX').map(([c,t])=>'<option value="'+c+'"'+(c===(x.country||'BE')?' selected':'')+'>'+esc(t)+'</option>').join('')+'<option value="XX"'+(x.country==='XX'?' selected':'')+'>Autre pays</option></select></label></div></div>'; };
+ '<label>Pays<select class="aco">'+NATS.filter(([c])=>c!=='XX').map(([c,t])=>'<option value="'+c+'"'+(c===(x.country||'BE')?' selected':'')+'>'+esc(t)+'</option>').join('')+'<option value="XX"'+(x.country==='XX'?' selected':'')+'>Autre pays</option></select></label>'+
+ '<b class="cpS2 w pp"'+(mo?' hidden':'')+'>Carte d’identité</b><div class="w pp idc"'+(mo?' hidden':'')+'>'+idSlot(k,'front',x.id_card_front)+idSlot(k,'back',x.id_card_back)+'</div></div></div>'; };
+/* Carte d'identité (recto / verso) des personnes physiques : photos JPEG dans le bucket privé « id-cards » */
+const ID_BUCKET='id-cards', idPend={};
+function idSlot(k,side,path){ const pe=(idPend[k]||{})[side], nm=side==='front'?'Recto':'Verso';
+ const inner=pe&&pe.blob?'<img class="idImg" alt="'+nm+' (nouvelle photo)" src="'+pe.url+'"><span class="idB"><span class="s">Nouvelle photo (envoyée à l’enregistrement)</span><button type="button" class="lnk idRm">Retirer</button></span>'
+  :path&&!(pe&&pe.drop)?'<span class="idB"><span>Photo enregistrée</span><button type="button" class="lnk idV">Voir</button><button type="button" class="lnk idRm">Retirer</button></span>'
+  :'<label class="drop idD"><input type="file" class="idIn sr" accept="image/*"><b>Glissez la photo</b><span>ou cliquez pour la choisir</span></label>';
+ return '<div class="idS" data-side="'+side+'"><span class="idL">'+nm+'</span>'+inner+'<span class="e idE" role="alert"></span></div>'; }
+function idRedraw(c,side){ const sl=c.querySelector('.idS[data-side="'+side+'"]'); sl.outerHTML=idSlot(c.dataset.k,side,c.dataset[side==='front'?'icf':'icb']); }
+async function idTake(c,side,file){ const sl=c.querySelector('.idS[data-side="'+side+'"]'), er=sl.querySelector('.idE');
+ if(!file) return; if(!/^image\//.test(file.type)){ er.textContent='Choisissez une photo (JPEG, PNG, HEIC…).'; return; } if(file.size>30*1024*1024){ er.textContent='Photo trop lourde (30 Mo maximum).'; return; }
+ er.textContent='Préparation de la photo…';
+ try{ const blob=await toJpeg(file,1800,.85), P=idPend[c.dataset.k]=idPend[c.dataset.k]||{}; if(P[side]&&P[side].url) URL.revokeObjectURL(P[side].url); P[side]={blob,url:URL.createObjectURL(blob)}; idRedraw(c,side); }
+ catch(e){ er.textContent='Cette photo n’a pas pu être lue. Essayez en JPEG ou PNG.'; } }
+async function idUnused(path){ for(const T of ['tenant_person','tenant_candidate_person']) for(const col of ['id_card_front','id_card_back']){ const {count}=await sb.from(T).select('id',{count:'exact',head:true}).eq(col,path); if(count) return false; } return true; }
 /* Code postal belge : la localité se remplit seule (ou une liste de choix s'il y en a plusieurs) */
 async function cpCity(c){
  const pc=c.querySelector('.apc').value.trim(), ci=c.querySelector('.aci'), dl=c.querySelector('datalist'); dl.innerHTML='';
@@ -397,6 +413,7 @@ async function cpCity(c){
 }
 let personsEarly=()=>false, personsDraw=null;
 function personsUI(orig,title,early){
+ for(const k in idPend){ for(const v of Object.values(idPend[k])) if(v.url) URL.revokeObjectURL(v.url); delete idPend[k]; }
  candOrig=orig; personsEarly=early; const list=orig.length?orig:[{}];
  $('extra').innerHTML='<section class="blk" id="personsX"><h3 class="blkh">'+esc(title)+'</h3><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique avant le dossier. Les autres personnes s’ajoutent à partir du statut « Dossier en Cours ».</small><span class="e" id="cpErr" role="alert"></span></section>';
  const mode=()=>{ const ea=early(), n=document.querySelectorAll('#cpList .cp').length, simple=ea&&n<2&&!document.querySelector('#cpList .pt option[value="morale"]:checked');
@@ -408,7 +425,12 @@ function personsUI(orig,title,early){
  const draw=rows=>{ $('cpList').innerHTML=rows.map((x,i)=>cpHtml(x,i+1)).join(''); mode(); }; personsDraw=draw;
  draw(list);
  $('cpAdd').addEventListener('click',()=>{ const rows=cpRows(); rows.push({}); draw(rows); const all=document.querySelectorAll('#cpList .cp .ln'); all[all.length-1].focus(); $('cpErr').textContent=''; });
- $('cpList').addEventListener('click',e=>{ const mv=e.target.closest('.cpUp,.cpDn'); if(mv){ const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(mv.closest('.cp')), j=mv.classList.contains('cpUp')?k-1:k+1; const rows=cpRows(); if(j<0||j>=rows.length) return; [rows[k],rows[j]]=[rows[j],rows[k]]; draw(rows); const b2=document.querySelectorAll('#cpList .cp')[j].querySelector(mv.classList.contains('cpUp')?'.cpUp':'.cpDn'); (b2&&!b2.hidden?b2:document.querySelectorAll('#cpList .cp')[j].querySelector('.cpDel')).focus(); return; }
+ for(const ev of ['dragover','dragleave','drop']) $('cpList').addEventListener(ev,e=>{ const d=e.target.closest('.idD'); if(!d) return; e.preventDefault(); d.classList.toggle('over',ev==='dragover'); if(ev==='drop'){ const c=d.closest('.cp'); idTake(c,d.closest('.idS').dataset.side,e.dataTransfer.files[0]); } });
+ $('cpList').addEventListener('click',async e=>{ const ic=e.target.closest('.idRm,.idV');
+  if(ic){ const c=ic.closest('.cp'), side=ic.closest('.idS').dataset.side, path=c.dataset[side==='front'?'icf':'icb'], P=idPend[c.dataset.k]=idPend[c.dataset.k]||{};
+   if(ic.classList.contains('idV')){ const w=window.open('','_blank'); try{ const x=ok(await sb.storage.from(ID_BUCKET).createSignedUrl(path,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); ic.closest('.idS').querySelector('.idE').textContent='Impossible d’ouvrir la photo.'; } return; }
+   if(P[side]&&P[side].blob){ URL.revokeObjectURL(P[side].url); delete P[side]; } else P[side]={drop:true}; idRedraw(c,side); return; }
+  const mv=e.target.closest('.cpUp,.cpDn'); if(mv){ const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(mv.closest('.cp')), j=mv.classList.contains('cpUp')?k-1:k+1; const rows=cpRows(); if(j<0||j>=rows.length) return; [rows[k],rows[j]]=[rows[j],rows[k]]; draw(rows); const b2=document.querySelectorAll('#cpList .cp')[j].querySelector(mv.classList.contains('cpUp')?'.cpUp':'.cpDn'); (b2&&!b2.hidden?b2:document.querySelectorAll('#cpList .cp')[j].querySelector('.cpDel')).focus(); return; }
   const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
  const idKind=c=>c.querySelector('.pt').value==='morale'?'co':'nn', idSync=(c,clear)=>{ const nat=c.querySelector('.nat').value, k=idKind(c), sp=idSpec(nat,k), i=c.querySelector('.nid');
   c.querySelector('.natL').textContent=k==='co'?'Pays de la société':'Nationalité'; c.querySelector('.nidL').textContent=sp.l; i.placeholder=xPh(sp.ph); i.inputMode=sp.im; i.value=clear?'':idShow(nat,k,i.value); };
@@ -416,7 +438,7 @@ function personsUI(orig,title,early){
   if(e.target.matches('.apc')) cpCity(e.target.closest('.cp'));
   if(e.target.matches('.nid')){ const c=e.target.closest('.cp'), sp=idSpec(c.querySelector('.nat').value,idKind(c)), atEnd=e.target.selectionStart===e.target.value.length; e.target.value=sp.fmt(sp.clean(e.target.value)); if(atEnd) e.target.setSelectionRange(e.target.value.length,e.target.value.length); }
   $('cpErr').textContent=''; });
- $('cpList').addEventListener('change',e=>{ if(e.target.matches('.aco')){ const c=e.target.closest('.cp'); c.querySelector('.apc').inputMode=e.target.value==='BE'?'numeric':'text'; cpCity(c); return; } if(e.target.matches('.nat')){ idSync(e.target.closest('.cp'),false); return; } if(!e.target.matches('.pt')) return; const c=e.target.closest('.cp'), mo=e.target.value==='morale'; idSync(c,true); c.querySelector('.cpS').textContent=mo?'Adresse du siège':'Adresse'; for(const l of c.querySelectorAll('.pp')) l.hidden=mo; for(const l of c.querySelectorAll('.pm')) l.hidden=!mo; c.querySelector(mo?'.cn':'.ln').focus(); });
+ $('cpList').addEventListener('change',e=>{ if(e.target.matches('.idIn')){ const c=e.target.closest('.cp'); idTake(c,e.target.closest('.idS').dataset.side,e.target.files[0]); return; } if(e.target.matches('.aco')){ const c=e.target.closest('.cp'); c.querySelector('.apc').inputMode=e.target.value==='BE'?'numeric':'text'; cpCity(c); return; } if(e.target.matches('.nat')){ idSync(e.target.closest('.cp'),false); return; } if(!e.target.matches('.pt')) return; const c=e.target.closest('.cp'), mo=e.target.value==='morale'; idSync(c,true); c.querySelector('.cpS').textContent=mo?'Adresse du siège':'Adresse'; for(const l of c.querySelectorAll('.pp')) l.hidden=mo; for(const l of c.querySelectorAll('.pm')) l.hidden=!mo; c.querySelector(mo?'.cn':'.ln').focus(); });
  $('cpList').addEventListener('blur',e=>{ if(e.target.matches('.ph')) e.target.value=phoneFmt(e.target.value); if(!e.target.matches('.nid')) return; const c=e.target.closest('.cp'), r=idVal(c.querySelector('.nat').value,idKind(c),e.target.value); if(r) e.target.value=r.v; },true);
  return mode;
 }
@@ -632,12 +654,20 @@ async function saveCandPersons(id){
  if(!had) setTimeout(()=>toast('Candidature acceptée : copiée dans les Locataires'),1800);
 }
 async function savePersons(T,fk,id){
- if(!UUID.test(id)) return; const rows=cpRows().map((x,i)=>({...x,position:i}));
- rows.forEach(x=>{ delete x._idok; }); const keep=new Set(rows.map(x=>x.id).filter(Boolean)), gone=candOrig.filter(x=>!keep.has(x.id)).map(x=>x.id);
+ if(!UUID.test(id)) return; const rows=cpRows().map((x,i)=>({...x,position:i})), old=[], S=sb.storage.from(ID_BUCKET);
+ for(const x of rows){ const P=idPend[x._k]||{};
+  for(const [side,col] of [['front','id_card_front'],['back','id_card_back']]){ const pe=P[side];
+   if(x.person_type==='morale'){ if(x[col]) old.push(x[col]); x[col]=null; continue; }
+   if(pe&&pe.blob){ const path=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))+'_'+(side==='front'?'recto':'verso')+'.jpg'; ok(await S.upload(path,pe.blob,{contentType:'image/jpeg'})); if(x[col]) old.push(x[col]); x[col]=path; }
+   else if(pe&&pe.drop){ if(x[col]) old.push(x[col]); x[col]=null; } } }
+ rows.forEach(x=>{ delete x._idok; delete x._k; }); const keep=new Set(rows.map(x=>x.id).filter(Boolean)), gone=candOrig.filter(x=>!keep.has(x.id)).map(x=>x.id);
  if(gone.length) ok(await sb.from(T).delete().in('id',gone));
  for(const x of rows.filter(x=>x.id)){ const {id:pid,...v}=x; ok(await sb.from(T).update(v).eq('id',pid)); }
  const add=rows.filter(x=>!x.id).map(({id:_,...v})=>({...v,[fk]:id}));
  if(add.length) ok(await sb.from(T).insert(add));
+ for(const o of candOrig) if(!keep.has(o.id)) old.push(o.id_card_front,o.id_card_back);
+ for(const k in idPend){ for(const v of Object.values(idPend[k])) if(v.url) URL.revokeObjectURL(v.url); delete idPend[k]; }
+ for(const path of [...new Set(old.filter(Boolean))]) try{ if(await idUnused(path)) await S.remove([path]); }catch(e){}
  candOrig=[];
 }
 const MODULES=[
@@ -802,7 +832,7 @@ function renderPhoto(r){
 }
 function drawPhoto(){
  const has=phNew||(phCur&&!phDrop), src=phNew?phPrev:phCur?thumbUrl[phCur.thumb]:'';
- $('phBox').innerHTML=(has?'<div class="pebf"><span class="thumb big">'+(src?'<img src="'+esc(src)+'" alt="Photo de l’immeuble">':'')+'</span>'+(phNew?' <span class="s">Nouvelle photo, envoyée à l’enregistrement</span>':'')+
+ $('phBox').innerHTML=(has?'<div class="pebf"><span class="thumb big">'+(src?'<img src="'+esc(src)+'" alt="Photo de l’immeuble">':'')+'</span>'+(phNew?' <span class="s">Nouvelle photo (envoyée à l’enregistrement)</span>':'')+
    '<span class="sp"></span>'+(!phNew?'<button type="button" id="phView">Agrandir</button>':'')+'<button type="button" class="del" id="phRm">Retirer</button></div>':
    (phDrop?'<p class="s">La photo sera retirée à l’enregistrement. <button type="button" class="lnk" id="phUndo">Annuler</button></p>':''))+
   '<label class="drop" id="phZone" tabindex="0"><input type="file" id="phIn" accept="image/*" hidden>'+
