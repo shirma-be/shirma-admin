@@ -481,7 +481,7 @@ const MODULES=[
   extra:{render:renderCandPersons, after:saveCandPersons},
   cols:[['Candidats',r=>nb(r,candLabel(r))+(personsOf(r.id).length>1?'<div class="s">'+personsOf(r.id).length+' personnes</div>':'')],
    ['Contact',r=>personsOf(r.id).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
-   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>CAND_STATUS.indexOf(r.status)+'|'+(r.visit_date||'9999')+(r.visit_time||'')}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
+   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):null,sortLabels:['Visite la plus proche d’abord','Visite la plus lointaine d’abord']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
   keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'candidatures'],[rs.filter(r=>r.status==='Nouveau').length,'nouvelles'],[rs.filter(r=>r.status==='Visite planifiée').length,'visites planifiées'],[rs.filter(r=>r.status==='Dossier reçu').length,'dossiers reçus']]}
 ];
@@ -603,9 +603,9 @@ function renderMod(){
   const f=cs.f[i], on=cs.s===i, act=on||f;
   return '<th class="thf"><button type="button" class="thb'+(act?' on':'')+'" data-col="'+i+'" aria-haspopup="true" aria-expanded="'+(thOpen===i)+'" title="Filtrer et trier">'+esc(c[0])+
    '<span class="ti">'+(on?(cs.d>0?' ↑':' ↓'):'')+(f?' ('+f.size+')':'')+' ▾</span></button>'+
-   '<div class="thm"'+(thOpen===i?'':' hidden')+' data-col="'+i+'"><b>Trier</b>'+
-   '<button type="button" data-sort="1"'+(on&&cs.d>0?' class="sel"':'')+'>'+esc(c[3].values[0])+' → '+esc(c[3].values.at(-1))+'</button>'+
-   '<button type="button" data-sort="-1"'+(on&&cs.d<0?' class="sel"':'')+'>'+esc(c[3].values.at(-1))+' → '+esc(c[3].values[0])+'</button>'+
+   '<div class="thm"'+(thOpen===i?'':' hidden')+' data-col="'+i+'"><b>Trier par date de visite</b>'+
+   '<button type="button" data-sort="1"'+(on&&cs.d>0?' class="sel"':'')+'>'+esc(c[3].sortLabels?.[0]||c[3].values[0]+' → '+c[3].values.at(-1))+'</button>'+
+   '<button type="button" data-sort="-1"'+(on&&cs.d<0?' class="sel"':'')+'>'+esc(c[3].sortLabels?.[1]||c[3].values.at(-1)+' → '+c[3].values[0])+'</button>'+
    '<button type="button" data-sort="0"'+(on?'':' class="sel"')+'>Sans tri (plus récentes d’abord)</button>'+
    '<b>Filtrer</b>'+c[3].values.map(v=>'<label><input type="checkbox" data-v="'+esc(v)+'"'+(!f||f.has(v)?' checked':'')+'> '+esc(v)+'</label>').join('')+
    '<button type="button" data-all="1">Tout afficher</button></div></th>'; }).join('');
@@ -627,7 +627,7 @@ function colApply(m,list){
  const cs=colSt(m.id); let out=list;
  for(const [i,set] of Object.entries(cs.f)){ const c=m.cols[i]; if(c?.[3]&&set) out=out.filter(r=>set.has(c[3].get(r))); }
  const c=m.cols[cs.s];
- if(c?.[3]){ const k=c[3].key; out=[...out].sort((a,b)=>{ const x=k(a), y=k(b); return (x<y?-1:x>y?1:0)*cs.d; }); }
+ if(c?.[3]){ const k=c[3].key; out=[...out].sort((a,b)=>{ const x=k(a), y=k(b); if(x==null||y==null) return (x==null)-(y==null); return (x<y?-1:x>y?1:0)*cs.d; }); }
  return out;
 }
 function colEmpty(m){ const cs=colSt(m.id); return Object.values(cs.f).some(Boolean); }
