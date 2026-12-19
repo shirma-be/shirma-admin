@@ -701,8 +701,8 @@ function renderFin(r){
   fe('finOgm','Communication Structurée (paiement du loyer)','<div class="ogm"><input id="finOgm" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="+++XXX/XXXX/XXXXX+++" value="'+esc(ogmFmt(r?.rent_reference))+'"><button type="button" id="finGen">Générer</button></div>','12 chiffres, dont les 2 derniers sont un chiffre de contrôle. « Générer » en crée une nouvelle, unique.');
  $('bailX').innerHTML='<h3 class="blkh">Bail</h3>'+
   fe('finLease','Choix du Bail','<select id="finLease"><option value="">Choisir…</option>'+LEASE_TYPES.map(t=>'<option'+(t===r?.lease_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>','')+
-  fe('finSign','Date Signature du Bail','<input id="finSign" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.lease_signed_date))+'">')+
   fe('finSignAt','Lieu Signature Bail','<input id="finSignAt" maxlength="80" autocomplete="off" placeholder="ex. Liège" value="'+esc(r?.lease_signed_place||'')+'">')+
+  fe('finSign','Date Signature du Bail','<input id="finSign" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.lease_signed_date))+'">')+
   fe('finDate','Date d’Entrée','<input id="finDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_in_date))+'">')+
   fe('finOut','Date de Sortie','<input id="finOut" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_out_date||leaseEnd(r?.move_in_date,r?.lease_type)))+'" title="Calculée d’après le type de bail et la date d’entrée, modifiable.">')+
   fe('finRent','Montant Loyer','<div class="amt"><input id="finRent" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(r?.rent_amount))+'"></div>')+
