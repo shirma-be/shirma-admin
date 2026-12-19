@@ -126,7 +126,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
-.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -329,6 +329,8 @@ const CAND_STATUS=['Nouveau','Visite planifiée','Dossier reçu','Accepté','Ref
 // avant la réception du dossier, une candidature ne compte qu'une seule personne physique
 const CAND_EARLY=['Nouveau','Visite planifiée'];
 const candEarly=()=>CAND_EARLY.includes($('f_status')?.value);
+const candNew=()=>($('f_status')?.value||'Nouveau')==='Nouveau';
+const QUARTERS=Array.from({length:4*15},(_,i)=>{ const h=7+Math.floor(i/4), m=(i%4)*15; return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }); // 07:00 → 21:45
 /* ---------- Personnes d'une candidature (liste dynamique) ---------- */
 let candOrig=[];
 async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,last_name,first_name,company_name,enterprise_number,representative,email,phone')); }catch(e){ data.candPersons=[]; } }
@@ -354,13 +356,18 @@ function renderCandPersons(r){
   for(const h of document.querySelectorAll('#cpList .cpH b')) h.textContent=simple?'Personne de contact':'Personne '+([...document.querySelectorAll('#cpList .cpH b')].indexOf(h)+1);
   for(const b of document.querySelectorAll('#cpList .cpDel')) b.hidden=n<2; };
  const draw=rows=>{ $('cpList').innerHTML=rows.map((x,i)=>cpHtml(x,i+1)).join(''); mode(); };
- $('f_status').addEventListener('change',()=>{ mode(); $('cpErr').textContent=''; });
+ $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value) $('f_visit_date').focus(); }); visitShow();
  draw(list);
  $('cpAdd').addEventListener('click',()=>{ const rows=cpRows(); rows.push({}); draw(rows); const all=document.querySelectorAll('#cpList .cp .ln'); all[all.length-1].focus(); $('cpErr').textContent=''; });
  $('cpList').addEventListener('click',e=>{ const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
  $('cpList').addEventListener('input',e=>{ if(e.target.matches('.ph')) phoneMask(e.target); $('cpErr').textContent=''; });
  $('cpList').addEventListener('change',e=>{ if(!e.target.matches('.pt')) return; const c=e.target.closest('.cp'), mo=e.target.value==='morale'; for(const l of c.querySelectorAll('.pp')) l.hidden=mo; for(const l of c.querySelectorAll('.pm')) l.hidden=!mo; c.querySelector(mo?'.cn':'.ln').focus(); });
  $('cpList').addEventListener('blur',e=>{ if(e.target.matches('.ph')) e.target.value=phoneFmt(e.target.value); if(!e.target.matches('.bce')) return; const d=digits(e.target.value); if(d.length===10||d.length===9) e.target.value=bceFmt(d.length===9?'0'+d:d); },true);
+}
+function visitShow(){ const off=candNew(); for(const k of ['visit_date','visit_time']){ const f=$('f_'+k)?.closest('.f'); if(f) f.hidden=off; } }
+function visitErr(){
+ if(!$('f_visit_date')||$('f_status').value!=='Visite planifiée') return {};
+ const e={}; if(!$('f_visit_date').value.trim()) e.visit_date='Indiquez la date de la visite.'; if(!$('f_visit_time').value) e.visit_time='Choisissez l’heure de la visite.'; return e;
 }
 function candErr(){
  if(!$('cpList')) return {};
@@ -461,12 +468,14 @@ const MODULES=[
   fields:[
    {k:'unit_id',l:'Unité souhaitée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'status',l:'Statut',req:1,w:1,def:'Nouveau',select:CAND_STATUS},
+   {k:'visit_date',l:'Date de la Visite',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/01/2027).',get:x=>({visit_date:candNew()||!x?null:dateIso(x)}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
+   {k:'visit_time',l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
    {k:'notes',l:'Remarques',w:1,max:1000}],
-  validate:()=>candErr(), vdep:[],
+  validate:()=>({...visitErr(),...candErr()}), vdep:[],
   extra:{render:renderCandPersons, after:saveCandPersons},
   cols:[['Candidats',r=>nb(r,candLabel(r))+(personsOf(r.id).length>1?'<div class="s">'+personsOf(r.id).length+' personnes</div>':'')],
    ['Contact',r=>personsOf(r.id).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
-   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status),'nowrap'],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
+   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">Visite : '+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+'</div>':''),'nowrap'],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
   keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'candidatures'],[rs.filter(r=>r.status==='Nouveau').length,'nouvelles'],[rs.filter(r=>r.status==='Visite planifiée').length,'visites planifiées'],[rs.filter(r=>r.status==='Dossier reçu').length,'dossiers reçus']]}
 ];
