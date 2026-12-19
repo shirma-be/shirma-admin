@@ -100,7 +100,7 @@ a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
 .nu{margin-left:auto;display:flex;align-items:center;gap:12px;color:#c9d7e6;font-size:14px}
 .nu button{min-height:36px;background:transparent;color:#fff;border-color:#3a5272}
 #auth{position:fixed;inset:0;z-index:20;background:var(--skyd);display:grid;place-items:center;padding:16px;overflow:auto}
-#auth[hidden],.box[hidden],.nu[hidden]{display:none}
+#auth[hidden],#docNA[hidden],.box[hidden],.nu[hidden]{display:none}
 .box{width:min(420px,100%);background:var(--bg);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgb(16 34 58/.25)}
 .box h1{font-size:30px}.box p{margin:0;color:var(--mute)}
 .box .e{color:var(--bad);font-size:14px}.box .s{font-size:14px}
@@ -372,7 +372,7 @@ const MODULES=[
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA']}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
-  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS], extra:{row:()=>finRow(), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
+  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable'], extra:{row:()=>({...finRow(),...docRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
@@ -710,22 +710,25 @@ function finErr(){
 const finRow=()=>$('finX')?finVals():{};
 /* ---------- Documents PDF d'une unité (certificat PEB, réceptions gaz / électricité / eau) ---------- */
 const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
-const docState={};
+const docState={}; let docNA=false;
+const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!UNIT_DOCS.some(d=>docState[d.k].on)}:{};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 function renderDocs(r){
+ docNA=!!(r&&r.docs_not_applicable);
  for(const d of UNIT_DOCS){ const cur=r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null; docState[d.k]={new:null,drop:false,cur,on:!!cur}; }
- $('docsX').innerHTML='<h3 class="blkh">Documents</h3><p class="s" id="docNA">Non applicable</p><div class="docs" id="docList"></div>'+
+ $('docsX').innerHTML='<h3 class="blkh">Documents</h3><p class="s" id="docNone">Aucun document. Choisissez un document ou « Non applicable » dans « + Ajouter un document ».</p><div class="pebf" id="docNA"><span class="fn">Non applicable</span><span class="sp"></span><button type="button" class="del" id="docNAx">Retirer</button></div><div class="docs" id="docList"></div>'+
   '<div class="rmAddW"><button type="button" id="docAdd" aria-expanded="false" aria-controls="docPick">+ Ajouter un document</button><div id="docPick" class="pick" role="listbox" aria-label="Choisir un document" hidden></div></div><span class="e" id="docErr" role="alert"></span>';
  drawDocList();
  const pick=$('docPick'), closePick=()=>{ pick.hidden=true; $('docAdd').setAttribute('aria-expanded','false'); };
  $('docAdd').addEventListener('click',()=>{
   if(!pick.hidden){ closePick(); return; }
-  const free=UNIT_DOCS.filter(d=>!docState[d.k].on);
-  pick.innerHTML=free.length?free.map(d=>'<button type="button" role="option" data-doc="'+d.k+'">'+esc(d.l)+'</button>').join(''):'<span class="s">Tous les documents sont déjà dans la liste.</span>';
+  const free=UNIT_DOCS.filter(d=>!docState[d.k].on), none=free.length===UNIT_DOCS.length&&!docNA;
+  pick.innerHTML=free.length?(none?'<button type="button" role="option" data-doc="na">Non applicable</button>':'')+free.map(d=>'<button type="button" role="option" data-doc="'+d.k+'">'+esc(d.l)+'</button>').join(''):'<span class="s">Tous les documents sont déjà dans la liste.</span>';
   pick.hidden=false; $('docAdd').setAttribute('aria-expanded','true'); const f=pick.querySelector('button'); if(f) f.focus();
  });
- pick.addEventListener('click',e=>{ const b=e.target.closest('[data-doc]'); if(!b) return; docState[b.dataset.doc].on=true; closePick(); drawDocList(); docErr(); blockStatusSoon();
+ pick.addEventListener('click',e=>{ const b=e.target.closest('[data-doc]'); if(!b) return; if(b.dataset.doc==='na'){ docNA=true; closePick(); drawDocList(); docErr(); blockStatusSoon(); $('docAdd').focus(); return; } docNA=false; docState[b.dataset.doc].on=true; closePick(); drawDocList(); docErr(); blockStatusSoon();
   const z=$('dz_'+b.dataset.doc); if(z) z.focus(); });
+ $('docNAx').addEventListener('click',()=>{ docNA=false; drawDocList(); blockStatusSoon(); $('docAdd').focus(); });
  pick.addEventListener('keydown',e=>{ const bs=[...pick.querySelectorAll('button')], i=bs.indexOf(document.activeElement);
   if(e.key==='Escape'){ e.stopPropagation(); closePick(); $('docAdd').focus(); }
   else if(e.key==='ArrowDown'&&bs.length){ e.preventDefault(); bs[(i+1)%bs.length].focus(); }
@@ -734,7 +737,8 @@ function renderDocs(r){
 }
 function drawDocList(){
  const on=UNIT_DOCS.filter(d=>docState[d.k].on);
- $('docNA').hidden=on.length>0;
+ if(on.length) docNA=false;
+ $('docNA').hidden=!docNA; $('docNone').hidden=!!on.length||docNA;
  $('docList').innerHTML=on.map(d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'</b><span id="dx_'+d.k+'"></span></div><div id="db_'+d.k+'"></div><span class="e" id="de_'+d.k+'" role="alert"></span></div>').join('');
  for(const d of on) drawDoc(d);
 }
@@ -836,7 +840,7 @@ function blockDone(blk){
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_iban&&ibanOk(v.deposit_iban)&&v.rent_amount>0&&v.deposit_amount>0&&!!v.rent_reference&&ogmOk(v.rent_reference); }
- if(blk.id==='docsX') return UNIT_DOCS.every(d=>{ const st=docState[d.k]; return !st||!st.on||docHas(st)||st.drop; });
+ if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
 function blockStatus(){
