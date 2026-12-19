@@ -45,6 +45,10 @@ button:disabled{opacity:.5;cursor:default}
 .note b{display:block}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:2px solid var(--line)}
+.thf{position:relative}.thb{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:6px;padding:2px 6px;margin:-3px -7px;min-height:0;cursor:pointer}.thb:hover,.thb[aria-expanded=true]{border-color:var(--line);background:var(--soft)}.thb.on{color:light-dark(#0b6fa8,#7cc8f2)}
+.thm{position:absolute;z-index:5;top:100%;left:0;margin-top:4px;min-width:230px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.14);padding:8px;display:grid;gap:2px;font-weight:400;color:var(--ink)}.thm[hidden]{display:none}
+.thm b{font-size:12px;color:var(--mute);font-weight:600;margin:4px 6px 2px}.thm button{font:inherit;text-align:left;background:none;border:0;border-radius:6px;padding:5px 6px;min-height:0;cursor:pointer;color:inherit}.thm button:hover{background:var(--soft)}.thm button.sel{font-weight:600;color:light-dark(#0b6fa8,#7cc8f2)}
+.thm label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}.thm input{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--sky)}.thm label:hover{background:var(--soft)}
 td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr:hover{background:var(--soft)}
 td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
@@ -325,7 +329,7 @@ const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
 const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim(); return b&&n?b.building_code+'.'+n:'';};
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
-const CAND_STATUS=['Nouveau','Visite planifiée','Dossier reçu','Accepté','Refusé'];
+const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en Cours','Dossier reçu','Accepté','Refusé'];
 // avant la réception du dossier, une candidature ne compte qu'une seule personne physique
 const CAND_EARLY=['Nouveau','Visite planifiée'];
 const candEarly=()=>CAND_EARLY.includes($('f_status')?.value);
@@ -349,7 +353,7 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale';
  '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456" value="'+esc(phoneFmt(x.phone||''))+'"></label></div></div>'; };
 function renderCandPersons(r){
  candOrig=r?personsOf(r.id):[]; const list=candOrig.length?candOrig:[{}];
- $('extra').innerHTML='<label>Candidats de cette candidature</label><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique tant que le dossier n’est pas reçu. Les autres personnes s’ajoutent à partir du statut « Dossier reçu ».</small><span class="e" id="cpErr" role="alert"></span>';
+ $('extra').innerHTML='<label>Candidats de cette candidature</label><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique avant le dossier. Les autres personnes s’ajoutent à partir du statut « Dossier en Cours ».</small><span class="e" id="cpErr" role="alert"></span>';
  const mode=()=>{ const early=candEarly(), n=document.querySelectorAll('#cpList .cp').length, simple=early&&n<2&&!document.querySelector('#cpList .pt option[value="morale"]:checked');
   $('cpAdd').hidden=early; $('cpEarly').hidden=!early;
   for(const l of document.querySelectorAll('#cpList .pt')) l.closest('label').hidden=simple;
@@ -373,7 +377,7 @@ function candErr(){
  if(!$('cpList')) return {};
  const rows=cpRows(); let err='';
  if(!rows.length) err='Ajoutez au moins une personne.';
- else if(candEarly()&&(rows.length>1||rows[0].person_type!=='physique')) err='Au statut « '+$('f_status').value+' », la candidature ne compte qu’une seule personne physique. Passez au statut « Dossier reçu » pour en ajouter d’autres, ou retirez-les.';
+ else if(candEarly()&&(rows.length>1||rows[0].person_type!=='physique')) err='Au statut « '+$('f_status').value+' », la candidature ne compte qu’une seule personne physique. Passez au statut « Dossier en Cours » pour en ajouter d’autres, ou retirez-les.';
  else for(const [i,x] of rows.entries()){
   if(x.person_type==='physique'&&(!x.last_name||!x.first_name)){ err='Personne '+(i+1)+' : le nom et le prénom sont obligatoires.'; break; }
   if(x.person_type==='morale'&&!x.company_name){ err='Personne '+(i+1)+' : la dénomination de la société est obligatoire.'; break; }
@@ -475,7 +479,7 @@ const MODULES=[
   extra:{render:renderCandPersons, after:saveCandPersons},
   cols:[['Candidats',r=>nb(r,candLabel(r))+(personsOf(r.id).length>1?'<div class="s">'+personsOf(r.id).length+' personnes</div>':'')],
    ['Contact',r=>personsOf(r.id).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
-   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+'</div>':''),'nowrap'],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
+   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>CAND_STATUS.indexOf(r.status)+'|'+(r.visit_date||'9999')+(r.visit_time||'')}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
   keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'candidatures'],[rs.filter(r=>r.status==='Nouveau').length,'nouvelles'],[rs.filter(r=>r.status==='Visite planifiée').length,'visites planifiées'],[rs.filter(r=>r.status==='Dossier reçu').length,'dossiers reçus']]}
 ];
@@ -592,17 +596,56 @@ function renderMod(){
  const m=mod, rs=data[m.id]||[];
  $('mTitle').textContent=m.title; $('mIntro').textContent=m.intro||''; $('mIntro').hidden=!m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
  $('mFigs').innerHTML=m.figs(rs).map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+esc(t)+'</span></div>').join('');
- $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
+ const cs=colSt(m.id);
+ $('mHead').innerHTML=m.cols.map((c,i)=>{ if(!c[3]) return '<th>'+esc(c[0])+'</th>';
+  const f=cs.f[i], on=cs.s===i, act=on||f;
+  return '<th class="thf"><button type="button" class="thb'+(act?' on':'')+'" data-col="'+i+'" aria-haspopup="true" aria-expanded="'+(thOpen===i)+'" title="Filtrer et trier">'+esc(c[0])+
+   '<span class="ti">'+(on?(cs.d>0?' ↑':' ↓'):'')+(f?' ('+f.size+')':'')+' ▾</span></button>'+
+   '<div class="thm"'+(thOpen===i?'':' hidden')+' data-col="'+i+'"><b>Trier</b>'+
+   '<button type="button" data-sort="1"'+(on&&cs.d>0?' class="sel"':'')+'>'+esc(c[3].values[0])+' → '+esc(c[3].values.at(-1))+'</button>'+
+   '<button type="button" data-sort="-1"'+(on&&cs.d<0?' class="sel"':'')+'>'+esc(c[3].values.at(-1))+' → '+esc(c[3].values[0])+'</button>'+
+   '<button type="button" data-sort="0"'+(on?'':' class="sel"')+'>Sans tri (plus récentes d’abord)</button>'+
+   '<b>Filtrer</b>'+c[3].values.map(v=>'<label><input type="checkbox" data-v="'+esc(v)+'"'+(!f||f.has(v)?' checked':'')+'> '+esc(v)+'</label>').join('')+
+   '<button type="button" data-all="1">Tout afficher</button></div></th>'; }).join('');
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
  const span=m.cols.length; $('rows').dataset.m=m.id;
  $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
-  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
-  :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?'Aucun résultat pour cette recherche.':'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
+  list.length?colApply(m,list).map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
+  :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?(colEmpty(m)?'Aucun résultat pour ce filtre ou cette recherche.':'Aucun résultat pour cette recherche.'):'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
 }
 
+
+/* ---------- Filtre et tri par colonne (ex. Statut des candidatures) ---------- */
+const colState={}; let thOpen=-1;
+function colSt(id){ return colState[id]||(colState[id]={s:-1,d:1,f:{}}); }
+function colApply(m,list){
+ const cs=colSt(m.id); let out=list;
+ for(const [i,set] of Object.entries(cs.f)){ const c=m.cols[i]; if(c?.[3]&&set) out=out.filter(r=>set.has(c[3].get(r))); }
+ const c=m.cols[cs.s];
+ if(c?.[3]){ const k=c[3].key; out=[...out].sort((a,b)=>{ const x=k(a), y=k(b); return (x<y?-1:x>y?1:0)*cs.d; }); }
+ return out;
+}
+function colEmpty(m){ const cs=colSt(m.id); return Object.values(cs.f).some(Boolean); }
+$('mHead').addEventListener('click',e=>{
+ const m=mod, cs=colSt(m.id), b=e.target.closest('.thb');
+ if(b){ const i=+b.dataset.col; thOpen=thOpen===i?-1:i; renderMod(); return; }
+ const menu=e.target.closest('.thm'); if(!menu) return; const i=+menu.dataset.col, c=m.cols[i];
+ const so=e.target.closest('[data-sort]');
+ if(so){ const d=+so.dataset.sort; if(d){ cs.s=i; cs.d=d; } else if(cs.s===i) cs.s=-1; renderMod(); return; }
+ if(e.target.closest('[data-all]')){ delete cs.f[i]; renderMod(); return; }
+});
+$('mHead').addEventListener('change',e=>{
+ const cb=e.target.closest('.thm input[data-v]'); if(!cb) return;
+ const m=mod, cs=colSt(m.id), menu=cb.closest('.thm'), i=+menu.dataset.col, vals=m.cols[i][3].values;
+ const sel=new Set([...menu.querySelectorAll('input[data-v]:checked')].map(x=>x.dataset.v));
+ if(sel.size===vals.length) delete cs.f[i]; else cs.f[i]=sel;
+ renderMod();
+});
+document.addEventListener('click',e=>{ if(thOpen>=0&&e.target.isConnected&&!e.target.closest('#mHead .thf')){ thOpen=-1; renderMod(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&thOpen>=0){ thOpen=-1; renderMod(); } });
 
 /* ---------- Comptes liés à une entité ---------- */
 let newAccts=[];
