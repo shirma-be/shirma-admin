@@ -131,7 +131,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
-.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -361,15 +361,15 @@ const idShow=(nat,kind,v)=>{ const s=idSpec(nat,kind); return v?s.fmt(s.clean(v)
 const idVal=(nat,kind,v)=>{ const s=idSpec(nat,kind); let c=s.clean(v).trim(); if(s.pre) c=s.pre(c); return c?{ok:s.ok(c),v:s.fmt(c)}:null; };
 /* ---------- Personnes d'une candidature (liste dynamique) ---------- */
 let candOrig=[];
-async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone')); }catch(e){ data.candPersons=[]; } }
+async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone,street,street_number,box,postal_code,city,country')); }catch(e){ data.candPersons=[]; } }
 const personsOf=id=>(data.candPersons||[]).filter(x=>x.candidate_id===id).sort((a,b)=>a.position-b.position);
-async function loadTenPersons(){ try{ data.tenPersons=ok(await sb.from('tenant_person').select('id,tenant_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone')); }catch(e){ data.tenPersons=[]; } }
+async function loadTenPersons(){ try{ data.tenPersons=ok(await sb.from('tenant_person').select('id,tenant_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,email,phone,street,street_number,box,postal_code,city,country')); }catch(e){ data.tenPersons=[]; } }
 const tenPersonsOf=id=>(data.tenPersons||[]).filter(x=>x.tenant_id===id).sort((a,b)=>a.position-b.position);
 const upName=v=>String(v||'').trim().toLocaleUpperCase('fr');
 const capName=v=>String(v||'').trim().toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr'));
 const pName=x=>x.person_type==='morale'?(x.company_name||''):[upName(x.last_name),capName(x.first_name)].filter(Boolean).join(' ');
 const cpRows=()=>[...document.querySelectorAll('#cpList .cp')].map(el=>{ const g=c=>el.querySelector('.'+c).value.trim().replace(/\s+/g,' '), mo=el.querySelector('.pt').value==='morale', nat=el.querySelector('.nat').value||'BE', idv=idVal(nat,mo?'co':'nn',g('nid'));
- return {id:el.dataset.cp||null, person_type:mo?'morale':'physique', nationality:nat, last_name:mo?null:g('ln'), first_name:mo?null:g('fn'), company_name:mo?g('cn')||null:null, national_number:!mo&&idv?idv.v:null, enterprise_number:mo&&idv?idv.v:null, representative:mo?g('rep')||null:null, email:g('em')||null, phone:g('ph')?phoneFmt(g('ph')):null, _idok:!idv||idv.ok}; });
+ return {id:el.dataset.cp||null, person_type:mo?'morale':'physique', nationality:nat, last_name:mo?null:g('ln'), first_name:mo?null:g('fn'), company_name:mo?g('cn')||null:null, national_number:!mo&&idv?idv.v:null, enterprise_number:mo&&idv?idv.v:null, representative:mo?g('rep')||null:null, email:g('em')||null, phone:g('ph')?phoneFmt(g('ph')):null, street:g('ast')||null, street_number:g('anr')||null, box:g('abx')||null, postal_code:g('apc')||null, city:g('aci')||null, country:el.querySelector('.aco').value||'BE', _idok:!idv||idv.ok}; });
 const candLabel=r=>{ const n=(r&&r.id?personsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Candidature sans nom'; };
 const tenLabel=r=>{ const n=(r&&r.id?tenPersonsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Locataire sans nom'; };
 const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE', sp=idSpec(nat,mo?'co':'nn');
@@ -380,7 +380,19 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE'
  '<label><span class="natL">'+(mo?'Pays de la société':'Nationalité')+'</span><select class="nat">'+NATS.map(([c,t])=>'<option value="'+c+'"'+(c===nat?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'+
  '<label><span class="nidL">'+esc(sp.l)+'</span><input class="nid" inputmode="'+sp.im+'" maxlength="40" autocomplete="off" placeholder="'+esc(sp.ph)+'" value="'+esc(idShow(nat,mo?'co':'nn',mo?x.enterprise_number:x.national_number))+'"></label>'+
  '<label class="pm"'+(mo?'':' hidden')+'>Représentant<input class="rep" maxlength="120" autocomplete="off" placeholder="Nom de la personne de contact" value="'+esc(x.representative||'')+'"></label>'+
- '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456" value="'+esc(phoneFmt(x.phone||''))+'"></label></div></div>'; };
+ '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456" value="'+esc(phoneFmt(x.phone||''))+'"></label>'+
+ '<b class="cpS w">'+(mo?'Adresse du siège':'Adresse')+'</b>'+
+ '<label class="w">Rue<input class="ast" maxlength="120" autocomplete="off" value="'+esc(x.street||'')+'"></label>'+
+ '<label>Numéro<input class="anr" maxlength="10" autocomplete="off" value="'+esc(x.street_number||'')+'"></label><label>Boîte<input class="abx" maxlength="10" autocomplete="off" value="'+esc(x.box||'')+'"></label>'+
+ '<label>Code postal<input class="apc" maxlength="12" autocomplete="off" inputmode="'+((x.country||'BE')==='BE'?'numeric':'text')+'" value="'+esc(x.postal_code||'')+'"></label><label>Localité<input class="aci" maxlength="80" autocomplete="off" list="aciL'+n+'" value="'+esc(x.city||'')+'"><datalist id="aciL'+n+'"></datalist></label>'+
+ '<label>Pays<select class="aco">'+NATS.filter(([c])=>c!=='XX').map(([c,t])=>'<option value="'+c+'"'+(c===(x.country||'BE')?' selected':'')+'>'+esc(t)+'</option>').join('')+'<option value="XX"'+(x.country==='XX'?' selected':'')+'>Autre pays</option></select></label></div></div>'; };
+/* Code postal belge : la localité se remplit seule (ou une liste de choix s'il y en a plusieurs) */
+async function cpCity(c){
+ const pc=c.querySelector('.apc').value.trim(), ci=c.querySelector('.aci'), dl=c.querySelector('datalist'); dl.innerHTML='';
+ if(c.querySelector('.aco').value!=='BE'||!/^\d{4}$/.test(pc)) return;
+ const list=(await zips())[pc]||[]; if(c.querySelector('.apc').value.trim()!==pc) return;
+ if(list.length===1) ci.value=list[0]; else if(list.length>1){ if(!list.includes(ci.value)) ci.value=''; dl.innerHTML=list.map(n=>'<option value="'+esc(n)+'">').join(''); }
+}
 let personsEarly=()=>false;
 function personsUI(orig,title,early){
  candOrig=orig; personsEarly=early; const list=orig.length?orig:[{}];
@@ -397,9 +409,10 @@ function personsUI(orig,title,early){
  const idKind=c=>c.querySelector('.pt').value==='morale'?'co':'nn', idSync=(c,clear)=>{ const nat=c.querySelector('.nat').value, k=idKind(c), sp=idSpec(nat,k), i=c.querySelector('.nid');
   c.querySelector('.natL').textContent=k==='co'?'Pays de la société':'Nationalité'; c.querySelector('.nidL').textContent=sp.l; i.placeholder=sp.ph; i.inputMode=sp.im; i.value=clear?'':idShow(nat,k,i.value); };
  $('cpList').addEventListener('input',e=>{ if(e.target.matches('.ph')) phoneMask(e.target);
+  if(e.target.matches('.apc')) cpCity(e.target.closest('.cp'));
   if(e.target.matches('.nid')){ const c=e.target.closest('.cp'), sp=idSpec(c.querySelector('.nat').value,idKind(c)), atEnd=e.target.selectionStart===e.target.value.length; e.target.value=sp.fmt(sp.clean(e.target.value)); if(atEnd) e.target.setSelectionRange(e.target.value.length,e.target.value.length); }
   $('cpErr').textContent=''; });
- $('cpList').addEventListener('change',e=>{ if(e.target.matches('.nat')){ idSync(e.target.closest('.cp'),false); return; } if(!e.target.matches('.pt')) return; const c=e.target.closest('.cp'), mo=e.target.value==='morale'; idSync(c,true); for(const l of c.querySelectorAll('.pp')) l.hidden=mo; for(const l of c.querySelectorAll('.pm')) l.hidden=!mo; c.querySelector(mo?'.cn':'.ln').focus(); });
+ $('cpList').addEventListener('change',e=>{ if(e.target.matches('.aco')){ const c=e.target.closest('.cp'); c.querySelector('.apc').inputMode=e.target.value==='BE'?'numeric':'text'; cpCity(c); return; } if(e.target.matches('.nat')){ idSync(e.target.closest('.cp'),false); return; } if(!e.target.matches('.pt')) return; const c=e.target.closest('.cp'), mo=e.target.value==='morale'; idSync(c,true); c.querySelector('.cpS').textContent=mo?'Adresse du siège':'Adresse'; for(const l of c.querySelectorAll('.pp')) l.hidden=mo; for(const l of c.querySelectorAll('.pm')) l.hidden=!mo; c.querySelector(mo?'.cn':'.ln').focus(); });
  $('cpList').addEventListener('blur',e=>{ if(e.target.matches('.ph')) e.target.value=phoneFmt(e.target.value); if(!e.target.matches('.nid')) return; const c=e.target.closest('.cp'), r=idVal(c.querySelector('.nat').value,idKind(c),e.target.value); if(r) e.target.value=r.v; },true);
  return mode;
 }
@@ -467,6 +480,7 @@ function personsCheck(early){
   if(x.person_type==='morale'&&!x.company_name){ err='Personne '+(i+1)+' : la dénomination de la société est obligatoire.'; break; }
   if(x.phone&&!phoneOk(x.phone)){ err='Personne '+(i+1)+' : '+PHONE_ERR.charAt(0).toLowerCase()+PHONE_ERR.slice(1); break; }
   if(!x._idok){ const sp=idSpec(x.nationality,x.person_type==='morale'?'co':'nn'); err='Personne '+(i+1)+' : '+sp.l.charAt(0).toLowerCase()+sp.l.slice(1)+' invalide'+(sp.err?' ('+sp.err+')':'')+'.'; break; }
+  if(x.postal_code&&x.country==='BE'&&!/^\d{4}$/.test(x.postal_code)){ err='Personne '+(i+1)+' : code postal belge invalide (4 chiffres, ex. 1000).'; break; }
   if(x.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)){ err='Personne '+(i+1)+' : adresse email invalide (ex. nom@exemple.be).'; break; } }
  return err;
 }
@@ -571,7 +585,7 @@ const MODULES=[
   cols:[['Candidats',r=>nb(r,candLabel(r))+(personsOf(r.id).length>1?'<div class="s">'+personsOf(r.id).length+' personnes</div>':'')],
    ['Contact',r=>personsOf(r.id).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
    ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+(r.visit_agent_id?' · '+esc(agName((data.agents||[]).find(a=>a.id===r.visit_agent_id))):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):null,sortLabels:['Visite la plus proche d’abord','Visite la plus lointaine d’abord']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
-  keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
+  keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'candidatures'],[rs.filter(r=>r.status==='Nouveau').length,'nouvelles'],[rs.filter(r=>r.status==='Visite planifiée').length,'visites planifiées'],[rs.filter(r=>r.status==='Dossier reçu').length,'dossiers reçus']]},
  {id:'locataires', table:'public.tenant', title:'Locataires', one:'locataire', add:'Nouveau locataire', block:'Location',
   intro:'',
@@ -590,7 +604,7 @@ const MODULES=[
    ['Bail signé',r=>r.lease_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>'],
    ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement'],
    ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap']],
-  keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
+  keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'locataires'],[rs.reduce((n,r)=>n+tenPersonsOf(r.id).length,0),'personnes']]}
 ];
 const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
