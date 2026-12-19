@@ -100,7 +100,7 @@ a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
 .nu{margin-left:auto;display:flex;align-items:center;gap:12px;color:#c9d7e6;font-size:14px}
 .nu button{min-height:36px;background:transparent;color:#fff;border-color:#3a5272}
 #auth{position:fixed;inset:0;z-index:20;background:var(--skyd);display:grid;place-items:center;padding:16px;overflow:auto}
-#auth[hidden],#docNA[hidden],.box[hidden],.nu[hidden]{display:none}
+#auth[hidden],#docNA[hidden],#cgNA[hidden],.box[hidden],.nu[hidden]{display:none}
 .box{width:min(420px,100%);background:var(--bg);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgb(16 34 58/.25)}
 .box h1{font-size:30px}.box p{margin:0;color:var(--mute)}
 .box .e{color:var(--bad);font-size:14px}.box .s{font-size:14px}
@@ -130,6 +130,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
 .mt input.ean{font-variant-numeric:tabular-nums;letter-spacing:.04em}
 @media(max-width:600px){.mt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mt .eanw{grid-column:1/-1;flex-wrap:wrap}.mt .eanw label{flex:0 0 auto}.mt .mtDel{grid-column:1/-1;justify-self:start}}
+.cg{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:8px;align-items:center;margin-bottom:8px}.cg .l{font-weight:600}.cg button{min-height:44px}#cgList{margin-top:4px}
 .rm{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:8px}.rm button{min-height:44px}#rmList{margin-top:4px}
 .docs{display:grid;gap:12px}.docs:not(:empty){margin-bottom:12px}.dlh{display:flex;align-items:baseline;gap:12px;margin-bottom:4px}.dlh .dl{margin-bottom:0!important}.doc .dl{display:block;font-size:14px;margin-bottom:4px}.pebf .fn{font-weight:600;overflow-wrap:anywhere}
 .pebf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.pebf .sp{flex:1}.pebf .s{color:var(--mute);font-size:13px}.pebf button{min-height:36px}
@@ -378,8 +379,8 @@ const MODULES=[
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}}],
-  validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
-  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable'], extra:{row:()=>({...finRow(),...docRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk blkg" id="bailX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
+  validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...chgErr(),...docErr()}), vdep:['building_id','unit_number'],
+  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...chgRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk blkg" id="bailX"></section><section class="blk" id="chgX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderCharges(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveCharges(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
@@ -416,7 +417,7 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
+async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
 /* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
 const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
 async function loadThumbs(){
@@ -699,7 +700,7 @@ function renderFin(r){
   fe('finDate','Date d’Entrée','<input id="finDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_in_date))+'">')+
   fe('finOut','Date de Sortie','<input id="finOut" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_out_date||leaseEnd(r?.move_in_date,r?.lease_type)))+'" title="Calculée d’après le type de bail et la date d’entrée, modifiable.">')+
   fe('finRent','Montant Loyer','<div class="amt"><input id="finRent" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(r?.rent_amount))+'"></div>')+
-  fe('finChg','Montant Charges','<div class="amt"><input id="finChg" readonly tabindex="-1" placeholder="Calcul à venir" title="Champ calculé, non modifiable" value=""></div>')+
+  fe('finChg','Montant Charges','<div class="amt"><input id="finChg" readonly tabindex="-1" placeholder="—" title="Somme des charges mensuelles (bloc Charges), non modifiable" value=""></div>')+
   fe('finMonths','Montant de la Caution','<div class="dep"><select id="finMonths" aria-label="Caution : nombre de mois de loyer"><option value="">Pas de caution</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(n===mo?' selected':'')+'>'+n+' mois de loyer</option>').join('')+'</select><div class="amt"><input id="finDep" readonly tabindex="-1" aria-label="Montant de la caution" value=""></div></div>','La caution est toujours un nombre entier de mois de loyer.');
  const mask=(el,clean,fmt,max)=>{ const at=clean(el.value.slice(0,el.selectionStart)).length, f=fmt(clean(el.value).slice(0,max)); el.value=f; let p=0,n=0; while(p<f.length&&n<at){ if(/[A-Z0-9]/i.test(f[p])) n++; p++; } el.setSelectionRange(p,p); };
  $('finIban').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/[^A-Z0-9]/gi,'').toUpperCase(),ibanFmt,34); finErr(); });
@@ -729,6 +730,58 @@ function finErr(){
  return Object.values(e).some(Boolean)?{__fin:'Finance'}:{};
 }
 const finRow=()=>$('finX')?finVals():{};
+/* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
+const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Nettoyage Communs','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Eau'];
+let chargesOrig=[], chgNA=false;
+async function loadCharges(){ try{ data.charges=ok(await sb.from('unit_charge').select('id,unit_id,charge_type,monthly_amount')); }catch(e){ data.charges=[]; } }
+const chargesOf=id=>(data.charges||[]).filter(x=>x.unit_id===id).sort((a,b)=>CHARGE_TYPES.indexOf(a.charge_type)-CHARGE_TYPES.indexOf(b.charge_type));
+const chgRowHtml=x=>'<div class="cg" data-type="'+esc(x.charge_type)+'"'+(x.id?' data-chg="'+esc(x.id)+'"':'')+'><span class="l">'+esc(x.charge_type)+'</span><div class="amt"><input inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Montant mensuel : '+esc(x.charge_type)+'" value="'+esc(moneyIn(x.monthly_amount))+'"></div><button type="button" class="del cgDel" aria-label="Retirer '+esc(x.charge_type)+'">Retirer</button></div>';
+const chgRows=()=>[...document.querySelectorAll('#cgList .cg')].map(el=>({id:el.dataset.chg||null, charge_type:el.dataset.type, monthly_amount:moneyParse(el.querySelector('input').value)}));
+const chgRow=()=>$('cgList')?{charges_not_applicable:chgNA&&!chgRows().length}:{};
+function chgTotal(){ const t=chgRows().reduce((a,x)=>a+(x.monthly_amount>0?x.monthly_amount:0),0); if($('finChg')) $('finChg').value=chgRows().length?moneyIn(Math.round(t*100)/100):''; }
+function chgDraw(){ const n=chgRows().length; if(n) chgNA=false; $('cgNA').hidden=!chgNA; $('cgNone').hidden=!!n||chgNA; chgTotal(); }
+function renderCharges(r){
+ chargesOrig=r?chargesOf(r.id):[]; chgNA=!!(r&&r.charges_not_applicable);
+ $('chgX').innerHTML='<h3 class="blkh">Charges</h3><p class="s" id="cgNone">Aucune charge. Choisissez une charge ou « Non Applicable » dans « + Ajouter une charge ».</p><div class="pebf" id="cgNA"><span class="fn">Non Applicable</span><span class="sp"></span><button type="button" class="del" id="cgNAx">Retirer</button></div>'+
+  '<div id="cgList">'+chargesOrig.map(chgRowHtml).join('')+'</div><div class="rmAddW"><button type="button" id="cgAdd" aria-expanded="false" aria-controls="cgPick">+ Ajouter une charge</button><div id="cgPick" class="pick" role="listbox" aria-label="Choisir une charge" hidden></div></div><span class="e" id="cgErr" role="alert"></span>';
+ chgDraw();
+ const pick=$('cgPick'), closePick=()=>{ pick.hidden=true; $('cgAdd').setAttribute('aria-expanded','false'); };
+ $('cgAdd').addEventListener('click',()=>{
+  if(!pick.hidden){ closePick(); return; }
+  const used=new Set(chgRows().map(x=>x.charge_type)), free=CHARGE_TYPES.filter(t=>!used.has(t)), none=!used.size&&!chgNA;
+  pick.innerHTML=free.length?(none?'<button type="button" role="option" data-type="__na">Non Applicable</button>':'')+free.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join(''):'<span class="s">Toutes les charges sont déjà dans la liste.</span>';
+  pick.hidden=false; $('cgAdd').setAttribute('aria-expanded','true'); const f=pick.querySelector('button'); if(f) f.focus();
+ });
+ pick.addEventListener('click',e=>{ const b=e.target.closest('[data-type]'); if(!b) return; closePick();
+  if(b.dataset.type==='__na'){ chgNA=true; chgDraw(); chgErr(); blockStatusSoon(); $('cgAdd').focus(); return; }
+  $('cgList').insertAdjacentHTML('beforeend',chgRowHtml({charge_type:b.dataset.type,monthly_amount:null})); chgDraw(); chgErr(); blockStatusSoon();
+  $('cgList').lastElementChild.querySelector('input').focus(); });
+ pick.addEventListener('keydown',e=>{ const bs=[...pick.querySelectorAll('button')], i=bs.indexOf(document.activeElement);
+  if(e.key==='Escape'){ e.stopPropagation(); closePick(); $('cgAdd').focus(); }
+  else if(e.key==='ArrowDown'&&bs.length){ e.preventDefault(); bs[(i+1)%bs.length].focus(); }
+  else if(e.key==='ArrowUp'&&bs.length){ e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); } });
+ $('chgX').addEventListener('focusout',e=>{ if(!pick.hidden&&!e.currentTarget.querySelector('.rmAddW').contains(e.relatedTarget)) setTimeout(()=>{ if(!$('chgX')?.querySelector('.rmAddW')?.contains(document.activeElement)) closePick(); },0); });
+ $('cgNAx').addEventListener('click',()=>{ chgNA=false; chgDraw(); blockStatusSoon(); $('cgAdd').focus(); });
+ $('cgList').addEventListener('click',e=>{ const b=e.target.closest('.cgDel'); if(b){ b.closest('.cg').remove(); chgDraw(); chgErr(); blockStatusSoon(); $('cgAdd').focus(); } });
+ $('cgList').addEventListener('input',()=>{ chgTotal(); chgErr(); });
+ $('cgList').addEventListener('focusout',e=>{ if(e.target.matches('input')){ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); } });
+}
+function chgErr(){
+ if(!$('cgList')) return {};
+ const bad=chgRows().find(x=>!(x.monthly_amount>0)||x.monthly_amount>=100000);
+ const err=bad?'Indiquez le montant mensuel de « '+bad.charge_type+' » (ex. 25 ou 25,50), ou retirez la ligne.':'';
+ $('cgErr').textContent=err; return err?{__charges:err}:{};
+}
+async function saveCharges(id){
+ if(!UUID.test(id)||!$('cgList')) return;
+ const rows=chgRows(), T='unit_charge', keep=new Set(rows.filter(x=>x.id).map(x=>x.id));
+ const gone=chargesOrig.filter(o=>!keep.has(o.id)).map(o=>o.id).filter(x=>UUID.test(x));
+ if(gone.length) ok(await sb.from(T).delete().in('id',gone));
+ for(const x of rows.filter(x=>x.id&&UUID.test(x.id))){ const o=chargesOrig.find(o=>o.id===x.id); if(o&&Number(o.monthly_amount)!==x.monthly_amount) ok(await sb.from(T).update({monthly_amount:x.monthly_amount}).eq('id',x.id)); }
+ const add=rows.filter(x=>!x.id).map(x=>({unit_id:id,charge_type:x.charge_type,monthly_amount:x.monthly_amount}));
+ if(add.length) ok(await sb.from(T).insert(add));
+ await loadCharges();
+}
 /* ---------- Documents PDF d'une unité (certificat PEB, réceptions gaz / électricité / eau) ---------- */
 const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
 const docState={}; let docNA=false;
@@ -863,6 +916,7 @@ function blockDone(blk){
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
+ if(blk.id==='chgX'){ const rows=chgRows(); return rows.length?rows.every(x=>x.monthly_amount>0):chgNA; }
  if(blk.id==='bailX'){ const v=finVals(); if(v.lease_type==='Non Applicable') return true; return !!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&v.deposit_amount>0; }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
