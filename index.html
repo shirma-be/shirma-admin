@@ -352,7 +352,7 @@ const MODULES=[
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
    ['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country'],
-  figs:rs=>[[rs.length,'immeubles'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités']]},
+  figs:rs=>[[rs.length,'immeubles (IP-I)'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités (IP-U)']]},
  {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
   intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
   search:'Rechercher : IP-U, IP-I, numéro, type ou PEB',
