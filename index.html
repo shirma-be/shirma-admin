@@ -437,12 +437,14 @@ const leaseNum=t=>{ const v=parseFloat(String(t).replace(/\s/g,'').replace(/\.(?
 function leaseParse(text){
  const T=String(text||'').replace(/\r/g,'').replace(/[—–]/g,'-').replace(/[’`]/g,"'"), flat=T.replace(/\s+/g,' '), out={persons:[],lease:{}};
  /* Preneurs : entre la fin du bloc bailleur et « Ci-après dénommé(e)(s) le(s) preneur(s) » */
- const s=T.search(/d[ée]nomm[ée]e?s?\s+(le|la)\s+bailleur/i), e=T.search(/ci-apr[èe]s\s+d[ée]nomm[ée]e?s?\s+(le|la|les)\s+preneur/i);
- const zone=s>=0&&e>s?T.slice(T.indexOf('\n',s)+1,e):'';
- const blocks=zone.split(/\n(?=\s*(?:Et\s*:\s*)?(?:Madame|Monsieur|Mme|Mr|M\.)\s)/i).map(b=>b.replace(/^\s*Et\s*:\s*/i,'').trim()).filter(Boolean);
+ const Tm=T.replace(/[«»“”"\u00a0\u202f]/g,' '), WHO=/\n\s*(?:Et\s*:?\s*)?(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s/i;
+ let s=Tm.search(/d[ée]nomm[ée]e?s?\s+(le|la|les)\s+bailleurs?/i); s=s>=0?T.indexOf('\n',s)+1:Math.max(0,Tm.search(WHO));
+ let e=Tm.slice(s).search(/ci-apr[èe]s\s+(?:d[ée]nomm[ée]e?s?|appel[ée]e?s?)\s+(le|la|les)\s+preneurs?|(?:d[ée]nomm[ée]e?s?)\s+(le|la|les)\s+preneurs?/i); e=e>=0?s+e:Math.min(T.length,s+3000);
+ const zone=s>0||e>0?'\n'+T.slice(s,e):'';
+ const blocks=zone.split(/\n(?=\s*(?:Et\s*:?\s*)?(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s)/i).filter(b=>/^\s*(?:Et\s*:?\s*)?(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s/i.test(b)).map(b=>b.replace(/^\s*Et\s*:?\s*/i,'').replace(/[\u00a0\u202f]/g,' ').trim()).filter(Boolean);
  for(const b of blocks){
   const cut=b.search(/N[°o]\s*Nat|T[ée]l\.?\s*:|(?:Mail|E-?mail)\s*:|GSM\s*:/i), head=(cut>0?b.slice(0,cut):b.split('\n')[0]).replace(/\s+/g,' ').trim().replace(/,\s*$/,''), rest=cut>0?b.slice(cut):b.slice(b.split('\n')[0].length);
-  const m=head.match(/^(?:Madame|Monsieur|Mme|Mr|M\.)\s+([^,]+),\s*(.*)$/i); if(!m) continue;
+  const m=head.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+([^,]+),\s*(.*)$/i); if(!m) continue;
   const words=m[1].trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
   const p={person_type:'physique',nationality:'BE',last_name:up.length?up.join(' '):words.slice(-1).join(' '),first_name:up.length?low.join(' '):words.slice(0,-1).join(' '),country:'BE'};
   /* Adresse : « Rue du Marché, 6 / A à 4500 Huy » */
@@ -532,7 +534,7 @@ async function ocrRun(file){
   ocrLease=L; const ks=Object.keys(OCR_LABELS).filter(k=>L[k]!=null&&L[k]!=='');
   $('ocrR').innerHTML=ks.length?'<div class="doc"><b class="dl">Données du bail lues</b><ul class="ocrL">'+ks.map(k=>'<li><span>'+esc(OCR_LABELS[k])+'</span><b>'+esc(ocrShow(k,L[k]))+'</b></li>').join('')+'</ul>'+
    '<label class="ck2"><input type="checkbox" id="ocrApply" checked> Reporter ces données dans le bloc Bail de l’unité louée (seulement les champs encore vides)</label></div>':'';
-  say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.'+(word?' Pensez à déposer le bail signé en PDF dans le bloc « Bail signé ».':''));
+  say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.'+(r.persons.length?'':' Aucune personne n’a été trouvée dans ce bail : encodez-les à la main.')+(word?' Pensez à déposer le bail signé en PDF dans le bloc « Bail signé ».':''));
   for(const id of ['personsX','leaseX']) if($(id)) setBlock($(id),false); blockStatus();
  }catch(e){ say(''); $('ocrE').textContent='Lecture du bail impossible : '+errText(e); }
  finally{ $('ocrZ').hidden=false; $('ocrZ').classList.add('sm'); $('ocrZ').querySelector('b').textContent='Lire un autre bail'; }
