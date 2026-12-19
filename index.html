@@ -90,6 +90,7 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
 #rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px;width:190px;justify-content:space-between}
+#rows[data-m=locataires] .nb{width:240px;justify-content:space-between}#rows[data-m=locataires] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=immeubles] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .tile{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
@@ -702,9 +703,9 @@ const MODULES=[
   validate:()=>tenErr(), vdep:[],
   extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); await ocrApplyUnit(); }},
   onDelete:async r=>{ if(r.lease_file) await sb.storage.from(DOC_BUCKET).remove([r.lease_file]); },
-  cols:[['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); }],
+  cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],
+   ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); }],
    ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
-   ['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],
    ['Bail signé',r=>r.lease_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>'],
    ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement'],
    ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap']],
