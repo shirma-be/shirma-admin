@@ -355,6 +355,7 @@ const ID_FMT={
  NL:{nn:{l:'Numéro BSN',ph:'1112.22.333',im:'numeric',clean:v=>digits(v).slice(0,9),fmt:d=>grp(d,[4,2,3],['.','.']),
       ok:d=>{ if(!/^\d{9}$/.test(d)) return false; let s=0; for(let i=0;i<8;i++) s+=(9-i)*+d[i]; s-=+d[8]; return s%11===0; },err:'9 chiffres, ex. 1112.22.333'},
      co:{l:'Numéro KvK',ph:'12345678',im:'numeric',clean:v=>digits(v).slice(0,8),fmt:d=>d,ok:d=>/^\d{8}$/.test(d),err:'8 chiffres, ex. 12345678'}}};
+const xPh=t=>String(t||'').replace(/\d/g,'X');
 const ID_FREE={nn:{l:'Numéro national',ph:'',im:'text',clean:v=>String(v||'').replace(/\s+/g,' ').trimStart().slice(0,40),fmt:d=>d,ok:d=>d.trim().length>0,err:''},
                co:{l:'Numéro d’entreprise',ph:'',im:'text',clean:v=>String(v||'').replace(/\s+/g,' ').trimStart().slice(0,40),fmt:d=>d,ok:d=>d.trim().length>0,err:''}};
 const idSpec=(nat,kind)=>(ID_FMT[nat]||ID_FREE)[kind];
@@ -379,9 +380,9 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE'
  '<label class="pp"'+(mo?' hidden':'')+'>Nom *<input class="ln" maxlength="80" autocomplete="off" value="'+esc(x.last_name||'')+'"></label><label class="pp"'+(mo?' hidden':'')+'>Prénom *<input class="fn" maxlength="80" autocomplete="off" value="'+esc(x.first_name||'')+'"></label>'+
  '<label class="pm w"'+(mo?'':' hidden')+'>Dénomination *<input class="cn" maxlength="120" autocomplete="off" placeholder="ex. Immo Services SRL" value="'+esc(x.company_name||'')+'"></label>'+
  '<label><span class="natL">'+(mo?'Pays de la société':'Nationalité')+'</span><select class="nat">'+NATS.map(([c,t])=>'<option value="'+c+'"'+(c===nat?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'+
- '<label><span class="nidL">'+esc(sp.l)+'</span><input class="nid" inputmode="'+sp.im+'" maxlength="40" autocomplete="off" placeholder="'+esc(sp.ph)+'" value="'+esc(idShow(nat,mo?'co':'nn',mo?x.enterprise_number:x.national_number))+'"></label>'+
+ '<label><span class="nidL">'+esc(sp.l)+'</span><input class="nid" inputmode="'+sp.im+'" maxlength="40" autocomplete="off" placeholder="'+esc(xPh(sp.ph))+'" value="'+esc(idShow(nat,mo?'co':'nn',mo?x.enterprise_number:x.national_number))+'"></label>'+
  '<label class="pm"'+(mo?'':' hidden')+'>Représentant<input class="rep" maxlength="120" autocomplete="off" placeholder="Nom de la personne de contact" value="'+esc(x.representative||'')+'"></label>'+
- '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456" value="'+esc(phoneFmt(x.phone||''))+'"></label>'+
+ '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+XX XXX XXX XXX" value="'+esc(phoneFmt(x.phone||''))+'"></label>'+
  '<b class="cpS w">'+(mo?'Adresse du siège':'Adresse')+'</b>'+
  '<label class="w">Rue<input class="ast" maxlength="120" autocomplete="off" value="'+esc(x.street||'')+'"></label>'+
  '<label>Numéro<input class="anr" maxlength="10" autocomplete="off" value="'+esc(x.street_number||'')+'"></label><label>Boîte<input class="abx" maxlength="10" autocomplete="off" value="'+esc(x.box||'')+'"></label>'+
@@ -408,7 +409,7 @@ function personsUI(orig,title,early){
  $('cpAdd').addEventListener('click',()=>{ const rows=cpRows(); rows.push({}); draw(rows); const all=document.querySelectorAll('#cpList .cp .ln'); all[all.length-1].focus(); $('cpErr').textContent=''; });
  $('cpList').addEventListener('click',e=>{ const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
  const idKind=c=>c.querySelector('.pt').value==='morale'?'co':'nn', idSync=(c,clear)=>{ const nat=c.querySelector('.nat').value, k=idKind(c), sp=idSpec(nat,k), i=c.querySelector('.nid');
-  c.querySelector('.natL').textContent=k==='co'?'Pays de la société':'Nationalité'; c.querySelector('.nidL').textContent=sp.l; i.placeholder=sp.ph; i.inputMode=sp.im; i.value=clear?'':idShow(nat,k,i.value); };
+  c.querySelector('.natL').textContent=k==='co'?'Pays de la société':'Nationalité'; c.querySelector('.nidL').textContent=sp.l; i.placeholder=xPh(sp.ph); i.inputMode=sp.im; i.value=clear?'':idShow(nat,k,i.value); };
  $('cpList').addEventListener('input',e=>{ if(e.target.matches('.ph')) phoneMask(e.target);
   if(e.target.matches('.apc')) cpCity(e.target.closest('.cp'));
   if(e.target.matches('.nid')){ const c=e.target.closest('.cp'), sp=idSpec(c.querySelector('.nat').value,idKind(c)), atEnd=e.target.selectionStart===e.target.value.length; e.target.value=sp.fmt(sp.clean(e.target.value)); if(atEnd) e.target.setSelectionRange(e.target.value.length,e.target.value.length); }
@@ -618,7 +619,7 @@ const MODULES=[
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()},
    {k:'admin_name',l:'Nom administrateur'},
-   {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+32 470 123 456',mask:phoneFmt,show:phoneFmt,norm:phoneFmt,check:v=>phoneOk(v)?'':PHONE_ERR},
+   {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+XX XXX XXX XXX',mask:phoneFmt,show:phoneFmt,norm:phoneFmt,check:v=>phoneOk(v)?'':PHONE_ERR},
    {k:'email',l:'Adresse email',type:'email',check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email incomplète.'}],
   extra:{render:renderLinks, after:saveLinks},
   cols:[
@@ -1078,7 +1079,7 @@ function renderFin(r){
    '<label for="finExpName">Nom de l’Expert *</label><input id="finExpName" maxlength="120" autocomplete="off">'+
    '<label for="finExpWeb">Site Internet</label><input id="finExpWeb" type="url" maxlength="200" autocomplete="off" placeholder="www.exemple.be">'+
    '<label for="finExpMail">Adresse Email</label><input id="finExpMail" type="email" maxlength="200" autocomplete="off" placeholder="nom@exemple.be">'+
-   '<label for="finExpTel">Numéro de Téléphone</label><input id="finExpTel" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456">'+
+   '<label for="finExpTel">Numéro de Téléphone</label><input id="finExpTel" type="tel" maxlength="40" autocomplete="off" placeholder="+XX XXX XXX XXX">'+
    '<div class="expBtns"><button type="button" class="pri" id="finExpOk">Ajouter l’expert</button><button type="button" id="finExpNo">Annuler</button></div></div>','')+
   fe('finEdlDate','Date de l’État des Lieux','<input id="finEdlDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.inspection_date))+'">')+
   fe('finEdlTime','Heure de l’État des Lieux','<input id="finEdlTime" type="time" step="900" value="'+esc((r?.inspection_time||'').slice(0,5))+'">');
@@ -1160,7 +1161,7 @@ function wireAgent(r){
   '<div class="expNew" id="vaNew" hidden><b id="vaTitle">Nouvelle personne</b>'+
   '<div class="cpG"><label>Nom *<input id="vaName" maxlength="120" autocomplete="off"></label><label>Prénom *<input id="vaFirst" maxlength="80" autocomplete="off"></label></div>'+
   '<label for="vaMail">Adresse Email</label><input id="vaMail" type="email" maxlength="200" autocomplete="off" placeholder="nom@exemple.be">'+
-  '<label for="vaTel">Numéro de Téléphone</label><input id="vaTel" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456">'+
+  '<label for="vaTel">Numéro de Téléphone</label><input id="vaTel" type="tel" maxlength="40" autocomplete="off" placeholder="+XX XXX XXX XXX">'+
   '<div class="expBtns"><button type="button" class="pri" id="vaOk">Ajouter la personne</button><button type="button" id="vaNo">Annuler</button></div></div><span class="e" id="vaE"></span>');
  let edit=null;
  const links=()=>{ const has=!!sel.value; $('vaEdit').hidden=!has; $('vaDel').hidden=!has; };
