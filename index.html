@@ -197,7 +197,6 @@ main.band{padding-bottom:96px}
  <div class="bar">
   <input id="q" type="search" aria-label="Rechercher">
   <button id="rf" type="button">Actualiser</button>
-  <button id="pebScan" type="button" hidden></button>
   <button id="add" class="pri" type="button" disabled></button>
  </div>
  <table class="stack">
@@ -503,7 +502,6 @@ function renderMod(){
  $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
- const pn=(m.id==='unites'||m.id==='immeubles')?pebTodo().length:0; $('pebScan').hidden=!pn||!signedIn; $('pebScan').textContent='Lire les dates PEB ('+pn+')'; $('pebScan').title='Lit la date « Établi le » dans les certificats PEB déjà déposés et la remplit là où elle manque.';
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
  const span=m.cols.length; $('rows').dataset.m=m.id;
@@ -887,18 +885,6 @@ async function pebFill(f){
  try{ const iso=await pebDateOf(f); if(iso&&$('f_peb_date')===el&&!el.value.trim()){ el.value=dateIn(iso); el.dispatchEvent(new Event('input',{bubbles:true})); blockStatusSoon(); toast('Date du certificat PEB lue dans le PDF : '+dateIn(iso)); } }
  catch(e){ console.warn('PEB',e); }
 }
-const pebTodo=()=>(data.unites||[]).filter(u=>u.peb_file&&!u.peb_date);
-async function pebScan(){
- const todo=pebTodo(), b=$('pebScan'); if(!todo.length) return; b.disabled=true; let okN=0; const miss=[];
- try{ for(const [i,u] of todo.entries()){ b.textContent='Lecture '+(i+1)+' / '+todo.length+'…';
-   try{ const x=ok(await sb.storage.from(DOC_BUCKET).createSignedUrl(u.peb_file,300)), r=await fetch(x.signedUrl); if(!r.ok) throw new Error(r.status);
-    const iso=await pebDateOf(await r.blob()); if(!iso){ miss.push(u.unit_code); continue; }
-    ok(await sb.from('unit').update({peb_date:iso}).eq('id',u.id)); u.peb_date=iso; okN++; }
-   catch(e){ console.warn('PEB',u.unit_code,e); miss.push(u.unit_code); } } }
- finally{ b.disabled=false; }
- await loadMod(MODULES.find(x=>x.id==='unites')); renderMod();
- note('msg',miss.length?'err':'ok','Dates PEB : '+okN+' remplie'+(okN>1?'s':''),miss.length?'Date introuvable pour '+miss.length+' certificat'+(miss.length>1?'s':'')+' (scan ou format différent) : '+miss.filter(Boolean).join(', ')+'. À remplir à la main.':'Toutes les dates manquantes ont été lues dans les certificats.');
-}
 async function dropDocs(r){ const f=UNIT_DOCS.map(d=>r&&r[d.k+'_file']).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f); }
 /* ---------- Form ---------- */
 function buildForm(m){
@@ -1028,7 +1014,6 @@ async function checkVer(){
 $('updGo').addEventListener('click',()=>location.reload());
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 window.addEventListener('focus',checkVer); setInterval(checkVer,120000);
-$('pebScan').addEventListener('click',pebScan);
 $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
 $('add').addEventListener('click',()=>openCard(null));
 $('rows').addEventListener('click',e=>{
