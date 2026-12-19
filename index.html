@@ -261,6 +261,12 @@ const dt=d=>d?new Date(d).toLocaleString('fr-BE',{dateStyle:'medium',timeStyle:'
 
 // Belgian enterprise number and IBAN checks
 const digits=s=>String(s||'').replace(/\D/g,'');
+// téléphone : toujours +XX XXX XXX XXX (00… et 0… belges convertis)
+const phoneDigits=v=>{ let d=digits(v); if(d.startsWith('00')) d=d.slice(2); else if(d.startsWith('0')) d='32'+d.slice(1); return d.slice(0,11); };
+const phoneFmt=v=>{ const d=phoneDigits(v); return d?'+'+[d.slice(0,2),d.slice(2,5),d.slice(5,8),d.slice(8,11)].filter(Boolean).join(' '):''; };
+const phoneOk=v=>phoneDigits(v).length===11;
+const PHONE_ERR='Numéro invalide : format +XX XXX XXX XXX (ex. +32 470 123 456).';
+const phoneMask=el=>{ if(/^\s*0/.test(el.value)) return; /* 0470… ou 0032… : converti en quittant le champ */ const before=phoneDigits(el.value.slice(0,el.selectionStart)).length, f=phoneFmt(el.value); el.value=f; let p=0,n=0; while(p<f.length&&n<before){ if(/\d/.test(f[p])) n++; p++; } if(f.startsWith('+')&&p===0&&f.length) p=1; el.setSelectionRange(p,p); };
 const bceOk=d=>/^[01]\d{9}$/.test(d)&&97-(Number(d.slice(0,8))%97)===Number(d.slice(8));
 const bceFmt=d=>d.length===10?d.slice(0,4)+'.'+d.slice(4,7)+'.'+d.slice(7):d;
 const ibanClean=s=>String(s||'').replace(/\s/g,'').toUpperCase();
@@ -329,7 +335,7 @@ async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant
 const personsOf=id=>(data.candPersons||[]).filter(x=>x.candidate_id===id).sort((a,b)=>a.position-b.position);
 const pName=x=>x.person_type==='morale'?(x.company_name||''):[x.last_name,x.first_name].filter(Boolean).join(' ');
 const cpRows=()=>[...document.querySelectorAll('#cpList .cp')].map(el=>{ const g=c=>el.querySelector('.'+c).value.trim().replace(/\s+/g,' '), mo=el.querySelector('.pt').value==='morale', d=digits(g('bce'));
- return {id:el.dataset.cp||null, person_type:mo?'morale':'physique', last_name:mo?null:g('ln'), first_name:mo?null:g('fn'), company_name:mo?g('cn')||null:null, enterprise_number:mo&&d?(d.length===9?'0'+d:d):null, representative:mo?g('rep')||null:null, email:g('em')||null, phone:g('ph')||null}; });
+ return {id:el.dataset.cp||null, person_type:mo?'morale':'physique', last_name:mo?null:g('ln'), first_name:mo?null:g('fn'), company_name:mo?g('cn')||null:null, enterprise_number:mo&&d?(d.length===9?'0'+d:d):null, representative:mo?g('rep')||null:null, email:g('em')||null, phone:g('ph')?phoneFmt(g('ph')):null}; });
 const candLabel=r=>{ const n=(r&&r.id?personsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Candidature sans nom'; };
 const cpHtml=(x,n)=>{ const mo=x.person_type==='morale';
  return '<div class="cp"'+(x.id?' data-cp="'+esc(x.id)+'"':'')+'><div class="cpH"><b>Personne '+n+'</b><button type="button" class="lnk cpDel">Retirer</button></div>'+
@@ -338,7 +344,7 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale';
  '<label class="pm w"'+(mo?'':' hidden')+'>Dénomination *<input class="cn" maxlength="120" autocomplete="off" placeholder="ex. Immo Services SRL" value="'+esc(x.company_name||'')+'"></label>'+
  '<label class="pm"'+(mo?'':' hidden')+'>Numéro d’entreprise<input class="bce" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="0123.456.749" value="'+esc(bceFmt(digits(x.enterprise_number||'')))+'"></label>'+
  '<label class="pm"'+(mo?'':' hidden')+'>Représentant<input class="rep" maxlength="120" autocomplete="off" placeholder="Nom de la personne de contact" value="'+esc(x.representative||'')+'"></label>'+
- '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 12 34 56" value="'+esc(x.phone||'')+'"></label></div></div>'; };
+ '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456" value="'+esc(phoneFmt(x.phone||''))+'"></label></div></div>'; };
 function renderCandPersons(r){
  candOrig=r?personsOf(r.id):[]; const list=candOrig.length?candOrig:[{}];
  $('extra').innerHTML='<label>Candidats de cette candidature</label><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique tant que le dossier n’est pas reçu. Les autres personnes s’ajoutent à partir du statut « Dossier reçu ».</small><span class="e" id="cpErr" role="alert"></span>';
@@ -352,9 +358,9 @@ function renderCandPersons(r){
  draw(list);
  $('cpAdd').addEventListener('click',()=>{ const rows=cpRows(); rows.push({}); draw(rows); const all=document.querySelectorAll('#cpList .cp .ln'); all[all.length-1].focus(); $('cpErr').textContent=''; });
  $('cpList').addEventListener('click',e=>{ const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
- $('cpList').addEventListener('input',()=>{ $('cpErr').textContent=''; });
+ $('cpList').addEventListener('input',e=>{ if(e.target.matches('.ph')) phoneMask(e.target); $('cpErr').textContent=''; });
  $('cpList').addEventListener('change',e=>{ if(!e.target.matches('.pt')) return; const c=e.target.closest('.cp'), mo=e.target.value==='morale'; for(const l of c.querySelectorAll('.pp')) l.hidden=mo; for(const l of c.querySelectorAll('.pm')) l.hidden=!mo; c.querySelector(mo?'.cn':'.ln').focus(); });
- $('cpList').addEventListener('blur',e=>{ if(!e.target.matches('.bce')) return; const d=digits(e.target.value); if(d.length===10||d.length===9) e.target.value=bceFmt(d.length===9?'0'+d:d); },true);
+ $('cpList').addEventListener('blur',e=>{ if(e.target.matches('.ph')) e.target.value=phoneFmt(e.target.value); if(!e.target.matches('.bce')) return; const d=digits(e.target.value); if(d.length===10||d.length===9) e.target.value=bceFmt(d.length===9?'0'+d:d); },true);
 }
 function candErr(){
  if(!$('cpList')) return {};
@@ -364,6 +370,7 @@ function candErr(){
  else for(const [i,x] of rows.entries()){
   if(x.person_type==='physique'&&(!x.last_name||!x.first_name)){ err='Personne '+(i+1)+' : le nom et le prénom sont obligatoires.'; break; }
   if(x.person_type==='morale'&&!x.company_name){ err='Personne '+(i+1)+' : la dénomination de la société est obligatoire.'; break; }
+  if(x.phone&&!phoneOk(x.phone)){ err='Personne '+(i+1)+' : '+PHONE_ERR.charAt(0).toLowerCase()+PHONE_ERR.slice(1); break; }
   if(x.enterprise_number&&!bceOk(x.enterprise_number)){ err='Personne '+(i+1)+' : numéro d’entreprise invalide (10 chiffres, ex. 0123.456.749).'; break; }
   if(x.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)){ err='Personne '+(i+1)+' : adresse email invalide (ex. nom@exemple.be).'; break; } }
  $('cpErr').textContent=err; return err?{__cp:err}:{};
@@ -391,7 +398,7 @@ const MODULES=[
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()},
    {k:'admin_name',l:'Nom administrateur'},
-   {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+32 470 12 34 56',check:v=>/^\+?[\d\s./-]{8,20}$/.test(v)?'':'Numéro GSM invalide.'},
+   {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+32 470 123 456',mask:phoneFmt,show:phoneFmt,norm:phoneFmt,check:v=>phoneOk(v)?'':PHONE_ERR},
    {k:'email',l:'Adresse email',type:'email',check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email incomplète.'}],
   extra:{render:renderLinks, after:saveLinks},
   cols:[
@@ -461,7 +468,7 @@ const MODULES=[
    ['Contact',r=>personsOf(r.id).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
    ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status),'nowrap'],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
   keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
-  figs:rs=>[[rs.length,'candidatures'],[rs.reduce((a,r)=>a+personsOf(r.id).length,0),'personnes'],[rs.filter(r=>r.status!=='Accepté'&&r.status!=='Refusé').length,'en cours'],[rs.filter(r=>r.status==='Accepté').length,'acceptées']]}
+  figs:rs=>[[rs.length,'candidatures'],[rs.filter(r=>r.status==='Nouveau').length,'nouvelles'],[rs.filter(r=>r.status==='Visite planifiée').length,'visites planifiées'],[rs.filter(r=>r.status==='Dossier reçu').length,'dossiers reçus']]}
 ];
 const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
 const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):m.id==='unites'?(r.unit_code||ipuOf(r)):m.id==='candidats'?candLabel(r):r[m.fields[0].k];
@@ -789,7 +796,7 @@ function renderFin(r){
    '<label for="finExpName">Nom de l’Expert *</label><input id="finExpName" maxlength="120" autocomplete="off">'+
    '<label for="finExpWeb">Site Internet</label><input id="finExpWeb" type="url" maxlength="200" autocomplete="off" placeholder="www.exemple.be">'+
    '<label for="finExpMail">Adresse Email</label><input id="finExpMail" type="email" maxlength="200" autocomplete="off" placeholder="nom@exemple.be">'+
-   '<label for="finExpTel">Numéro de Téléphone</label><input id="finExpTel" type="tel" maxlength="40" autocomplete="off" placeholder="+32 …">'+
+   '<label for="finExpTel">Numéro de Téléphone</label><input id="finExpTel" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456">'+
    '<div class="expBtns"><button type="button" class="pri" id="finExpOk">Ajouter l’expert</button><button type="button" id="finExpNo">Annuler</button></div></div>','')+
   fe('finEdlDate','Date de l’État des Lieux','<input id="finEdlDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.inspection_date))+'">')+
   fe('finEdlTime','Heure de l’État des Lieux','<input id="finEdlTime" type="time" step="900" value="'+esc((r?.inspection_time||'').slice(0,5))+'">');
@@ -806,14 +813,15 @@ function renderFin(r){
  const expLinks=()=>{ const has=!!$('finExp').value; $('finExpEdit').hidden=!has; $('finExpDel').hidden=!has; };
  const expShow=(on,x)=>{ expEdit=on&&x?x.id:null; $('finExpNew').hidden=!on; $('finExpConf').hidden=true; $('finExpLinks').hidden=on; $('finExp').disabled=on;
   $('finExpTitle').textContent=expEdit?'Modifier l’expert':'Nouvel expert'; $('finExpOk').textContent=expEdit?'Enregistrer l’expert':'Ajouter l’expert';
-  if(on){ $('finExpName').value=x?.name||''; $('finExpWeb').value=x?.website||''; $('finExpMail').value=x?.email||''; $('finExpTel').value=x?.phone||''; $('finExpName').focus(); } else expLinks(); $('finExpE').textContent=''; };
+  if(on){ $('finExpName').value=x?.name||''; $('finExpWeb').value=x?.website||''; $('finExpMail').value=x?.email||''; $('finExpTel').value=phoneFmt(x?.phone||''); $('finExpName').focus(); } else expLinks(); $('finExpE').textContent=''; };
  const expCur=()=>(data.experts||[]).find(x=>x.id===$('finExp').value);
  $('finExpAdd').addEventListener('click',()=>expShow(true)); $('finExpNo').addEventListener('click',()=>expShow(false));
  $('finExpEdit').addEventListener('click',()=>{ const x=expCur(); if(x) expShow(true,x); });
  $('finExp').addEventListener('change',()=>{ $('finExpConf').hidden=true; $('finExpE').textContent=''; expLinks(); }); expLinks();
- const expAdd=async()=>{ const n=$('finExpName').value.trim().replace(/\s+/g,' '), web=$('finExpWeb').value.trim()||null, mail=$('finExpMail').value.trim()||null, tel=$('finExpTel').value.trim()||null;
+ const expAdd=async()=>{ const n=$('finExpName').value.trim().replace(/\s+/g,' '), web=$('finExpWeb').value.trim()||null, mail=$('finExpMail').value.trim()||null, tel=$('finExpTel').value.trim()?phoneFmt($('finExpTel').value):null;
   if(!n){ $('finExpE').textContent='Indiquez le nom de l’expert.'; $('finExpName').focus(); return; }
   if(mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ $('finExpE').textContent='Adresse email invalide (ex. nom@exemple.be).'; $('finExpMail').focus(); return; }
+  if(tel&&!phoneOk(tel)){ $('finExpE').textContent=PHONE_ERR; $('finExpTel').focus(); return; }
   const ex=(data.experts||[]).find(x=>x.id!==expEdit&&x.name.toLowerCase()===n.toLowerCase());
   if(ex&&!expEdit){ $('finExp').value=ex.id; expShow(false); return; }
   if(ex){ $('finExpE').textContent='Un autre expert porte déjà ce nom.'; $('finExpName').focus(); return; }
@@ -831,7 +839,7 @@ function renderFin(r){
    ok(await sb.from('expert').delete().eq('id',x.id)); data.experts=(data.experts||[]).filter(e=>e.id!==x.id); $('finExp').innerHTML=expOpts(''); $('finExpConf').hidden=true; $('finExpLinks').hidden=false; expLinks(); toast('Expert supprimé : '+x.name); }
   catch(e){ $('finExpE').textContent=/23503|foreign key/i.test(String(e&&e.message||e))?'Impossible de supprimer cet expert : il est encore choisi pour une unité.':'Suppression impossible : '+errText(e); }
   finally{ b.disabled=false; } });
- $('finExpOk').addEventListener('click',expAdd); $('finExpNew').addEventListener('input',()=>{ $('finExpE').textContent=''; }); $('finExpNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); expAdd(); } if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); expShow(false); } }); $('finDue').addEventListener('change',blockStatusSoon);
+ $('finExpTel').addEventListener('input',e=>phoneMask(e.target)); $('finExpTel').addEventListener('blur',e=>{ e.target.value=phoneFmt(e.target.value); }); $('finExpOk').addEventListener('click',expAdd); $('finExpNew').addEventListener('input',()=>{ $('finExpE').textContent=''; }); $('finExpNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); expAdd(); } if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); expShow(false); } }); $('finDue').addEventListener('change',blockStatusSoon);
  $('finOut').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  const depCalc=()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); $('finDep').value=n&&Number.isFinite(r)&&r>0?moneyIn(Math.round(n*r*100)/100):''; };
  $('finRent').addEventListener('input',()=>{ depCalc(); finErr(); }); $('finMonths').addEventListener('change',()=>{ depCalc(); finErr(); });
@@ -1025,7 +1033,8 @@ function buildForm(m){
  for(const f of m.fields) if(f.preview) for(const k of f.dep) $('f_'+k).addEventListener('input',()=>{ const v={}; for(const g of m.fields) v[g.k]=$('f_'+g.k).value; const same=cur&&cur[f.k]&&f.dep.every(k=>v[k].trim()===String(cur[k]??'')); $('f_'+f.k).value=same?cur[f.k]:f.preview(v); });
  for(const f of m.fields) if(f.zip&&$('f_'+f.zip)){ $('f_'+f.zip).parentElement.insertAdjacentHTML('beforeend','<div class="zc" id="zc_'+f.zip+'"></div>'); $('f_'+f.k).addEventListener('input',()=>fillCity(f)); }
  if(m.validate) for(const k of m.vdep) $('f_'+k).addEventListener('input',()=>{const v={}; for(const f of m.fields) v[f.k]=$('f_'+f.k).value; const bad=m.validate(v); for(const j of m.vdep) $('f_'+j).parentElement.querySelector('.e').textContent=bad[j]||'';});
- for(const f of m.fields) if(f.mask) $('f_'+f.k).addEventListener('input',e=>{ const d=e.target.value.replace(/\D/g,'').slice(0,8), at=e.target.selectionStart===e.target.value.length; e.target.value=f.mask(d); if(at) e.target.setSelectionRange(e.target.value.length,e.target.value.length); });
+ for(const f of m.fields) if(f.mask===phoneFmt) $('f_'+f.k).addEventListener('blur',e=>{ e.target.value=phoneFmt(e.target.value); });
+ for(const f of m.fields) if(f.mask) $('f_'+f.k).addEventListener('input',e=>{ const at=e.target.selectionStart===e.target.value.length; if(f.mask===phoneFmt){ phoneMask(e.target); return; } const d=e.target.value.replace(/\D/g,'').slice(0,8); e.target.value=f.mask(d); if(at) e.target.setSelectionRange(e.target.value.length,e.target.value.length); });
  for(const f of m.fields) if(f.norm) $('f_'+f.k).addEventListener('blur',e=>{const v=e.target.value.trim(); if(v){const n=f.norm(v); e.target.value=f.show?f.show(n):n;}});
  const fb=$('fields'); fb.className=m.block?'blk blkg':''; fb.style.display=m.block?'':'contents';
  if(m.block) fb.insertAdjacentHTML('afterbegin','<h3 class="blkh">'+esc(m.block)+'</h3>');
