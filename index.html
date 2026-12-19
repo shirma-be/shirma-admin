@@ -290,7 +290,10 @@ const LEASE_TYPES=['Bail Longue Durée (9 Ans)','Bail Courte Durée (1 An)','Con
 const dateFmt=d=>d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4,8):d.length>2?d.slice(0,2)+'/'+d.slice(2):d;
 const dateIso=t=>{ const d=String(t||'').replace(/\D/g,''); if(d.length!==8) return null; const D=+d.slice(0,2), M=+d.slice(2,4), Y=+d.slice(4); const x=new Date(Date.UTC(Y,M-1,D)); return Y>=1900&&Y<=2200&&x.getUTCMonth()===M-1&&x.getUTCDate()===D?d.slice(4)+'-'+d.slice(2,4)+'-'+d.slice(0,2):null; };
 const dateIn=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
-const FIN_COLS=['lease_type','move_in_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
+const LEASE_LEN={'Bail Longue Durée (9 Ans)':{y:9},'Bail Courte Durée (1 An)':{y:1},'Convention Garage':{m:1},'Convention Hall':{y:1},'Bail Commercial':{y:9}};
+/* end = entry + duration - 1 day (01/09/2026 + 9 ans -> 31/08/2035) */
+const leaseEnd=(iso,t)=>{ const L=LEASE_LEN[t]; if(!iso||!L) return null; const [Y,M,D]=iso.split('-').map(Number); const ty=Y+(L.y||0), tm=M-1+(L.m||0), last=new Date(Date.UTC(ty,tm+1,0)).getUTCDate(); const x=new Date(Date.UTC(ty,tm,Math.min(D,last))); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
+const FIN_COLS=['lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
 const cmpTxt=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{sensitivity:'base',numeric:true});
@@ -694,23 +697,29 @@ function renderFin(r){
  $('bailX').innerHTML='<h3 class="blkh">Bail</h3>'+
   fe('finLease','Choix du Bail','<select id="finLease"><option value="">Choisir…</option>'+LEASE_TYPES.map(t=>'<option'+(t===r?.lease_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>','')+
   fe('finDate','Date d’Entrée','<input id="finDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_in_date))+'">')+
+  fe('finOut','Date de Sortie','<input id="finOut" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_out_date||leaseEnd(r?.move_in_date,r?.lease_type)))+'">','Calculée d’après le type de bail et la date d’entrée, modifiable.')+
   fe('finRent','Montant Loyer','<div class="amt"><input id="finRent" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(r?.rent_amount))+'"></div>')+
   fe('finMonths','Montant de la Caution','<div class="dep"><select id="finMonths" aria-label="Caution : nombre de mois de loyer"><option value="">Pas de caution</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(n===mo?' selected':'')+'>'+n+' mois de loyer</option>').join('')+'</select><div class="amt"><input id="finDep" readonly tabindex="-1" aria-label="Montant de la caution" value=""></div></div>','La caution est toujours un nombre entier de mois de loyer.');
  const mask=(el,clean,fmt,max)=>{ const at=clean(el.value.slice(0,el.selectionStart)).length, f=fmt(clean(el.value).slice(0,max)); el.value=f; let p=0,n=0; while(p<f.length&&n<at){ if(/[A-Z0-9]/i.test(f[p])) n++; p++; } el.setSelectionRange(p,p); };
  $('finIban').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/[^A-Z0-9]/gi,'').toUpperCase(),ibanFmt,34); finErr(); });
  $('finOgm').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),ogmFmt,12); finErr(); });
- $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
+ let outAuto=dateIn(leaseEnd(r?.move_in_date,r?.lease_type)||'');
+ const outCalc=()=>{ const o=$('finOut'), nv=dateIn(leaseEnd(dateIso($('finDate').value),$('finLease').value)||''); if(nv){ if(!o.value.trim()||o.value===outAuto) o.value=nv; outAuto=nv; } finErr(); blockStatusSoon(); };
+ $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
+ $('finLease').addEventListener('change',outCalc);
+ $('finOut').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  const depCalc=()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); $('finDep').value=n&&Number.isFinite(r)&&r>0?moneyIn(Math.round(n*r*100)/100):''; };
  $('finRent').addEventListener('input',()=>{ depCalc(); finErr(); }); $('finMonths').addEventListener('change',()=>{ depCalc(); finErr(); });
  $('finRent').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); }); depCalc();
  $('finGen').addEventListener('click',()=>{ $('finOgm').value=ogmFmt(ogmNew()); finErr(); });
 }
-function finVals(){ return {lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_amount:moneyParse($('finRent').value), deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })(), rent_reference:$('finOgm').value.replace(/\D/g,'')||null}; }
+function finVals(){ return {lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_amount:moneyParse($('finRent').value), deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })(), rent_reference:$('finOgm').value.replace(/\D/g,'')||null}; }
 function finErr(){
  if(!$('finX')) return {};
  const v=finVals(), me=cur&&cur.id, e={
   finIban:v.deposit_iban&&!ibanOk(v.deposit_iban)?'IBAN invalide : vérifiez les chiffres (un IBAN belge compte 16 caractères).':'',
   finDate:$('finDate').value.trim()&&!v.move_in_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
+  finOut:$('finOut').value.trim()&&!v.move_out_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 31/08/2035).':v.move_out_date&&v.move_in_date&&v.move_out_date<=v.move_in_date?'La date de sortie doit être après la date d’entrée.':'',
   finRent:Number.isNaN(v.rent_amount)?'Montant invalide (ex. 850 ou 850,00).':'',
   finMonths:$('finMonths').value&&!(v.rent_amount>0)?'Indiquez d’abord le montant du loyer : la caution en est un multiple.':'',
   finOgm:v.rent_reference&&!ogmOk(v.rent_reference)?(v.rent_reference.length!==12?'La communication structurée compte 12 chiffres ('+v.rent_reference.length+' saisis).':'Communication structurée invalide : les 2 derniers chiffres ne correspondent pas (cliquez sur « Générer » pour en créer une).'):
@@ -851,7 +860,7 @@ function blockDone(blk){
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
- if(blk.id==='bailX'){ const v=finVals(); if(v.lease_type==='Non Applicable') return true; return !!v.lease_type&&!!v.move_in_date&&v.rent_amount>0&&v.deposit_amount>0; }
+ if(blk.id==='bailX'){ const v=finVals(); if(v.lease_type==='Non Applicable') return true; return !!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&v.deposit_amount>0; }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
