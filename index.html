@@ -318,6 +318,7 @@ const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
 const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim(); return b&&n?b.building_code+'.'+n:'';};
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
+const CAND_STATUS=['Nouveau','Visite planifiée','Dossier reçu','Accepté','Refusé'];
 const MODULES=[
  {id:'entites', table:'public.legal_entity', title:'Entités juridiques', one:'entreprise', add:'Nouvelle entreprise', fem:true,
   intro:'Les entreprises du registre AppStraps : identité, adresse, administrateur et comptes bancaires liés.',
@@ -387,10 +388,25 @@ const MODULES=[
   more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...chgRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk blkg" id="bailX"></section><section class="blk" id="chgX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderCharges(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveCharges(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
-  figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
+  figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
+ {id:'candidats', table:'public.tenant_candidate', title:'Candidats Locataires', one:'candidat', add:'Nouveau candidat',
+  intro:'',
+  search:'Rechercher : nom, prénom, email, téléphone, unité ou statut',
+  sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')),
+  fields:[
+   {k:'last_name',l:'Nom',req:1,max:80},{k:'first_name',l:'Prénom',req:1,max:80},
+   {k:'email',l:'Adresse Email',type:'email',max:200,check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email invalide (ex. nom@exemple.be).'},
+   {k:'phone',l:'Numéro de Téléphone',type:'tel',max:40,ph:'+32 470 12 34 56'},
+   {k:'unit_id',l:'Unité souhaitée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
+   {k:'status',l:'Statut',req:1,w:1,def:'Nouveau',select:CAND_STATUS},
+   {k:'notes',l:'Remarques',w:1,max:1000}],
+  cols:[['Candidat',r=>nb(r,r.last_name+' '+r.first_name)],['Contact',r=>esc(r.email||'')+(r.phone?'<div class="s nowrap">'+esc(r.phone)+'</div>':'')],
+   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status),'nowrap'],['Ajouté le',r=>esc(dt(r.created_at)),'nowrap']],
+  keys:['last_name','first_name','email','phone','status',r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
+  figs:rs=>[[rs.length,'candidats'],[rs.filter(r=>r.status!=='Accepté'&&r.status!=='Refusé').length,'en cours'],[rs.filter(r=>r.status==='Accepté').length,'acceptés']]}
 ];
 const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
-const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):m.id==='unites'?(r.unit_code||ipuOf(r)):r[m.fields[0].k];
+const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):m.id==='unites'?(r.unit_code||ipuOf(r)):m.id==='candidats'?(r.last_name+' '+r.first_name):r[m.fields[0].k];
 
 let signedIn=false, mod=null, cur=null, busy=false, pendingOpen=null;
 const data={}, errs={};
