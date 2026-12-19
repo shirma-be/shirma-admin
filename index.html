@@ -80,7 +80,11 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ul{display:flex;flex-direction:column;gap:6px;align-items:stretch}.ul .uadd{align-self:flex-start;margin-top:4px}
 .uit{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:8px 12px;text-align:left;line-height:1.3;background:var(--bg)}.uit span{color:var(--mute);font-size:14px}.uit .pen{color:light-dark(#0b6fa8,#7cc8f2);font-size:13px;opacity:.75}.uit:hover{border-color:var(--sky)}.uit:hover .pen{opacity:1}
 @media(max-width:600px){.uit{grid-template-columns:minmax(0,1fr) auto}.uit span:not(.pen){grid-column:1;grid-row:2}}
-.ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}
+.ub{display:inline-flex;align-items:center;gap:8px;height:48px;min-height:48px;padding:4px 12px;border:1.5px solid light-dark(#9cc6e2,#3a6a94);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.ub::after{content:'';width:7px;height:7px;border:solid light-dark(#0b6fa8,#7cc8f2);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.75;transition:transform .15s}
+.ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
+.ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
+#rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .tile{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
 a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
@@ -489,7 +493,7 @@ function renderMod(){
  $('add').disabled=!signedIn||!!errs[m.id];
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
- const span=m.cols.length;
+ const span=m.cols.length; $('rows').dataset.m=m.id;
  $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
   list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
   :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?'Aucun résultat pour cette recherche.':'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
