@@ -126,7 +126,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
-.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -320,6 +320,9 @@ const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim()
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 const CAND_STATUS=['Nouveau','Visite planifiée','Dossier reçu','Accepté','Refusé'];
+// avant la réception du dossier, une candidature ne compte qu'une seule personne physique
+const CAND_EARLY=['Nouveau','Visite planifiée'];
+const candEarly=()=>CAND_EARLY.includes($('f_status')?.value);
 /* ---------- Personnes d'une candidature (liste dynamique) ---------- */
 let candOrig=[];
 async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,last_name,first_name,company_name,enterprise_number,representative,email,phone')); }catch(e){ data.candPersons=[]; } }
@@ -338,8 +341,14 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale';
  '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 12 34 56" value="'+esc(x.phone||'')+'"></label></div></div>'; };
 function renderCandPersons(r){
  candOrig=r?personsOf(r.id):[]; const list=candOrig.length?candOrig:[{}];
- $('extra').innerHTML='<label>Candidats de cette candidature</label><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><span class="e" id="cpErr" role="alert"></span>';
- const draw=rows=>{ $('cpList').innerHTML=rows.map((x,i)=>cpHtml(x,i+1)).join(''); for(const b of document.querySelectorAll('#cpList .cpDel')) b.hidden=rows.length<2; };
+ $('extra').innerHTML='<label>Candidats de cette candidature</label><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique tant que le dossier n’est pas reçu. Les autres personnes s’ajoutent à partir du statut « Dossier reçu ».</small><span class="e" id="cpErr" role="alert"></span>';
+ const mode=()=>{ const early=candEarly(), n=document.querySelectorAll('#cpList .cp').length, simple=early&&n<2&&!document.querySelector('#cpList .pt option[value="morale"]:checked');
+  $('cpAdd').hidden=early; $('cpEarly').hidden=!early;
+  for(const l of document.querySelectorAll('#cpList .pt')) l.closest('label').hidden=simple;
+  for(const h of document.querySelectorAll('#cpList .cpH b')) h.textContent=simple?'Personne de contact':'Personne '+([...document.querySelectorAll('#cpList .cpH b')].indexOf(h)+1);
+  for(const b of document.querySelectorAll('#cpList .cpDel')) b.hidden=n<2; };
+ const draw=rows=>{ $('cpList').innerHTML=rows.map((x,i)=>cpHtml(x,i+1)).join(''); mode(); };
+ $('f_status').addEventListener('change',()=>{ mode(); $('cpErr').textContent=''; });
  draw(list);
  $('cpAdd').addEventListener('click',()=>{ const rows=cpRows(); rows.push({}); draw(rows); const all=document.querySelectorAll('#cpList .cp .ln'); all[all.length-1].focus(); $('cpErr').textContent=''; });
  $('cpList').addEventListener('click',e=>{ const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
@@ -351,6 +360,7 @@ function candErr(){
  if(!$('cpList')) return {};
  const rows=cpRows(); let err='';
  if(!rows.length) err='Ajoutez au moins une personne.';
+ else if(candEarly()&&(rows.length>1||rows[0].person_type!=='physique')) err='Au statut « '+$('f_status').value+' », la candidature ne compte qu’une seule personne physique. Passez au statut « Dossier reçu » pour en ajouter d’autres, ou retirez-les.';
  else for(const [i,x] of rows.entries()){
   if(x.person_type==='physique'&&(!x.last_name||!x.first_name)){ err='Personne '+(i+1)+' : le nom et le prénom sont obligatoires.'; break; }
   if(x.person_type==='morale'&&!x.company_name){ err='Personne '+(i+1)+' : la dénomination de la société est obligatoire.'; break; }
