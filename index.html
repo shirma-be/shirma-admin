@@ -699,6 +699,7 @@ function renderFin(r){
   fe('finDate','Date d’Entrée','<input id="finDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_in_date))+'">')+
   fe('finOut','Date de Sortie','<input id="finOut" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_out_date||leaseEnd(r?.move_in_date,r?.lease_type)))+'" title="Calculée d’après le type de bail et la date d’entrée, modifiable.">')+
   fe('finRent','Montant Loyer','<div class="amt"><input id="finRent" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(r?.rent_amount))+'"></div>')+
+  fe('finChg','Montant Charges','<div class="amt"><input id="finChg" readonly tabindex="-1" placeholder="Calcul à venir" title="Champ calculé, non modifiable" value=""></div>')+
   fe('finMonths','Montant de la Caution','<div class="dep"><select id="finMonths" aria-label="Caution : nombre de mois de loyer"><option value="">Pas de caution</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(n===mo?' selected':'')+'>'+n+' mois de loyer</option>').join('')+'</select><div class="amt"><input id="finDep" readonly tabindex="-1" aria-label="Montant de la caution" value=""></div></div>','La caution est toujours un nombre entier de mois de loyer.');
  const mask=(el,clean,fmt,max)=>{ const at=clean(el.value.slice(0,el.selectionStart)).length, f=fmt(clean(el.value).slice(0,max)); el.value=f; let p=0,n=0; while(p<f.length&&n<at){ if(/[A-Z0-9]/i.test(f[p])) n++; p++; } el.setSelectionRange(p,p); };
  $('finIban').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/[^A-Z0-9]/gi,'').toUpperCase(),ibanFmt,34); finErr(); });
@@ -842,8 +843,10 @@ function openCard(r,m0,pre){
 }
 /* Blocs de la fiche : bouton Replier / Déplier en haut de chaque bloc. Repliés par défaut ; pour une nouvelle fiche, le premier bloc reste ouvert pour la saisie */
 function wireBlocks(){
- for(const h of document.querySelectorAll('.card .blkh')){ if(h.querySelector('.blkt')) continue;
-  const blk=h.closest('.blk'), t=h.textContent, shut=!(!cur&&blk.id==='fields');
+ for(const h of document.querySelectorAll('.card .blkh')){
+  const blk=h.closest('.blk'), shut=true;
+  if(h.querySelector('.blkt')){ setBlock(blk,shut); continue; }  /* a block kept from the last record starts shut again */
+  const t=h.textContent;
   h.innerHTML='<button type="button" class="blkt" aria-expanded="'+!shut+'"><span>'+esc(t)+'</span><span class="ck" aria-hidden="true">✓</span><span class="sr ckt"></span><span class="tg">'+(shut?'Déplier':'Replier')+'</span></button>';
   blk.classList.toggle('shut',shut);
   h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut')));
