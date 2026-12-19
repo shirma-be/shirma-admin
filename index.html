@@ -125,7 +125,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
-.expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
+.expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -709,8 +709,9 @@ function renderFin(r){
   fe('finChg','Montant Charges','<div class="amt"><input id="finChg" readonly tabindex="-1" placeholder="—" title="Somme des charges mensuelles (bloc Charges), non modifiable" value=""></div>')+
   fe('finDue','Loyer dû au plus tard le','<select id="finDue"><option value="">Choisir…</option>'+Array.from({length:31},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===r?.rent_due_day?' selected':'')+'>'+n+(n===1?'er':'')+' du mois</option>').join('')+'</select>')+
   fe('finMonths','Montant de la Caution','<div class="dep"><select id="finMonths" aria-label="Caution : nombre de mois de loyer"><option value="">Pas de caution</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(n===mo?' selected':'')+'>'+n+' mois de loyer</option>').join('')+'</select><div class="amt"><input id="finDep" readonly tabindex="-1" aria-label="Montant de la caution" value=""></div></div>','La caution est toujours un nombre entier de mois de loyer.')+
-  fe('finExp','État des Lieux (expert)','<select id="finExp">'+expOpts(r?.inspection_expert_id)+'</select><button type="button" class="lnk" id="finExpAdd" style="margin-top:6px">+ Ajouter un expert à la liste</button>'+
-   '<div class="expNew" id="finExpNew" hidden><b>Nouvel expert</b>'+
+  fe('finExp','État des Lieux (expert)','<select id="finExp">'+expOpts(r?.inspection_expert_id)+'</select><div class="expLinks" id="finExpLinks"><button type="button" class="lnk" id="finExpAdd">+ Ajouter un expert à la liste</button><button type="button" class="lnk" id="finExpEdit">Modifier cet expert</button><button type="button" class="lnk dl" id="finExpDel">Supprimer cet expert</button></div>'+
+   '<div class="expNew" id="finExpConf" hidden><span id="finExpConfT"></span><div class="expBtns"><button type="button" class="del" id="finExpConfOk">Oui, supprimer</button><button type="button" id="finExpConfNo">Non</button></div></div>'+
+   '<div class="expNew" id="finExpNew" hidden><b id="finExpTitle">Nouvel expert</b>'+
    '<label for="finExpName">Nom de l’Expert *</label><input id="finExpName" maxlength="120" autocomplete="off">'+
    '<label for="finExpWeb">Site Internet</label><input id="finExpWeb" type="url" maxlength="200" autocomplete="off" placeholder="www.exemple.be">'+
    '<label for="finExpMail">Adresse Email</label><input id="finExpMail" type="email" maxlength="200" autocomplete="off" placeholder="nom@exemple.be">'+
@@ -727,17 +728,35 @@ function renderFin(r){
  $('finLease').addEventListener('change',outCalc);
  $('finSign').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  $('finEdlDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
- const expShow=on=>{ $('finExpNew').hidden=!on; $('finExpAdd').hidden=on; if(on){ for(const k of ['Name','Web','Mail','Tel']) $('finExp'+k).value=''; $('finExpName').focus(); } $('finExpE').textContent=''; };
+ let expEdit=null; // id of the expert being edited, null when adding
+ const expLinks=()=>{ const has=!!$('finExp').value; $('finExpEdit').hidden=!has; $('finExpDel').hidden=!has; };
+ const expShow=(on,x)=>{ expEdit=on&&x?x.id:null; $('finExpNew').hidden=!on; $('finExpConf').hidden=true; $('finExpLinks').hidden=on; $('finExp').disabled=on;
+  $('finExpTitle').textContent=expEdit?'Modifier l’expert':'Nouvel expert'; $('finExpOk').textContent=expEdit?'Enregistrer l’expert':'Ajouter l’expert';
+  if(on){ $('finExpName').value=x?.name||''; $('finExpWeb').value=x?.website||''; $('finExpMail').value=x?.email||''; $('finExpTel').value=x?.phone||''; $('finExpName').focus(); } else expLinks(); $('finExpE').textContent=''; };
+ const expCur=()=>(data.experts||[]).find(x=>x.id===$('finExp').value);
  $('finExpAdd').addEventListener('click',()=>expShow(true)); $('finExpNo').addEventListener('click',()=>expShow(false));
+ $('finExpEdit').addEventListener('click',()=>{ const x=expCur(); if(x) expShow(true,x); });
+ $('finExp').addEventListener('change',()=>{ $('finExpConf').hidden=true; $('finExpE').textContent=''; expLinks(); }); expLinks();
  const expAdd=async()=>{ const n=$('finExpName').value.trim().replace(/\s+/g,' '), web=$('finExpWeb').value.trim()||null, mail=$('finExpMail').value.trim()||null, tel=$('finExpTel').value.trim()||null;
   if(!n){ $('finExpE').textContent='Indiquez le nom de l’expert.'; $('finExpName').focus(); return; }
   if(mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ $('finExpE').textContent='Adresse email invalide (ex. nom@exemple.be).'; $('finExpMail').focus(); return; }
-  const ex=(data.experts||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());
-  if(ex){ $('finExp').value=ex.id; expShow(false); return; }
-  $('finExpOk').disabled=true;
-  try{ const d=ok(await sb.from('expert').insert({name:n,website:web,email:mail,phone:tel}).select('id,name').single()); data.experts=[...(data.experts||[]),d].sort((a,b)=>cmpTxt(a.name,b.name)); $('finExp').innerHTML=expOpts(d.id); expShow(false); toast('Expert ajouté : '+d.name); }
-  catch(e){ $('finExpE').textContent=/23505|duplicate/i.test(String(e&&e.message||e))?'Cet expert existe déjà : actualisez la page.':'Ajout impossible : '+errText(e); }
+  const ex=(data.experts||[]).find(x=>x.id!==expEdit&&x.name.toLowerCase()===n.toLowerCase());
+  if(ex&&!expEdit){ $('finExp').value=ex.id; expShow(false); return; }
+  if(ex){ $('finExpE').textContent='Un autre expert porte déjà ce nom.'; $('finExpName').focus(); return; }
+  $('finExpOk').disabled=true; const row={name:n,website:web,email:mail,phone:tel};
+  try{ const d=ok(expEdit?await sb.from('expert').update(row).eq('id',expEdit).select('id,name,website,email,phone').single():await sb.from('expert').insert(row).select('id,name,website,email,phone').single());
+   data.experts=[...(data.experts||[]).filter(x=>x.id!==d.id),d].sort((a,b)=>cmpTxt(a.name,b.name)); const was=expEdit; $('finExp').innerHTML=expOpts(d.id); expShow(false); toast((was?'Expert modifié : ':'Expert ajouté : ')+d.name); }
+  catch(e){ $('finExpE').textContent=/23505|duplicate/i.test(String(e&&e.message||e))?'Un autre expert porte déjà ce nom.':(expEdit?'Modification':'Ajout')+' impossible : '+errText(e); }
   finally{ $('finExpOk').disabled=false; } };
+ $('finExpDel').addEventListener('click',()=>{ const x=expCur(); if(!x) return; const me=cur&&cur.id, used=(data.unites||[]).filter(u=>u.inspection_expert_id===x.id&&u.id!==me);
+  if(used.length){ $('finExpE').textContent='Impossible de supprimer « '+x.name+' » : il est encore choisi pour '+used.length+' autre'+(used.length>1?'s':'')+' unité'+(used.length>1?'s':'')+' ('+used.slice(0,5).map(u=>u.unit_code).join(', ')+(used.length>5?'…':'')+').'; return; }
+  $('finExpConfT').textContent='Supprimer définitivement « '+x.name+' » de la liste des experts ?'; $('finExpConf').hidden=false; $('finExpLinks').hidden=true; $('finExpConfNo').focus(); });
+ $('finExpConfNo').addEventListener('click',()=>{ $('finExpConf').hidden=true; $('finExpLinks').hidden=false; expLinks(); });
+ $('finExpConfOk').addEventListener('click',async()=>{ const x=expCur(); if(!x) return; const me=cur&&cur.id, b=$('finExpConfOk'); b.disabled=true;
+  try{ if(me&&(data.unites||[]).some(u=>u.id===me&&u.inspection_expert_id===x.id)){ ok(await sb.from('unit').update({inspection_expert_id:null}).eq('id',me)); const u=data.unites.find(u=>u.id===me); if(u) u.inspection_expert_id=null; }
+   ok(await sb.from('expert').delete().eq('id',x.id)); data.experts=(data.experts||[]).filter(e=>e.id!==x.id); $('finExp').innerHTML=expOpts(''); $('finExpConf').hidden=true; $('finExpLinks').hidden=false; expLinks(); toast('Expert supprimé : '+x.name); }
+  catch(e){ $('finExpE').textContent=/23503|foreign key/i.test(String(e&&e.message||e))?'Impossible de supprimer cet expert : il est encore choisi pour une unité.':'Suppression impossible : '+errText(e); }
+  finally{ b.disabled=false; } });
  $('finExpOk').addEventListener('click',expAdd); $('finExpNew').addEventListener('input',()=>{ $('finExpE').textContent=''; }); $('finExpNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); expAdd(); } if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); expShow(false); } }); $('finDue').addEventListener('change',blockStatusSoon);
  $('finOut').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  const depCalc=()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); $('finDep').value=n&&Number.isFinite(r)&&r>0?moneyIn(Math.round(n*r*100)/100):''; };
@@ -765,7 +784,7 @@ const finRow=()=>$('finX')?finVals():{};
 /* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
 const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Nettoyage Communs','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Eau'];
 let chargesOrig=[], chgNA=false;
-async function loadExperts(){ try{ data.experts=ok(await sb.from('expert').select('id,name')).sort((a,b)=>cmpTxt(a.name,b.name)); }catch(e){ data.experts=[]; } }
+async function loadExperts(){ try{ data.experts=ok(await sb.from('expert').select('id,name,website,email,phone')).sort((a,b)=>cmpTxt(a.name,b.name)); }catch(e){ data.experts=[]; } }
 const expOpts=sel=>'<option value="">Choisir un expert…</option>'+(data.experts||[]).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>').join('');
 async function loadCharges(){ try{ data.charges=ok(await sb.from('unit_charge').select('id,unit_id,charge_type,monthly_amount')); }catch(e){ data.charges=[]; } }
 const chargesOf=id=>(data.charges||[]).filter(x=>x.unit_id===id).sort((a,b)=>CHARGE_TYPES.indexOf(a.charge_type)-CHARGE_TYPES.indexOf(b.charge_type));
