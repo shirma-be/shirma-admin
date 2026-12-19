@@ -19,3 +19,9 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "no-cache"
+
+# pdf.js (lecture de la date des certificats PEB) : modules ES
+[[headers]]
+  for = "/vendor/pdfjs/*"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
