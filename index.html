@@ -478,13 +478,13 @@ const MODULES=[
    {k:'status',l:'Statut',req:1,w:1,def:'Nouveau',select:CAND_STATUS},
    {k:'visit_date',l:'Date de la Visite',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/01/2027).',get:x=>({visit_date:candNew()||!x?null:dateIso(x)}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
    {k:'visit_time',l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
-   {k:'visit_agent_id',l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,x.name]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
+   {k:'visit_agent_id',l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
    {k:'notes',l:'Remarques',w:1,max:1000}],
   validate:()=>({...visitErr(),...candErr()}), vdep:[],
   extra:{render:renderCandPersons, after:saveCandPersons},
   cols:[['Candidats',r=>nb(r,candLabel(r))+(personsOf(r.id).length>1?'<div class="s">'+personsOf(r.id).length+' personnes</div>':'')],
    ['Contact',r=>personsOf(r.id).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
-   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+(r.visit_agent_id?' · '+esc(((data.agents||[]).find(a=>a.id===r.visit_agent_id)||{}).name||''):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):null,sortLabels:['Visite la plus proche d’abord','Visite la plus lointaine d’abord']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
+   ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+(r.visit_agent_id?' · '+esc(agName((data.agents||[]).find(a=>a.id===r.visit_agent_id))):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):null,sortLabels:['Visite la plus proche d’abord','Visite la plus lointaine d’abord']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
   keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'candidatures'],[rs.filter(r=>r.status==='Nouveau').length,'nouvelles'],[rs.filter(r=>r.status==='Visite planifiée').length,'visites planifiées'],[rs.filter(r=>r.status==='Dossier reçu').length,'dossiers reçus']]}
 ];
@@ -924,15 +924,17 @@ const finRow=()=>$('finX')?finVals():{};
 /* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
 const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Nettoyage Communs','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Eau'];
 let chargesOrig=[], chgNA=false;
-async function loadAgents(){ try{ data.agents=ok(await sb.from('visit_agent').select('id,name,email,phone')).sort((a,b)=>cmpTxt(a.name,b.name)); }catch(e){ data.agents=[]; } }
-const agentOpts=sel=>'<option value="">Choisir une personne…</option>'+(data.agents||[]).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>').join('');
+const agName=x=>x?[upName(x.name),capName(x.first_name)].filter(Boolean).join(' '):'';
+const agSort=(a,b)=>cmpTxt(a.name,b.name)||cmpTxt(a.first_name||'',b.first_name||'');
+async function loadAgents(){ try{ data.agents=ok(await sb.from('visit_agent').select('id,name,first_name,email,phone')).sort(agSort); }catch(e){ data.agents=[]; } }
+const agentOpts=sel=>'<option value="">Choisir une personne…</option>'+(data.agents||[]).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(agName(x))+'</option>').join('');
 /* Personne qui fait la visite : liste qu'on peut compléter, modifier et vider, comme les experts */
 function wireAgent(r){
  const sel=$('f_visit_agent_id'); if(!sel) return; const box=sel.closest('.f');
  box.insertAdjacentHTML('beforeend','<div class="expLinks" id="vaLinks"><button type="button" class="lnk" id="vaAdd">+ Ajouter une personne à la liste</button><button type="button" class="lnk" id="vaEdit">Modifier cette personne</button><button type="button" class="lnk dl" id="vaDel">Supprimer cette personne</button></div>'+
   '<div class="expNew" id="vaConf" hidden><span id="vaConfT"></span><div class="expBtns"><button type="button" class="del" id="vaConfOk">Oui, supprimer</button><button type="button" id="vaConfNo">Non</button></div></div>'+
   '<div class="expNew" id="vaNew" hidden><b id="vaTitle">Nouvelle personne</b>'+
-  '<label for="vaName">Nom *</label><input id="vaName" maxlength="120" autocomplete="off">'+
+  '<div class="cpG"><label>Nom *<input id="vaName" maxlength="120" autocomplete="off"></label><label>Prénom *<input id="vaFirst" maxlength="80" autocomplete="off"></label></div>'+
   '<label for="vaMail">Adresse Email</label><input id="vaMail" type="email" maxlength="200" autocomplete="off" placeholder="nom@exemple.be">'+
   '<label for="vaTel">Numéro de Téléphone</label><input id="vaTel" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456">'+
   '<div class="expBtns"><button type="button" class="pri" id="vaOk">Ajouter la personne</button><button type="button" id="vaNo">Annuler</button></div></div><span class="e" id="vaE"></span>');
@@ -940,30 +942,31 @@ function wireAgent(r){
  const links=()=>{ const has=!!sel.value; $('vaEdit').hidden=!has; $('vaDel').hidden=!has; };
  const show=(on,x)=>{ edit=on&&x?x.id:null; $('vaNew').hidden=!on; $('vaConf').hidden=true; $('vaLinks').hidden=on; sel.disabled=on;
   $('vaTitle').textContent=edit?'Modifier la personne':'Nouvelle personne'; $('vaOk').textContent=edit?'Enregistrer la personne':'Ajouter la personne';
-  if(on){ $('vaName').value=x?.name||''; $('vaMail').value=x?.email||''; $('vaTel').value=phoneFmt(x?.phone||''); $('vaName').focus(); } else { links(); if(sel.value) box.querySelector('.e').textContent=''; } $('vaE').textContent=''; };
+  if(on){ $('vaName').value=x?.name||''; $('vaFirst').value=x?.first_name||''; $('vaMail').value=x?.email||''; $('vaTel').value=phoneFmt(x?.phone||''); $('vaName').focus(); } else { links(); if(sel.value) box.querySelector('.e').textContent=''; } $('vaE').textContent=''; };
  const curA=()=>(data.agents||[]).find(x=>x.id===sel.value);
  $('vaAdd').addEventListener('click',()=>show(true)); $('vaNo').addEventListener('click',()=>show(false));
  $('vaEdit').addEventListener('click',()=>{ const x=curA(); if(x) show(true,x); });
  sel.addEventListener('change',()=>{ $('vaConf').hidden=true; $('vaE').textContent=''; links(); }); setTimeout(links);
- const save=async()=>{ const n=$('vaName').value.trim().replace(/\s+/g,' '), mail=$('vaMail').value.trim()||null, tel=$('vaTel').value.trim()?phoneFmt($('vaTel').value):null;
+ const save=async()=>{ const n=$('vaName').value.trim().replace(/\s+/g,' '), fn=$('vaFirst').value.trim().replace(/\s+/g,' '), mail=$('vaMail').value.trim()||null, tel=$('vaTel').value.trim()?phoneFmt($('vaTel').value):null;
   if(!n){ $('vaE').textContent='Indiquez le nom de la personne.'; $('vaName').focus(); return; }
+  if(!fn){ $('vaE').textContent='Indiquez le prénom de la personne.'; $('vaFirst').focus(); return; }
   if(mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ $('vaE').textContent='Adresse email invalide (ex. nom@exemple.be).'; $('vaMail').focus(); return; }
   if(tel&&!phoneOk(tel)){ $('vaE').textContent=PHONE_ERR; $('vaTel').focus(); return; }
-  const ex=(data.agents||[]).find(x=>x.id!==edit&&x.name.toLowerCase()===n.toLowerCase());
+  const ex=(data.agents||[]).find(x=>x.id!==edit&&x.name.toLowerCase()===n.toLowerCase()&&(x.first_name||'').toLowerCase()===fn.toLowerCase());
   if(ex&&!edit){ sel.value=ex.id; show(false); return; }
-  if(ex){ $('vaE').textContent='Une autre personne porte déjà ce nom.'; $('vaName').focus(); return; }
-  $('vaOk').disabled=true; const row={name:n,email:mail,phone:tel};
-  try{ const d=ok(edit?await sb.from('visit_agent').update(row).eq('id',edit).select('id,name,email,phone').single():await sb.from('visit_agent').insert(row).select('id,name,email,phone').single());
-   data.agents=[...(data.agents||[]).filter(x=>x.id!==d.id),d].sort((a,b)=>cmpTxt(a.name,b.name)); const was=edit; sel.innerHTML=agentOpts(d.id); show(false); toast((was?'Personne modifiée : ':'Personne ajoutée : ')+d.name); }
-  catch(e){ $('vaE').textContent=/23505|duplicate/i.test(String(e&&e.message||e))?'Une autre personne porte déjà ce nom.':(edit?'Modification':'Ajout')+' impossible : '+errText(e); }
+  if(ex){ $('vaE').textContent='Une autre personne porte déjà ces nom et prénom.'; $('vaName').focus(); return; }
+  $('vaOk').disabled=true; const row={name:n,first_name:fn,email:mail,phone:tel};
+  try{ const d=ok(edit?await sb.from('visit_agent').update(row).eq('id',edit).select('id,name,first_name,email,phone').single():await sb.from('visit_agent').insert(row).select('id,name,first_name,email,phone').single());
+   data.agents=[...(data.agents||[]).filter(x=>x.id!==d.id),d].sort(agSort); const was=edit; sel.innerHTML=agentOpts(d.id); show(false); toast((was?'Personne modifiée : ':'Personne ajoutée : ')+agName(d)); }
+  catch(e){ $('vaE').textContent=/23505|duplicate/i.test(String(e&&e.message||e))?'Une autre personne porte déjà ces nom et prénom.':(edit?'Modification':'Ajout')+' impossible : '+errText(e); }
   finally{ $('vaOk').disabled=false; } };
  $('vaDel').addEventListener('click',()=>{ const x=curA(); if(!x) return; const me=r&&r.id, used=(data.candidats||[]).filter(c=>c.visit_agent_id===x.id&&c.id!==me);
-  if(used.length){ $('vaE').textContent='Impossible de supprimer « '+x.name+' » : cette personne est encore choisie pour '+used.length+' autre'+(used.length>1?'s':'')+' candidature'+(used.length>1?'s':'')+' ('+used.slice(0,3).map(candLabel).join(' ; ')+(used.length>3?'…':'')+').'; return; }
-  $('vaConfT').textContent='Supprimer définitivement « '+x.name+' » de la liste ?'; $('vaConf').hidden=false; $('vaLinks').hidden=true; $('vaConfNo').focus(); });
+  if(used.length){ $('vaE').textContent='Impossible de supprimer « '+agName(x)+' » : cette personne est encore choisie pour '+used.length+' autre'+(used.length>1?'s':'')+' candidature'+(used.length>1?'s':'')+' ('+used.slice(0,3).map(candLabel).join(' ; ')+(used.length>3?'…':'')+').'; return; }
+  $('vaConfT').textContent='Supprimer définitivement « '+agName(x)+' » de la liste ?'; $('vaConf').hidden=false; $('vaLinks').hidden=true; $('vaConfNo').focus(); });
  $('vaConfNo').addEventListener('click',()=>{ $('vaConf').hidden=true; $('vaLinks').hidden=false; links(); });
  $('vaConfOk').addEventListener('click',async()=>{ const x=curA(); if(!x) return; const me=r&&r.id, b=$('vaConfOk'); b.disabled=true;
   try{ if(me&&(data.candidats||[]).some(c=>c.id===me&&c.visit_agent_id===x.id)){ ok(await sb.from('tenant_candidate').update({visit_agent_id:null}).eq('id',me)); const c=data.candidats.find(c=>c.id===me); if(c) c.visit_agent_id=null; }
-   ok(await sb.from('visit_agent').delete().eq('id',x.id)); data.agents=(data.agents||[]).filter(a=>a.id!==x.id); sel.innerHTML=agentOpts(''); $('vaConf').hidden=true; $('vaLinks').hidden=false; links(); toast('Personne supprimée : '+x.name); }
+   ok(await sb.from('visit_agent').delete().eq('id',x.id)); data.agents=(data.agents||[]).filter(a=>a.id!==x.id); sel.innerHTML=agentOpts(''); $('vaConf').hidden=true; $('vaLinks').hidden=false; links(); toast('Personne supprimée : '+agName(x)); }
   catch(e){ $('vaE').textContent=/23503|foreign key/i.test(String(e&&e.message||e))?'Impossible de supprimer cette personne : elle est encore choisie pour une candidature.':'Suppression impossible : '+errText(e); }
   finally{ b.disabled=false; } });
  $('vaTel').addEventListener('input',e=>phoneMask(e.target)); $('vaTel').addEventListener('blur',e=>{ e.target.value=phoneFmt(e.target.value); });
