@@ -131,7 +131,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
-.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -393,7 +393,7 @@ async function cpCity(c){
  const list=(await zips())[pc]||[]; if(c.querySelector('.apc').value.trim()!==pc) return;
  if(list.length===1) ci.value=list[0]; else if(list.length>1){ if(!list.includes(ci.value)) ci.value=''; dl.innerHTML=list.map(n=>'<option value="'+esc(n)+'">').join(''); }
 }
-let personsEarly=()=>false;
+let personsEarly=()=>false, personsDraw=null;
 function personsUI(orig,title,early){
  candOrig=orig; personsEarly=early; const list=orig.length?orig:[{}];
  $('extra').innerHTML='<section class="blk" id="personsX"><h3 class="blkh">'+esc(title)+'</h3><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique avant le dossier. Les autres personnes s’ajoutent à partir du statut « Dossier en Cours ».</small><span class="e" id="cpErr" role="alert"></span></section>';
@@ -402,7 +402,7 @@ function personsUI(orig,title,early){
   for(const l of document.querySelectorAll('#cpList .pt')) l.closest('label').hidden=simple;
   for(const h of document.querySelectorAll('#cpList .cpH b')) h.textContent=simple?'Personne de contact':'Personne '+([...document.querySelectorAll('#cpList .cpH b')].indexOf(h)+1);
   for(const b of document.querySelectorAll('#cpList .cpDel')) b.hidden=n<2; };
- const draw=rows=>{ $('cpList').innerHTML=rows.map((x,i)=>cpHtml(x,i+1)).join(''); mode(); };
+ const draw=rows=>{ $('cpList').innerHTML=rows.map((x,i)=>cpHtml(x,i+1)).join(''); mode(); }; personsDraw=draw;
  draw(list);
  $('cpAdd').addEventListener('click',()=>{ const rows=cpRows(); rows.push({}); draw(rows); const all=document.querySelectorAll('#cpList .cp .ln'); all[all.length-1].focus(); $('cpErr').textContent=''; });
  $('cpList').addEventListener('click',e=>{ const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
@@ -423,7 +423,111 @@ function renderCandPersons(r){
  for(const k of ['visit_date','visit_time','visit_agent_id']) $('visitX').append($('f_'+k).closest('.f'));
  $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
 }
-function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); renderLease(r); }
+function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
+/* ---------- Lecture d'un bail scanné (OCR) : repérage des données ---------- */
+const MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
+const deacc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function leaseDate(t){ t=deacc(t).toLowerCase();
+ let m=t.match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+ m=t.match(/(\d{1,2})\s*(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/); if(m) return m[3]+'-'+String(MOIS[m[2]]).padStart(2,'0')+'-'+m[1].padStart(2,'0');
+ return null; }
+const leaseNum=t=>{ const v=parseFloat(String(t).replace(/\s/g,'').replace(/\.(?=\d{3}\b)/g,'').replace(',','.')); return isFinite(v)?v:null; };
+function leaseParse(text){
+ const T=String(text||'').replace(/\r/g,'').replace(/[—–]/g,'-').replace(/[’`]/g,"'"), flat=T.replace(/\s+/g,' '), out={persons:[],lease:{}};
+ /* Preneurs : entre la fin du bloc bailleur et « Ci-après dénommé(e)(s) le(s) preneur(s) » */
+ const s=T.search(/d[ée]nomm[ée]e?s?\s+(le|la)\s+bailleur/i), e=T.search(/ci-apr[èe]s\s+d[ée]nomm[ée]e?s?\s+(le|la|les)\s+preneur/i);
+ const zone=s>=0&&e>s?T.slice(T.indexOf('\n',s)+1,e):'';
+ const blocks=zone.split(/\n(?=\s*(?:Et\s*:\s*)?(?:Madame|Monsieur|Mme|Mr|M\.)\s)/i).map(b=>b.replace(/^\s*Et\s*:\s*/i,'').trim()).filter(Boolean);
+ for(const b of blocks){
+  const lines=b.split('\n'), head=lines[0], rest=b.slice(head.length);
+  const m=head.match(/^(?:Madame|Monsieur|Mme|Mr|M\.)\s+([^,]+),\s*(.*)$/i); if(!m) continue;
+  const words=m[1].trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
+  const p={person_type:'physique',nationality:'BE',last_name:up.length?up.join(' '):words.slice(-1).join(' '),first_name:up.length?low.join(' '):words.slice(0,-1).join(' '),country:'BE'};
+  /* Adresse : « Rue du Marché, 6 / A à 4500 Huy » */
+  const a=m[2].replace(/\.\s*$/,''), am=a.match(/^(.*?),\s*([0-9]+[A-Za-z]?)\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/);
+  if(am){ p.street=am[1].trim(); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); }
+  const nn=rest.match(/N[°o]\s*Nat\.?\s*:?\s*([0-9 .\-\/]{11,24})/i); if(nn){ const d=nn[1].replace(/\D/g,''); if(d.length===11) p.national_number=d; }
+  const tel=rest.match(/T[ée]l\.?\s*:?\s*(\+?[0-9][0-9 .\/]{7,18}[0-9])/i); if(tel) p.phone=tel[1];
+  const ml=rest.match(/(?:Mail|E-?mail)\s*:?\s*([^\s@]+@[^\s@]+\.[a-z]{2,})/i); if(ml) p.email=ml[1].toLowerCase();
+  out.persons.push(p); }
+ const L=out.lease, f=deacc(flat).toLowerCase();
+ if(/convention\s+(de\s+)?garage|location\s+d.un\s+garage/.test(f)) L.lease_type='Convention Garage';
+ else if(/bail\s+commercial/.test(f)) L.lease_type='Bail Commercial';
+ else if(/(neuf|9)\s+(annees|ans)/.test(f)) L.lease_type='Bail Longue Durée (9 Ans)';
+ else if(/(un|1)\s+(an|annee)\b/.test(f)&&/courte\s+duree|un an|1 an/.test(f)) L.lease_type='Bail Courte Durée (1 An)';
+ let m=flat.match(/prenant cours (?:le )?(.{6,30}?)(?:,|\s+et\s)/i); if(m) L.move_in_date=leaseDate(m[1]);
+ m=flat.match(/(?:se )?termin\w+ (?:le )?(.{6,30}?)(?:\.|,)/i); if(m) L.move_out_date=leaseDate(m[1]);
+ m=flat.match(/loyer mensuel (?:de |d.un montant de )?([0-9][0-9 .,]*)\s*(?:€|eur)/i); if(m) L.rent_amount=leaseNum(m[1]);
+ if(/premier jour de chaque mois|1er (jour )?de chaque mois/i.test(f)) L.rent_due_day=1; else { m=f.match(/le (\d{1,2}) (?:de chaque mois|du mois)/); if(m) L.rent_due_day=+m[1]; }
+ m=flat.match(/(?:garantie|caution)[^€]{0,240}?soit\s+([0-9][0-9 .,]*)\s*€/i)||flat.match(/(?:garantie|caution)[^€]{0,120}?([0-9][0-9 .,]*)\s*€/i); if(m) L.deposit_amount=leaseNum(m[1]);
+ m=flat.match(/compte (?:de )?(?:caution|garantie)\s*(?:n°\s*)?:?\s*(B[E€]\s?[0-9O]{2}(?:\s?[0-9O]{4}){3})/i); if(m){ const v='BE'+m[1].slice(2).replace(/\s/g,'').replace(/O/g,'0'); if(ibanOk(v)) L.deposit_iban=v; }
+ m=flat.match(/Fait [àa] ([A-ZÀ-Ý][\p{L}' -]{1,40}?),?\s+le\s+(.{6,24}?)(?:\s+en\s|\.|,)/u); if(m){ L.lease_signed_place=m[1].trim(); L.lease_signed_date=leaseDate(m[2]); }
+ m=flat.match(/r[ée]alis[ée] par (?:le )?[«"]\s*([^»"]{2,60}?)\s*[»"]/i); if(m) L.expert=m[1].trim();
+ for(const k in L) if(L[k]==null) delete L[k];
+ return out;
+}
+
+/* Bouton « Préremplir depuis un bail » (nouveau locataire) : OCR du PDF scanné dans le navigateur (Tesseract, français) */
+let ocrLease=null, tessLoad=null;
+const OCR_LABELS={lease_type:'Choix du Bail',move_in_date:'Date d’Entrée',move_out_date:'Date de Sortie',rent_amount:'Montant Loyer',deposit_amount:'Montant de la Caution',rent_due_day:'Loyer dû au plus tard le',deposit_iban:'Numéro du Compte Caution',lease_signed_place:'Lieu Signature Bail',lease_signed_date:'Date Signature du Bail',inspection_expert_id:'État des Lieux (expert)'};
+const ocrShow=(k,v)=>/_date$/.test(k)?dateIn(v):k==='rent_amount'||k==='deposit_amount'?String(v).replace('.',',')+' €':k==='rent_due_day'?(v===1?'1er':v)+' du mois':k==='deposit_iban'?v.replace(/(.{4})/g,'$1 ').trim():k==='inspection_expert_id'?((data.experts||[]).find(x=>x.id===v)||{}).name||'':String(v);
+function renderOcr(){
+ $('extra').insertAdjacentHTML('afterbegin','<section class="blk" id="ocrX" data-open="1"><h3 class="blkh">Préremplir depuis un bail</h3>'+
+  '<label class="drop" id="ocrZ" tabindex="0" aria-label="Choisir un bail signé à lire"><input type="file" id="ocrI" accept="application/pdf,.pdf" hidden><b>Déposez un bail signé (PDF) à lire</b><span>Les personnes, l’unité et les données du bail sont préremplies. Vérifiez avant d’enregistrer.</span></label>'+
+  '<p class="s" id="ocrS" role="status" aria-live="polite"></p><div id="ocrR"></div><span class="e" id="ocrE" role="alert"></span></section>');
+ const z=$('ocrZ'), take=f=>{ if(!f) return; if(!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))){ $('ocrE').textContent='Seuls les fichiers PDF sont acceptés.'; return; } if(f.size>DOC_MAX){ $('ocrE').textContent='Fichier trop lourd : 10 Mo maximum.'; return; } ocrRun(f); };
+ $('ocrI').addEventListener('change',e=>{ take(e.target.files[0]); e.target.value=''; });
+ z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('ocrI').click();}});
+ z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
+ z.addEventListener('dragleave',()=>z.classList.remove('over'));
+ z.addEventListener('drop',e=>{e.preventDefault(); z.classList.remove('over'); take(e.dataTransfer.files[0]);});
+}
+function tesseractLib(){ return tessLoad||(tessLoad=new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='vendor/tesseract/tesseract.min.js'; sc.onload=()=>ok(window.Tesseract); sc.onerror=()=>{ tessLoad=null; ko(new Error('chargement de la lecture impossible')); }; document.head.append(sc); })); }
+async function ocrText(file,say){
+ const [lib,T]=await Promise.all([pdfLib(),tesseractLib()]);
+ const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise, n=Math.min(doc.numPages,15);
+ say('Préparation de la lecture…');
+ const w=await T.createWorker('fra',1,{workerPath:'vendor/tesseract/worker.min.js',corePath:'vendor/tesseract',langPath:'vendor/tesseract',gzip:false,workerBlobURL:false});
+ let text='';
+ try{ for(let i=1;i<=n;i++){ say('Lecture de la page '+i+' sur '+n+'…');
+  const pg=await doc.getPage(i), vp=pg.getViewport({scale:2.5}), c=document.createElement('canvas'); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height);
+  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  text+='\n'+(await w.recognize(c)).data.text; c.width=c.height=0; } }
+ finally{ await w.terminate(); }
+ return text;
+}
+async function ocrRun(file){
+ const say=t=>{ $('ocrS').textContent=t; }; $('ocrE').textContent=''; $('ocrR').innerHTML=''; ocrLease=null; $('ocrZ').hidden=true;
+ try{
+  const t0=Date.now(), text=await ocrText(file,say), r=leaseParse(text), got=[];
+  /* Personnes */
+  if(r.persons.length){ const z=await zips(), byCity={}; for(const [pc,l] of Object.entries(z)) for(const c of l){ const k=deacc(c).toLowerCase(); (byCity[k]=byCity[k]||[]).push(pc); }
+   for(const p of r.persons) if(!p.postal_code&&p.city){ const l=byCity[deacc(p.city).toLowerCase()]||[]; if(l.length) p.postal_code=l.sort()[0]; }
+   const cur=cpRows().filter(x=>x.last_name||x.first_name||x.company_name||x.email||x.phone);
+   personsDraw([...cur,...r.persons]); got.push(r.persons.length+(r.persons.length>1?' personnes':' personne')); }
+  /* Unité : d'après le nom du fichier (ex. 2024.06.01_BAIL_103_TERWAGNE.12_LEFEVRE.pdf) */
+  const norm=t=>deacc(t).toUpperCase().replace(/[^A-Z0-9]/g,''), fn=norm(file.name.replace(/\.pdf$/i,''));
+  const u=(data.unites||[]).filter(x=>x.unit_type!=='Commun'&&x.unit_code&&fn.includes(norm(x.unit_code))).sort((a,b)=>b.unit_code.length-a.unit_code.length)[0];
+  if(u&&!$('f_unit_id').value){ $('f_unit_id').value=u.id; got.push('l’unité '+u.unit_code); }
+  /* Bail signé */
+  if(!leaseSt.new&&!leaseSt.cur){ leaseSt.new=file; leaseSt.drop=false; drawLease(); got.push('le PDF comme bail signé'); }
+  /* Données du bail, pour le bloc Bail de l'unité */
+  const L={...r.lease}; if(L.expert){ const e=(data.experts||[]).find(x=>norm(x.name).includes(norm(L.expert))||norm(L.expert).includes(norm(x.name))); if(e) L.inspection_expert_id=e.id; } delete L.expert;
+  ocrLease=L; const ks=Object.keys(OCR_LABELS).filter(k=>L[k]!=null&&L[k]!=='');
+  $('ocrR').innerHTML=ks.length?'<div class="doc"><b class="dl">Données du bail lues</b><ul class="ocrL">'+ks.map(k=>'<li><span>'+esc(OCR_LABELS[k])+'</span><b>'+esc(ocrShow(k,L[k]))+'</b></li>').join('')+'</ul>'+
+   '<label class="ck2"><input type="checkbox" id="ocrApply" checked> Reporter ces données dans le bloc Bail de l’unité louée (seulement les champs encore vides)</label></div>':'';
+  say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.');
+  for(const id of ['personsX','leaseX']) if($(id)) setBlock($(id),false); blockStatus();
+ }catch(e){ say(''); $('ocrE').textContent='Lecture du bail impossible : '+errText(e); }
+ finally{ $('ocrZ').hidden=false; $('ocrZ').classList.add('sm'); $('ocrZ').querySelector('b').textContent='Lire un autre bail'; }
+}
+async function ocrApplyUnit(){
+ if(!ocrLease||!$('ocrApply')||!$('ocrApply').checked) return;
+ const uid=$('f_unit_id').value, u=(data.unites||[]).find(x=>x.id===uid); if(!u) return;
+ const patch={}; for(const k of Object.keys(OCR_LABELS)) if(ocrLease[k]!=null&&ocrLease[k]!==''&&(u[k]==null||u[k]==='')) patch[k]=ocrLease[k];
+ if(patch.move_in_date&&patch.move_out_date&&patch.move_out_date<=patch.move_in_date) delete patch.move_out_date;
+ if(Object.keys(patch).length) ok(await sb.from('unit').update(patch).eq('id',uid).select('id'));
+}
 /* ---------- Bail signé (PDF) d'un locataire ---------- */
 let leaseSt={new:null,drop:false,cur:null};
 function renderLease(r){
@@ -596,7 +700,7 @@ const MODULES=[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>tenErr(), vdep:[],
-  extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); }},
+  extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); await ocrApplyUnit(); }},
   onDelete:async r=>{ if(r.lease_file) await sb.storage.from(DOC_BUCKET).remove([r.lease_file]); },
   cols:[['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); }],
    ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
@@ -1282,7 +1386,7 @@ function openCard(r,m0,pre){
 /* Blocs de la fiche : bouton Replier / Déplier en haut de chaque bloc. Repliés par défaut ; pour une nouvelle fiche, le premier bloc reste ouvert pour la saisie */
 function wireBlocks(){
  for(const h of document.querySelectorAll('.card .blkh')){
-  const blk=h.closest('.blk'), shut=true;
+  const blk=h.closest('.blk'), shut=!blk.dataset.open;
   if(h.querySelector('.blkt')){ setBlock(blk,shut); continue; }  /* a block kept from the last record starts shut again */
   const t=h.textContent;
   h.innerHTML='<button type="button" class="blkt" aria-expanded="'+!shut+'"><span>'+esc(t)+'</span><span class="ck" aria-hidden="true">✓</span><span class="sr ckt"></span><span class="tg">'+(shut?'Déplier':'Replier')+'</span></button>';
@@ -1303,6 +1407,7 @@ function blockDone(blk){
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
  if(blk.id==='chgX'){ const rows=chgRows(); return rows.length?rows.every(x=>x.monthly_amount>0):chgNA; }
  if(blk.id==='bailX'){ const v=finVals(); if(v.lease_type==='Non Applicable') return true; return !!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&v.deposit_amount>0; }
+ if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
  if(blk.id==='leaseX') return !!leaseSt.new||(!!leaseSt.cur&&!leaseSt.drop);
