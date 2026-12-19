@@ -540,9 +540,10 @@ async function saveLinks(id){
  newAccts=[];
 }
 /* ---------- Composition d'une unité : espaces et quantités (table unit_room) ---------- */
-const ROOM_TYPES=['Buanderie','Bureau','Cave','Chambre à Coucher','Cuisine','Cuisine Ouverte','Espace de Stockage','Grenier','Hall','Jardin','Living','Local Compteur','Local Poubelles','Local Vélos','Parking Extérieur','Parking Intérieur','Salle à Manger','Salle de Bain avec WC','Salle de Bain sans WC','Terrasse','Véranda','WC Séparé'].sort(cmpTxt);
+const ROOM_TYPES=['Salle à Manger','Living','Cuisine','Chambre','SDB avec WC','SDB sans WC','WC','Buanderie','Hall','Grenier','Cave','Véranda','Terrasse','Jardin','Espace de Stockage','Parking Intérieur','Parking Extérieur','Local Vélos','Local Poubelles'];
+const roomOrd=t=>{ const i=ROOM_TYPES.indexOf(t); return i<0?999:i; };
 async function loadRooms(){ try{ data.pieces=ok(await sb.from('unit_room').select('id,unit_id,room_type,quantity')); }catch(e){ data.pieces=[]; } }
-const roomsOf=id=>(data.pieces||[]).filter(x=>x.unit_id===id).sort((a,b)=>cmpTxt(a.room_type,b.room_type));
+const roomsOf=id=>(data.pieces||[]).filter(x=>x.unit_id===id).sort((a,b)=>roomOrd(a.room_type)-roomOrd(b.room_type)||cmpTxt(a.room_type,b.room_type));
 const roomCount=id=>roomsOf(id).reduce((n,x)=>n+x.quantity,0);
 let roomsOrig=[];
 function renderRooms(r){
@@ -569,7 +570,7 @@ function renderRooms(r){
  $('rmList').addEventListener('input',()=>roomErr());
 }
 function roomRow(x){
- return '<div class="rm"'+(x.id?' data-room="'+esc(x.id)+'"':'')+'><select aria-label="Espace"><option value="">Choisir un espace…</option>'+ROOM_TYPES.map(t=>'<option'+(t===x.room_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
+ return '<div class="rm"'+(x.id?' data-room="'+esc(x.id)+'"':'')+'><select aria-label="Espace"><option value="">Choisir un espace…</option>'+(x.room_type&&!ROOM_TYPES.includes(x.room_type)?[x.room_type]:[]).concat(ROOM_TYPES).map(t=>'<option'+(t===x.room_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
   '<input type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Quantité" value="'+esc(x.quantity)+'"><button type="button" class="del rmDel" aria-label="Retirer cet espace">Retirer</button></div>';
 }
 function roomRows(){ return [...document.querySelectorAll('#rmList .rm')].map(el=>({id:el.dataset.room||null, room_type:el.querySelector('select').value, quantity:Number(el.querySelector('input').value)})); }
