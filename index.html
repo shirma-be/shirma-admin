@@ -48,6 +48,7 @@ th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 
 .thf{position:relative}.thb{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:6px;padding:2px 6px;margin:-3px -7px;min-height:0;cursor:pointer}.thb:hover,.thb[aria-expanded=true]{border-color:var(--line);background:var(--soft)}.thb.on{color:light-dark(#0b6fa8,#7cc8f2)}
 .thm{position:absolute;z-index:5;top:100%;left:0;margin-top:4px;min-width:230px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.14);padding:8px;display:grid;gap:2px;font-weight:400;color:var(--ink)}.thm[hidden]{display:none}
 .thm b{font-size:12px;color:var(--mute);font-weight:600;margin:4px 6px 2px}.thm button{font:inherit;text-align:left;background:none;border:0;border-radius:6px;padding:5px 6px;min-height:0;cursor:pointer;color:inherit}.thm button:hover{background:var(--soft)}.thm button.sel{font-weight:600;color:light-dark(#0b6fa8,#7cc8f2)}
+.thm .thx{display:flex;gap:4px;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}.thm .thx button{flex:1;text-align:center;font-size:13px}
 .thm label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}.thm input{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--sky)}.thm label:hover{background:var(--soft)}
 td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr:hover{background:var(--soft)}
@@ -608,14 +609,14 @@ function renderMod(){
    '<button type="button" data-sort="-1"'+(on&&cs.d<0?' class="sel"':'')+'>'+esc(c[3].sortLabels?.[1]||c[3].values.at(-1)+' → '+c[3].values[0])+'</button>'+
    '<button type="button" data-sort="0"'+(on?'':' class="sel"')+'>Sans tri (plus récentes d’abord)</button>'+
    '<b>Filtrer</b>'+c[3].values.map(v=>'<label><input type="checkbox" data-v="'+esc(v)+'"'+(!f||f.has(v)?' checked':'')+'> '+esc(v)+'</label>').join('')+
-   '<button type="button" data-all="1">Tout afficher</button></div></th>'; }).join('');
+   '<div class="thx"><button type="button" data-all="1">Tout sélectionner</button><button type="button" data-none="1">Tout désélectionner</button></div></div></th>'; }).join('');
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
- const span=m.cols.length; $('rows').dataset.m=m.id;
+ const shown=colApply(m,list), span=m.cols.length; $('rows').dataset.m=m.id;
  $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
-  list.length?colApply(m,list).map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
+  shown.length?shown.map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
   :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?(colEmpty(m)?'Aucun résultat pour ce filtre ou cette recherche.':'Aucun résultat pour cette recherche.'):'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
 }
 
@@ -638,6 +639,7 @@ $('mHead').addEventListener('click',e=>{
  const so=e.target.closest('[data-sort]');
  if(so){ const d=+so.dataset.sort; if(d){ cs.s=i; cs.d=d; } else if(cs.s===i) cs.s=-1; renderMod(); return; }
  if(e.target.closest('[data-all]')){ delete cs.f[i]; renderMod(); return; }
+ if(e.target.closest('[data-none]')){ cs.f[i]=new Set(); renderMod(); return; }
 });
 $('mHead').addEventListener('change',e=>{
  const cb=e.target.closest('.thm input[data-v]'); if(!cb) return;
