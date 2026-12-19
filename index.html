@@ -381,9 +381,10 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE'
  '<label><span class="nidL">'+esc(sp.l)+'</span><input class="nid" inputmode="'+sp.im+'" maxlength="40" autocomplete="off" placeholder="'+esc(sp.ph)+'" value="'+esc(idShow(nat,mo?'co':'nn',mo?x.enterprise_number:x.national_number))+'"></label>'+
  '<label class="pm"'+(mo?'':' hidden')+'>Représentant<input class="rep" maxlength="120" autocomplete="off" placeholder="Nom de la personne de contact" value="'+esc(x.representative||'')+'"></label>'+
  '<label>Adresse Email<input class="em" type="email" maxlength="200" autocomplete="off" value="'+esc(x.email||'')+'"></label><label>Numéro de Téléphone<input class="ph" type="tel" maxlength="40" autocomplete="off" placeholder="+32 470 123 456" value="'+esc(phoneFmt(x.phone||''))+'"></label></div></div>'; };
+let personsEarly=()=>false;
 function personsUI(orig,title,early){
- candOrig=orig; const list=orig.length?orig:[{}];
- $('extra').innerHTML='<label>'+esc(title)+'</label><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique avant le dossier. Les autres personnes s’ajoutent à partir du statut « Dossier en Cours ».</small><span class="e" id="cpErr" role="alert"></span>';
+ candOrig=orig; personsEarly=early; const list=orig.length?orig:[{}];
+ $('extra').innerHTML='<section class="blk" id="personsX"><h3 class="blkh">'+esc(title)+'</h3><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique avant le dossier. Les autres personnes s’ajoutent à partir du statut « Dossier en Cours ».</small><span class="e" id="cpErr" role="alert"></span></section>';
  const mode=()=>{ const ea=early(), n=document.querySelectorAll('#cpList .cp').length, simple=ea&&n<2&&!document.querySelector('#cpList .pt option[value="morale"]:checked');
   $('cpAdd').hidden=ea; $('cpEarly').hidden=!ea;
   for(const l of document.querySelectorAll('#cpList .pt')) l.closest('label').hidden=simple;
@@ -404,15 +405,17 @@ function personsUI(orig,title,early){
 }
 function renderCandPersons(r){
  wireAgent(r);
- const mode=personsUI(r?personsOf(r.id):[],'Candidats de cette candidature',candEarly);
- $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value) $('f_visit_date').focus(); }); visitShow();
+ const mode=personsUI(r?personsOf(r.id):[],'Candidats',candEarly);
+ $('extra').insertAdjacentHTML('afterbegin','<section class="blk" id="visitX"><h3 class="blkh">Visite</h3></section>');
+ for(const k of ['visit_date','visit_time','visit_agent_id']) $('visitX').append($('f_'+k).closest('.f'));
+ $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
 }
-function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Personnes locataires',()=>false); renderLease(r); }
+function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); renderLease(r); }
 /* ---------- Bail signé (PDF) d'un locataire ---------- */
 let leaseSt={new:null,drop:false,cur:null};
 function renderLease(r){
  leaseSt={new:null,drop:false,cur:r&&r.lease_file?{path:r.lease_file,name:r.lease_file_name||'bail.pdf'}:null};
- $('extra').insertAdjacentHTML('beforeend','<div class="doc" id="leaseX"><div class="dlh"><b class="dl">Bail signé (PDF)</b></div><div id="leaseB"></div><span class="e" id="leaseE" role="alert"></span></div>');
+ $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3><div class="doc"><div class="dlh"><b class="dl">Bail signé (PDF)</b></div><div id="leaseB"></div><span class="e" id="leaseE" role="alert"></span></div></section>');
  drawLease();
 }
 function drawLease(){
@@ -444,7 +447,7 @@ async function saveLease(id){
  }else if(st.drop&&old){ ok(await sb.from('tenant').update({lease_file:null,lease_file_name:null}).eq('id',id)); await S.remove([old]); }
  leaseSt={new:null,drop:false,cur:null};
 }
-function visitShow(){ const off=candNew(); for(const k of ['visit_date','visit_time','visit_agent_id']){ const f=$('f_'+k)?.closest('.f'); if(f) f.hidden=off; } }
+function visitShow(){ const off=candNew(); for(const k of ['visit_date','visit_time','visit_agent_id']){ const f=$('f_'+k)?.closest('.f'); if(f) f.hidden=off; } if($('visitX')) $('visitX').hidden=off; }
 function visitErr(){
  if(!$('f_visit_date')||$('f_status').value!=='Visite planifiée') return {};
  const e={}; if(!$('f_visit_date').value.trim()) e.visit_date='Indiquez la date de la visite.'; if(!$('f_visit_time').value) e.visit_time='Choisissez l’heure de la visite.'; if(!$('f_visit_agent_id').value) e.visit_agent_id='Choisissez la personne qui fera la visite.'; return e;
@@ -453,6 +456,9 @@ function candErr(){ return personsErr(candEarly()); }
 function tenErr(){ return personsErr(false); }
 function personsErr(early){
  if(!$('cpList')) return {};
+ const err=personsCheck(early); $('cpErr').textContent=err; return err?{__cp:err}:{};
+}
+function personsCheck(early){
  const rows=cpRows(); let err='';
  if(!rows.length) err='Ajoutez au moins une personne.';
  else if(early&&(rows.length>1||rows[0].person_type!=='physique')) err='Au statut « '+$('f_status').value+' », la candidature ne compte qu’une seule personne physique. Passez au statut « Dossier en Cours » pour en ajouter d’autres, ou retirez-les.';
@@ -462,7 +468,7 @@ function personsErr(early){
   if(x.phone&&!phoneOk(x.phone)){ err='Personne '+(i+1)+' : '+PHONE_ERR.charAt(0).toLowerCase()+PHONE_ERR.slice(1); break; }
   if(!x._idok){ const sp=idSpec(x.nationality,x.person_type==='morale'?'co':'nn'); err='Personne '+(i+1)+' : '+sp.l.charAt(0).toLowerCase()+sp.l.slice(1)+' invalide'+(sp.err?' ('+sp.err+')':'')+'.'; break; }
   if(x.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)){ err='Personne '+(i+1)+' : adresse email invalide (ex. nom@exemple.be).'; break; } }
- $('cpErr').textContent=err; return err?{__cp:err}:{};
+ return err;
 }
 async function saveCandPersons(id){
  const st=$('f_status')?.value; await savePersons('tenant_candidate_person','candidate_id',id);
@@ -549,17 +555,17 @@ const MODULES=[
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
- {id:'candidats', table:'public.tenant_candidate', title:'Candidats Locataires', one:'candidature', add:'Nouvelle candidature', fem:true,
+ {id:'candidats', table:'public.tenant_candidate', title:'Candidats Locataires', one:'candidature', add:'Nouvelle candidature', fem:true, block:'Candidature',
   intro:'',
   search:'Rechercher : nom, prénom, email, téléphone, unité ou statut',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')),
   fields:[
    {k:'unit_id',l:'Unité souhaitée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'status',l:'Statut',req:1,w:1,def:'Nouveau',select:CAND_STATUS},
-   {k:'visit_date',l:'Date de la Visite',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/01/2027).',get:x=>({visit_date:candNew()||!x?null:dateIso(x)}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
-   {k:'visit_time',l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
-   {k:'visit_agent_id',l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
-   {k:'notes',l:'Remarques',w:1,max:1000}],
+   {k:'visit_date',blk:1,l:'Date de la Visite',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/01/2027).',get:x=>({visit_date:candNew()||!x?null:dateIso(x)}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
+   {k:'visit_time',blk:1,l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
+   {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
+   {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>({...visitErr(),...candErr()}), vdep:[],
   extra:{render:renderCandPersons, after:saveCandPersons},
   cols:[['Candidats',r=>nb(r,candLabel(r))+(personsOf(r.id).length>1?'<div class="s">'+personsOf(r.id).length+' personnes</div>':'')],
@@ -567,14 +573,14 @@ const MODULES=[
    ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+(r.visit_agent_id?' · '+esc(agName((data.agents||[]).find(a=>a.id===r.visit_agent_id))):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):null,sortLabels:['Visite la plus proche d’abord','Visite la plus lointaine d’abord']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
   keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'candidatures'],[rs.filter(r=>r.status==='Nouveau').length,'nouvelles'],[rs.filter(r=>r.status==='Visite planifiée').length,'visites planifiées'],[rs.filter(r=>r.status==='Dossier reçu').length,'dossiers reçus']]},
- {id:'locataires', table:'public.tenant', title:'Locataires', one:'locataire', add:'Nouveau locataire',
+ {id:'locataires', table:'public.tenant', title:'Locataires', one:'locataire', add:'Nouveau locataire', block:'Location',
   intro:'',
   search:'Rechercher : nom, prénom, société, email, téléphone ou unité',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')),
   more:['candidate_id','lease_file','lease_file_name'],
   fields:[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
-   {k:'notes',l:'Remarques',w:1,max:1000}],
+   {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>tenErr(), vdep:[],
   extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); }},
   onDelete:async r=>{ if(r.lease_file) await sb.storage.from(DOC_BUCKET).remove([r.lease_file]); },
@@ -1277,12 +1283,15 @@ function setBlock(blk,shut){
 /* Bloc complet (tous ses champs remplis et valides) : affiché en vert */
 function blockDone(blk){
  const q=x=>blk.querySelector(x), qa=x=>[...blk.querySelectorAll(x)], val=x=>(q(x)?.value||'').trim();
- if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro&&!f.opt&&!(f.skip&&f.skip())).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
+ if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro&&!f.opt&&!f.blk&&!(f.skip&&f.skip())).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
  if(blk.id==='chgX'){ const rows=chgRows(); return rows.length?rows.every(x=>x.monthly_amount>0):chgNA; }
  if(blk.id==='bailX'){ const v=finVals(); if(v.lease_type==='Non Applicable') return true; return !!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&v.deposit_amount>0; }
+ if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
+ if(blk.id==='personsX') return !personsCheck(personsEarly());
+ if(blk.id==='leaseX') return !!leaseSt.new||(!!leaseSt.cur&&!leaseSt.drop);
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
