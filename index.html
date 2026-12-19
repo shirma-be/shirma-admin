@@ -585,7 +585,14 @@ async function ocrApplyUnit(){
  const uid=$('f_unit_id').value, u=(data.unites||[]).find(x=>x.id===uid); if(!u) return;
  const patch={}; for(const k of Object.keys(OCR_LABELS)) if(ocrLease[k]!=null&&ocrLease[k]!==''&&(u[k]==null||u[k]==='')) patch[k]=ocrLease[k];
  if(patch.move_in_date&&patch.move_out_date&&patch.move_out_date<=patch.move_in_date) delete patch.move_out_date;
- if(Object.keys(patch).length) ok(await sb.from('unit').update(patch).eq('id',uid).select('id'));
+ /* la caution doit être un multiple du loyer (règle de la fiche unité) : sinon elle n'est pas reportée */
+ const rent=+(patch.rent_amount??u.rent_amount)||0, dep=+(patch.deposit_amount??u.deposit_amount)||0, depOk=!dep||(rent>0&&Math.round(dep*100)%Math.round(rent*100)===0);
+ let warn='';
+ if(!depOk&&patch.deposit_amount!=null){ warn='La caution du bail ('+patch.deposit_amount+' €) n’est pas un multiple du loyer : elle n’a pas été reportée dans l’unité.'; delete patch.deposit_amount; }
+ else if(!depOk&&patch.rent_amount!=null){ warn='Le loyer du bail ('+patch.rent_amount+' €) ne correspond pas à la caution de l’unité : il n’a pas été reporté.'; delete patch.rent_amount; }
+ try{ if(Object.keys(patch).length) ok(await sb.from('unit').update(patch).eq('id',uid).select('id')); }
+ catch(e){ warn='Les données du bail n’ont pas pu être reportées dans l’unité : '+errText(e); }
+ return warn;
 }
 /* ---------- Bail signé (PDF) d'un locataire ---------- */
 let leaseSt={new:null,drop:false,cur:null};
@@ -767,7 +774,7 @@ const MODULES=[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>tenErr(), vdep:[],
-  extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); await ocrApplyUnit(); }},
+  extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); return await ocrApplyUnit(); }},
   onDelete:async r=>{ if(r.lease_file) await sb.storage.from(DOC_BUCKET).remove([r.lease_file]); },
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
    ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
@@ -795,13 +802,14 @@ function errText(e){
  if(/23503|foreign key/i.test(s)&&/building_legal_entity/.test(s)) return 'Cette entité juridique possède encore des immeubles : changez leur entité juridique d’abord.';
  if(/23503|foreign key/i.test(s)&&/deposit_account_entity/.test(s)) return 'Cette entité juridique est le compte caution d’unités : changez-le d’abord dans le bloc Finance.';
  if(/23503|foreign key/i.test(s)&&/unit/.test(s)) return 'Cet immeuble a encore des unités : supprimez-les ou rattachez-les à un autre immeuble d’abord.';
+ if(/23514|check constraint/i.test(s)&&/deposit_multiple_of_rent/.test(s)) return 'La caution doit être un multiple du loyer (par exemple 2 ou 3 mois de loyer).';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
  if(/23505|duplicate key/i.test(s)) return /account_number/.test(s)?'Ce numéro de compte existe déjà.':/building_code/.test(s)?'Cet IP-I vient d’être pris : réessayez.':/unit_room/.test(s)?'Cet espace est déjà dans la composition de cette unité.':/unit_meter/.test(s)?'Ce compteur est déjà enregistré pour cette unité.':/deposit_multiple/.test(s)?'La caution doit être un nombre entier de mois de loyer.':/rent_reference/.test(s)?'Cette communication structurée est déjà utilisée par une autre unité : cliquez sur « Générer ».':/unit/.test(s)?'Ce numéro d’unité existe déjà dans cet immeuble.':'Ce numéro d’entreprise existe déjà.';
  return s.length>300?s.slice(0,300)+'…':s;
 }
 function note(el,kind,title,txt){const n=$(el);n.hidden=false;n.className='note'+(kind==='err'?' err':'');n.innerHTML=(title?'<b>'+esc(title)+'</b>':'')+esc(txt||'');}
-function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800);}
+function toast(t,ms){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms||2800);}
 
 async function loadMod(m){
  try{
@@ -1509,11 +1517,13 @@ async function save(ev){
  try{
   if(cur){ if(!UUID.test(cur.id)) throw new Error('Identifiant invalide');
    ok(await sb.from(T).update(clean).eq('id',cur.id));
-   if(m.extra) await m.extra.after(cur.id);
-   toast('« '+label(m)(v)+' » enregistré');
-  }else{ const res=ok(await sb.from(T).insert(clean).select('id'));
-   if(m.extra&&res[0]&&UUID.test(res[0].id)) await m.extra.after(res[0].id);
-   toast('« '+label(m)(v)+' » ajouté'); }
+   const w=m.extra?await m.extra.after(cur.id):'';
+   toast('« '+label(m)(v)+' » enregistré'+(w?'. '+w:''),w?9000:undefined);
+  }else{ const res=ok(await sb.from(T).insert(clean).select('id')); let w='';
+   /* la fiche est créée : en cas d'échec de la suite, on ferme quand même pour ne pas la recréer à chaque essai */
+   try{ if(m.extra&&res[0]&&UUID.test(res[0].id)) w=await m.extra.after(res[0].id)||''; }
+   catch(e){ w='Une partie n’a pas été enregistrée ('+errText(e)+'). Ouvrez la fiche pour compléter.'; }
+   toast('« '+label(m)(v)+' » ajouté'+(w?'. '+w:''),w?9000:undefined); }
   closeCard(); await loadAll();
  }catch(e){ toast(errText(e)); }
  finally{busy=false;$('sv').disabled=false;$('sv').textContent='Enregistrer';}
