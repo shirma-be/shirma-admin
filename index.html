@@ -746,7 +746,7 @@ const MODULES=[
    ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement','',{key:r=>r.candidate_id?'Candidature acceptée':'Encodé directement'}],
    ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap',{key:r=>r.created_at||null}]],
   keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
-  figs:rs=>[[rs.length,'locataires'],[rs.reduce((n,r)=>n+tenPersonsOf(r.id).length,0),'personnes']]}
+  figs:rs=>[[rs.length,'locataires']]}
 ];
 const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
 const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):m.id==='unites'?(r.unit_code||ipuOf(r)):m.id==='candidats'?candLabel(r):m.id==='locataires'?tenLabel(r):r[m.fields[0].k];
