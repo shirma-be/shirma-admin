@@ -295,7 +295,7 @@ const dateIn=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 const LEASE_LEN={'Bail Longue Durée (9 Ans)':{y:9},'Bail Courte Durée (1 An)':{y:1},'Convention Garage':{m:1},'Convention Hall':{y:1},'Bail Commercial':{y:9}};
 /* end = entry + duration - 1 day (01/09/2026 + 9 ans -> 31/08/2035) */
 const leaseEnd=(iso,t)=>{ const L=LEASE_LEN[t]; if(!iso||!L) return null; const [Y,M,D]=iso.split('-').map(Number); const ty=Y+(L.y||0), tm=M-1+(L.m||0), last=new Date(Date.UTC(ty,tm+1,0)).getUTCDate(); const x=new Date(Date.UTC(ty,tm,Math.min(D,last))); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
-const FIN_COLS=['inspection_expert_id','inspection_date','inspection_time','rent_due_day','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
+const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
 const cmpTxt=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{sensitivity:'base',numeric:true});
@@ -701,6 +701,8 @@ function renderFin(r){
   fe('finOgm','Communication Structurée (paiement du loyer)','<div class="ogm"><input id="finOgm" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="+++XXX/XXXX/XXXXX+++" value="'+esc(ogmFmt(r?.rent_reference))+'"><button type="button" id="finGen">Générer</button></div>','12 chiffres, dont les 2 derniers sont un chiffre de contrôle. « Générer » en crée une nouvelle, unique.');
  $('bailX').innerHTML='<h3 class="blkh">Bail</h3>'+
   fe('finLease','Choix du Bail','<select id="finLease"><option value="">Choisir…</option>'+LEASE_TYPES.map(t=>'<option'+(t===r?.lease_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>','')+
+  fe('finSign','Date Signature du Bail','<input id="finSign" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.lease_signed_date))+'">')+
+  fe('finSignAt','Lieu Signature Bail','<input id="finSignAt" maxlength="80" autocomplete="off" placeholder="ex. Liège" value="'+esc(r?.lease_signed_place||'')+'">')+
   fe('finDate','Date d’Entrée','<input id="finDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_in_date))+'">')+
   fe('finOut','Date de Sortie','<input id="finOut" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.move_out_date||leaseEnd(r?.move_in_date,r?.lease_type)))+'" title="Calculée d’après le type de bail et la date d’entrée, modifiable.">')+
   fe('finRent','Montant Loyer','<div class="amt"><input id="finRent" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(r?.rent_amount))+'"></div>')+
@@ -723,6 +725,7 @@ function renderFin(r){
  const outCalc=()=>{ const o=$('finOut'), nv=dateIn(leaseEnd(dateIso($('finDate').value),$('finLease').value)||''); if(nv){ if(!o.value.trim()||o.value===outAuto) o.value=nv; outAuto=nv; } finErr(); blockStatusSoon(); };
  $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
  $('finLease').addEventListener('change',outCalc);
+ $('finSign').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  $('finEdlDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  const expShow=on=>{ $('finExpNew').hidden=!on; $('finExpAdd').hidden=on; if(on){ for(const k of ['Name','Web','Mail','Tel']) $('finExp'+k).value=''; $('finExpName').focus(); } $('finExpE').textContent=''; };
  $('finExpAdd').addEventListener('click',()=>expShow(true)); $('finExpNo').addEventListener('click',()=>expShow(false));
@@ -742,13 +745,14 @@ function renderFin(r){
  $('finRent').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); }); depCalc();
  $('finGen').addEventListener('click',()=>{ $('finOgm').value=ogmFmt(ogmNew()); finErr(); });
 }
-function finVals(){ return {inspection_expert_id:$('finExp').value||null, inspection_date:dateIso($('finEdlDate').value), inspection_time:$('finEdlTime').value||null, rent_due_day:Number($('finDue').value)||null, lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_amount:moneyParse($('finRent').value), deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })(), rent_reference:$('finOgm').value.replace(/\D/g,'')||null}; }
+function finVals(){ return {lease_signed_date:dateIso($('finSign').value), lease_signed_place:$('finSignAt').value.trim().replace(/\s+/g,' ')||null, inspection_expert_id:$('finExp').value||null, inspection_date:dateIso($('finEdlDate').value), inspection_time:$('finEdlTime').value||null, rent_due_day:Number($('finDue').value)||null, lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_amount:moneyParse($('finRent').value), deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })(), rent_reference:$('finOgm').value.replace(/\D/g,'')||null}; }
 function finErr(){
  if(!$('finX')) return {};
  const v=finVals(), me=cur&&cur.id, e={
   finIban:v.deposit_iban&&!ibanOk(v.deposit_iban)?'IBAN invalide : vérifiez les chiffres (un IBAN belge compte 16 caractères).':'',
   finDate:$('finDate').value.trim()&&!v.move_in_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
   finOut:$('finOut').value.trim()&&!v.move_out_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 31/08/2035).':v.move_out_date&&v.move_in_date&&v.move_out_date<=v.move_in_date?'La date de sortie doit être après la date d’entrée.':'',
+  finSign:$('finSign').value.trim()&&!v.lease_signed_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 15/08/2026).':'',
   finEdlDate:$('finEdlDate').value.trim()&&!v.inspection_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
   finRent:Number.isNaN(v.rent_amount)?'Montant invalide (ex. 850 ou 850,00).':'',
   finMonths:$('finMonths').value&&!(v.rent_amount>0)?'Indiquez d’abord le montant du loyer : la caution en est un multiple.':'',
