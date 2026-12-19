@@ -731,7 +731,7 @@ const MODULES=[
  {id:'locataires', table:'public.tenant', title:'Locataires', one:'locataire', add:'Nouveau locataire', block:'Location',
   intro:'',
   search:'Rechercher : nom, prénom, société, email, téléphone ou unité',
-  sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')),
+  sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')), defSort:0,
   more:['candidate_id','lease_file','lease_file_name'],
   fields:[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
@@ -739,12 +739,12 @@ const MODULES=[
   validate:()=>tenErr(), vdep:[],
   extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); await ocrApplyUnit(); }},
   onDelete:async r=>{ if(r.lease_file) await sb.storage.from(DOC_BUCKET).remove([r.lease_file]); },
-  cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],
-   ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); }],
-   ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
-   ['Bail signé',r=>r.lease_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>'],
-   ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement'],
-   ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap']],
+  cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
+   ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
+   ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join(''),'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p&&(p.email||p.phone)||null; }}],
+   ['Bail signé',r=>r.lease_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>','',{key:r=>r.lease_file?0:1}],
+   ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement','',{key:r=>r.candidate_id?'Candidature acceptée':'Encodé directement'}],
+   ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap',{key:r=>r.created_at||null}]],
   keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'locataires'],[rs.reduce((n,r)=>n+tenPersonsOf(r.id).length,0),'personnes']]}
 ];
@@ -863,6 +863,7 @@ function renderMod(){
  $('mFigs').innerHTML=m.figs(rs).map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+esc(t)+'</span></div>').join('');
  const cs=colSt(m.id);
  $('mHead').innerHTML=m.cols.map((c,i)=>{ if(!c[3]) return '<th>'+esc(c[0])+'</th>';
+  if(!c[3].values){ const on=cs.s===i; return '<th class="thf"><button type="button" class="thb'+(on?' on':'')+'" data-ssort="'+i+'" title="Trier par '+esc(c[0].toLowerCase())+'" aria-sort="'+(on?(cs.d>0?'ascending':'descending'):'none')+'">'+esc(c[0])+'<span class="ti">'+(on?(cs.d>0?' ↑':' ↓'):' ↕')+'</span></button></th>'; }
   const f=cs.f[i], on=cs.s===i, act=on||f;
   return '<th class="thf"><button type="button" class="thb'+(act?' on':'')+'" data-col="'+i+'" aria-haspopup="true" aria-expanded="'+(thOpen===i)+'" title="Filtrer et trier">'+esc(c[0])+
    '<span class="ti">'+(on?(cs.d>0?' ↑':' ↓'):'')+(f?' ('+f.size+')':'')+' ▾</span></button>'+
@@ -885,17 +886,19 @@ function renderMod(){
 
 /* ---------- Filtre et tri par colonne (ex. Statut des candidatures) ---------- */
 const colState={}; let thOpen=-1;
-function colSt(id){ return colState[id]||(colState[id]={s:-1,d:1,f:{}}); }
+function colSt(id){ return colState[id]||(colState[id]={s:byId[id]?.defSort??-1,d:1,f:{}}); }
 function colApply(m,list){
  const cs=colSt(m.id); let out=list;
  for(const [i,set] of Object.entries(cs.f)){ const c=m.cols[i]; if(c?.[3]&&set) out=out.filter(r=>set.has(c[3].get(r))); }
  const c=m.cols[cs.s];
- if(c?.[3]){ const k=c[3].key; out=[...out].sort((a,b)=>{ const x=k(a), y=k(b); if(x==null||y==null) return (x==null)-(y==null); return (x<y?-1:x>y?1:0)*cs.d; }); }
+ if(c?.[3]){ const k=c[3].key; out=[...out].sort((a,b)=>{ const x=k(a), y=k(b); if(x==null||x===''||y==null||y==='') return (x==null||x==='')-(y==null||y===''); return (typeof x==='string'||typeof y==='string'?cmpTxt(String(x),String(y)):(x<y?-1:x>y?1:0))*cs.d; }); }
  return out;
 }
 function colEmpty(m){ const cs=colSt(m.id); return Object.values(cs.f).some(Boolean); }
 $('mHead').addEventListener('click',e=>{
- const m=mod, cs=colSt(m.id), b=e.target.closest('.thb');
+ const m=mod, cs=colSt(m.id), ss=e.target.closest('[data-ssort]');
+ if(ss){ const i=+ss.dataset.ssort; if(cs.s===i) cs.d=-cs.d; else { cs.s=i; cs.d=1; } thOpen=-1; renderMod(); return; }
+ const b=e.target.closest('.thb');
  if(b){ const i=+b.dataset.col; thOpen=thOpen===i?-1:i; renderMod(); return; }
  const menu=e.target.closest('.thm'); if(!menu) return; const i=+menu.dataset.col, c=m.cols[i];
  const so=e.target.closest('[data-sort]');
