@@ -197,6 +197,7 @@ main.band{padding-bottom:96px}
  <div class="bar">
   <input id="q" type="search" aria-label="Rechercher">
   <button id="rf" type="button">Actualiser</button>
+  <button id="pebScan" type="button" hidden></button>
   <button id="add" class="pri" type="button" disabled></button>
  </div>
  <table class="stack">
@@ -502,6 +503,7 @@ function renderMod(){
  $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
+ const pn=(m.id==='unites'||m.id==='immeubles')?pebTodo().length:0; $('pebScan').hidden=!pn||!signedIn; $('pebScan').textContent='Lire les dates PEB ('+pn+')'; $('pebScan').title='Lit la date « Établi le » dans les certificats PEB déjà déposés et la remplit là où elle manque.';
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
  const span=m.cols.length; $('rows').dataset.m=m.id;
@@ -832,7 +834,7 @@ function drawDoc(d){
   '<label class="drop'+(has?' sm':'')+'" id="'+id('dz')+'" tabindex="0" aria-label="'+esc((has?'Remplacer : ':'Ajouter : ')+d.l)+'"><input type="file" id="'+id('di')+'" accept="application/pdf,.pdf" hidden>'+
   '<b>'+(has?'Remplacer le PDF':'Déposez le PDF ici')+'</b><span>ou cliquez pour le choisir (10 Mo maximum)</span></label>';
  const z=$(id('dz')), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
-  $('de_'+d.k).textContent=err; if(err) return; st.new=f; st.drop=false; drawDoc(d); docErr(); blockStatusSoon(); };
+  $('de_'+d.k).textContent=err; if(err) return; st.new=f; st.drop=false; drawDoc(d); docErr(); blockStatusSoon(); if(d.k==='peb') pebFill(f); };
  $('dx_'+d.k).innerHTML=!has&&!st.cur?'<button type="button" class="lnk" id="'+id('dk')+'" aria-label="Retirer '+esc(d.l)+' de la liste">Retirer de la liste</button>':'';
  if($(id('dk'))) $(id('dk')).addEventListener('click',()=>{ st.on=false; drawDocList(); docErr(); blockStatusSoon(); $('docAdd').focus(); });
  $(id('di')).addEventListener('change',e=>take(e.target.files[0]));
@@ -863,6 +865,40 @@ async function saveDocs(id){
 }
 // a file dropped outside a drop zone must not replace the page
 for(const ev of ['dragover','drop']) window.addEventListener(ev,e=>{ if(!e.target.closest||!e.target.closest('.drop')) e.preventDefault(); });
+/* ---------- Date du certificat PEB lue dans le PDF (pdf.js, chargé à la demande) ---------- */
+let pdfjs=null;
+async function pdfLib(){ if(!pdfjs){ pdfjs=await import('./vendor/pdfjs/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc='vendor/pdfjs/pdf.worker.min.mjs'; } return pdfjs; }
+// returns 'YYYY-MM-DD' from "Établi le : 02/06/2021" on the first pages, or null
+async function pebDateOf(blob){
+ const L=await pdfLib(), doc=await L.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise;
+ try{ for(let i=1;i<=Math.min(doc.numPages,3);i++){
+   const it=(await (await doc.getPage(i)).getTextContent()).items.filter(x=>x.str&&x.transform), D=/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/;
+   const iso=m=>m&&dateIso(m[1].padStart(2,'0')+m[2].padStart(2,'0')+m[3]);
+   // the label and its value are separate pieces of text: take the date on the same line, right of "Établi le"
+   for(const l of it.filter(x=>/[ÉEé]tabli\s+le/i.test(x.str))){
+    const inl=iso(l.str.match(D)); if(inl) return inl;
+    const y=l.transform[5], x0=l.transform[4];
+    const v=it.filter(x=>x!==l&&Math.abs(x.transform[5]-y)<3&&x.transform[4]>x0&&D.test(x.str)).sort((a,b)=>a.transform[4]-b.transform[4])[0];
+    const r=v&&iso(v.str.match(D)); if(r) return r; } }
+  return null; } finally { doc.destroy(); }
+}
+async function pebFill(f){
+ const el=$('f_peb_date'); if(!el||el.value.trim()) return;
+ try{ const iso=await pebDateOf(f); if(iso&&$('f_peb_date')===el&&!el.value.trim()){ el.value=dateIn(iso); el.dispatchEvent(new Event('input',{bubbles:true})); blockStatusSoon(); toast('Date du certificat PEB lue dans le PDF : '+dateIn(iso)); } }
+ catch(e){ console.warn('PEB',e); }
+}
+const pebTodo=()=>(data.unites||[]).filter(u=>u.peb_file&&!u.peb_date);
+async function pebScan(){
+ const todo=pebTodo(), b=$('pebScan'); if(!todo.length) return; b.disabled=true; let okN=0; const miss=[];
+ try{ for(const [i,u] of todo.entries()){ b.textContent='Lecture '+(i+1)+' / '+todo.length+'…';
+   try{ const x=ok(await sb.storage.from(DOC_BUCKET).createSignedUrl(u.peb_file,300)), r=await fetch(x.signedUrl); if(!r.ok) throw new Error(r.status);
+    const iso=await pebDateOf(await r.blob()); if(!iso){ miss.push(u.unit_code); continue; }
+    ok(await sb.from('unit').update({peb_date:iso}).eq('id',u.id)); u.peb_date=iso; okN++; }
+   catch(e){ console.warn('PEB',u.unit_code,e); miss.push(u.unit_code); } } }
+ finally{ b.disabled=false; }
+ await loadMod(MODULES.find(x=>x.id==='unites')); renderMod();
+ note('msg',miss.length?'err':'ok','Dates PEB : '+okN+' remplie'+(okN>1?'s':''),miss.length?'Date introuvable pour '+miss.length+' certificat'+(miss.length>1?'s':'')+' (scan ou format différent) : '+miss.filter(Boolean).join(', ')+'. À remplir à la main.':'Toutes les dates manquantes ont été lues dans les certificats.');
+}
 async function dropDocs(r){ const f=UNIT_DOCS.map(d=>r&&r[d.k+'_file']).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f); }
 /* ---------- Form ---------- */
 function buildForm(m){
@@ -992,6 +1028,7 @@ async function checkVer(){
 $('updGo').addEventListener('click',()=>location.reload());
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 window.addEventListener('focus',checkVer); setInterval(checkVer,120000);
+$('pebScan').addEventListener('click',pebScan);
 $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
 $('add').addEventListener('click',()=>openCard(null));
 $('rows').addEventListener('click',e=>{
