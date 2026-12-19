@@ -132,7 +132,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
-.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpMv{display:flex;gap:14px}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -375,7 +375,7 @@ const cpRows=()=>[...document.querySelectorAll('#cpList .cp')].map(el=>{ const g
 const candLabel=r=>{ const n=(r&&r.id?personsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Candidature sans nom'; };
 const tenLabel=r=>{ const n=(r&&r.id?tenPersonsOf(r.id):$('cpList')?cpRows():[]).map(pName).filter(Boolean); return n.length?n.join(', '):'Locataire sans nom'; };
 const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE', sp=idSpec(nat,mo?'co':'nn');
- return '<div class="cp"'+(x.id?' data-cp="'+esc(x.id)+'"':'')+'><div class="cpH"><b>Personne '+n+'</b><button type="button" class="lnk cpDel">Retirer</button></div>'+
+ return '<div class="cp"'+(x.id?' data-cp="'+esc(x.id)+'"':'')+'><div class="cpH"><b>Personne '+n+'</b><span class="cpMv"><button type="button" class="lnk cpUp" aria-label="Monter cette personne" title="Monter">↑ Monter</button><button type="button" class="lnk cpDn" aria-label="Descendre cette personne" title="Descendre">↓ Descendre</button><button type="button" class="lnk cpDel">Retirer</button></span></div>'+
  '<div class="cpG"><label class="w">Type<select class="pt"><option value="physique"'+(mo?'':' selected')+'>Personne physique</option><option value="morale"'+(mo?' selected':'')+'>Personne morale (société)</option></select></label>'+
  '<label class="pp"'+(mo?' hidden':'')+'>Nom *<input class="ln" maxlength="80" autocomplete="off" value="'+esc(x.last_name||'')+'"></label><label class="pp"'+(mo?' hidden':'')+'>Prénom *<input class="fn" maxlength="80" autocomplete="off" value="'+esc(x.first_name||'')+'"></label>'+
  '<label class="pm w"'+(mo?'':' hidden')+'>Dénomination *<input class="cn" maxlength="120" autocomplete="off" placeholder="ex. Immo Services SRL" value="'+esc(x.company_name||'')+'"></label>'+
@@ -403,11 +403,13 @@ function personsUI(orig,title,early){
   $('cpAdd').hidden=ea; $('cpEarly').hidden=!ea;
   for(const l of document.querySelectorAll('#cpList .pt')) l.closest('label').hidden=simple;
   for(const h of document.querySelectorAll('#cpList .cpH b')) h.textContent=simple?'Personne de contact':'Personne '+([...document.querySelectorAll('#cpList .cpH b')].indexOf(h)+1);
-  for(const b of document.querySelectorAll('#cpList .cpDel')) b.hidden=n<2; };
+  for(const b of document.querySelectorAll('#cpList .cpDel')) b.hidden=n<2;
+  document.querySelectorAll('#cpList .cp').forEach((c,i)=>{ c.querySelector('.cpUp').hidden=i===0; c.querySelector('.cpDn').hidden=i===n-1; }); };
  const draw=rows=>{ $('cpList').innerHTML=rows.map((x,i)=>cpHtml(x,i+1)).join(''); mode(); }; personsDraw=draw;
  draw(list);
  $('cpAdd').addEventListener('click',()=>{ const rows=cpRows(); rows.push({}); draw(rows); const all=document.querySelectorAll('#cpList .cp .ln'); all[all.length-1].focus(); $('cpErr').textContent=''; });
- $('cpList').addEventListener('click',e=>{ const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
+ $('cpList').addEventListener('click',e=>{ const mv=e.target.closest('.cpUp,.cpDn'); if(mv){ const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(mv.closest('.cp')), j=mv.classList.contains('cpUp')?k-1:k+1; const rows=cpRows(); if(j<0||j>=rows.length) return; [rows[k],rows[j]]=[rows[j],rows[k]]; draw(rows); const b2=document.querySelectorAll('#cpList .cp')[j].querySelector(mv.classList.contains('cpUp')?'.cpUp':'.cpDn'); (b2&&!b2.hidden?b2:document.querySelectorAll('#cpList .cp')[j].querySelector('.cpDel')).focus(); return; }
+  const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
  const idKind=c=>c.querySelector('.pt').value==='morale'?'co':'nn', idSync=(c,clear)=>{ const nat=c.querySelector('.nat').value, k=idKind(c), sp=idSpec(nat,k), i=c.querySelector('.nid');
   c.querySelector('.natL').textContent=k==='co'?'Pays de la société':'Nationalité'; c.querySelector('.nidL').textContent=sp.l; i.placeholder=xPh(sp.ph); i.inputMode=sp.im; i.value=clear?'':idShow(nat,k,i.value); };
  $('cpList').addEventListener('input',e=>{ if(e.target.matches('.ph')) phoneMask(e.target);
@@ -441,30 +443,46 @@ function leaseParse(text){
  let s=Tm.search(/d[ée]nomm[ée]e?s?\s+(le|la|les)\s+bailleurs?/i); s=s>=0?T.indexOf('\n',s)+1:Math.max(0,Tm.search(WHO));
  let e=Tm.slice(s).search(/ci-apr[èe]s\s+(?:d[ée]nomm[ée]e?s?|appel[ée]e?s?)\s+(le|la|les)\s+preneurs?|(?:d[ée]nomm[ée]e?s?)\s+(le|la|les)\s+preneurs?/i); e=e>=0?s+e:Math.min(T.length,s+3000);
  const zone=s>0||e>0?'\n'+T.slice(s,e):'';
- const blocks=zone.split(/\n(?=\s*(?:Et\s*:?\s*)?(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s)/i).filter(b=>/^\s*(?:Et\s*:?\s*)?(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s/i.test(b)).map(b=>b.replace(/^\s*Et\s*:?\s*/i,'').replace(/[\u00a0\u202f]/g,' ').trim()).filter(Boolean);
- for(const b of blocks){
-  const cut=b.search(/N[°o]\s*Nat|T[ée]l\.?\s*:|(?:Mail|E-?mail)\s*:|GSM\s*:/i), head=(cut>0?b.slice(0,cut):b.split('\n')[0]).replace(/\s+/g,' ').trim().replace(/,\s*$/,''), rest=cut>0?b.slice(cut):b.slice(b.split('\n')[0].length);
-  const m=head.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+([^,]+),\s*(.*)$/i); if(!m) continue;
-  const words=m[1].trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
+ const WHO_L=/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s/i, CO_L=/^(?:Soci[ée]t[ée]|D[ée]nomination|Raison sociale)\s*:/i, CO_W=/\b(?:SRL|SPRL|SA|SC|SCRL|SCS|SNC|ASBL|BV|NV|SARL|SAS|GmbH)\b/;
+ const chunks=[]; let curB=[];
+ for(const raw of zone.split('\n')){ const l=raw.replace(/[\u00a0\u202f]/g,' ').trim(), bare=l.replace(/^Et\s*:?\s*/i,'');
+  if(/^Et\s*:?$/i.test(l)){ if(curB.length) chunks.push(curB); curB=[]; continue; }
+  if(WHO_L.test(bare)||CO_L.test(bare)){ if(curB.length) chunks.push(curB); curB=[bare]; continue; }
+  if(l) curB.push(l); }
+ if(curB.length) chunks.push(curB);
+ const addr=(p,a)=>{ a=a.replace(/\.\s*$/,'').trim(); const am=a.match(/^(.*?),\s*([0-9]+[A-Za-z]?)\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/);
+  if(am){ p.street=am[1].trim(); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); } };
+ const contact=(p,rest)=>{ const tel=rest.match(/(?:T[ée]l|GSM)\.?\s*:?\s*(\+?[0-9][0-9 .\/]{7,18}[0-9])/i); if(tel) p.phone=tel[1];
+  const ml=rest.match(/(?:Mail|E-?mail)\s*:?\s*([^\s@]+@[^\s@]+\.[a-z]{2,})/i); if(ml) p.email=ml[1].toLowerCase(); };
+ for(const ch of chunks){ const b=ch.join('\n'), first=ch[0];
+  if(CO_L.test(first)||(!WHO_L.test(first)&&CO_W.test(first))){
+   const p={person_type:'morale',nationality:'BE',country:'BE',company_name:first.replace(CO_L,'').replace(/\s+/g,' ').trim()};
+   const sg=b.match(/Si[èe]ge(?:\s+social[e]?)?\s*:?\s*([^\n]+)/i); if(sg) addr(p,sg[1]);
+   const en=b.match(/(?:Num[ée]ro d.entreprise|N°\s*d.entreprise|BCE|TVA)[^0-9\n]{0,40}((?:BE)?[\s.]*[0-9][0-9 .]{8,14}[0-9])/i); if(en){ let d=en[1].replace(/\D/g,''); if(d.length===9) d='0'+d; if(d.length===10) p.enterprise_number=d; }
+   const rp=b.match(/repr[ée]sent[ée]e?\s+par\s+(?:son\s+\w+,?\s+)?(?:Madame|Monsieur|M\.|Mme)?\s*([^,\n]+)/i); if(rp) p.representative=rp[1].trim();
+   contact(p,b); out.persons.push(p); continue; }
+  if(!WHO_L.test(first)) continue;
+  const cut=b.search(/N[°o]\s*Nat|T[ée]l\.?\s*:|(?:Mail|E-?mail)\s*:|GSM\s*:/i), head=(cut>0?b.slice(0,cut):first).replace(/\s+/g,' ').trim().replace(/,\s*$/,''), rest=cut>0?b.slice(cut):b.slice(first.length);
+  const m=head.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+([^,]+),\s*(.*)$/i), nmOnly=m?null:head.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+(.+)$/i); if(!m&&!nmOnly) continue;
+  const words=(m?m[1]:nmOnly[1]).trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
   const p={person_type:'physique',nationality:'BE',last_name:up.length?up.join(' '):words.slice(-1).join(' '),first_name:up.length?low.join(' '):words.slice(0,-1).join(' '),country:'BE'};
-  /* Adresse : « Rue du Marché, 6 / A à 4500 Huy » */
-  const a=m[2].replace(/\.\s*$/,''), am=a.match(/^(.*?),\s*([0-9]+[A-Za-z]?)\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/);
-  if(am){ p.street=am[1].trim(); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); }
+  if(m) addr(p,m[2]);
   const nn=rest.match(/N[°o]\s*Nat\.?\s*:?\s*([0-9 .\-\/]{11,24})/i); if(nn){ const d=nn[1].replace(/\D/g,''); if(d.length===11) p.national_number=d; }
-  const tel=rest.match(/T[ée]l\.?\s*:?\s*(\+?[0-9][0-9 .\/]{7,18}[0-9])/i); if(tel) p.phone=tel[1];
-  const ml=rest.match(/(?:Mail|E-?mail)\s*:?\s*([^\s@]+@[^\s@]+\.[a-z]{2,})/i); if(ml) p.email=ml[1].toLowerCase();
-  out.persons.push(p); }
+  contact(p,rest); out.persons.push(p); }
  const L=out.lease, f=deacc(flat).toLowerCase();
- if(/convention\s+(de\s+)?garage|location\s+d.un\s+garage/.test(f)) L.lease_type='Convention Garage';
+ const pro=/entrepot|bureaux|surface commerciale|local commercial/.test(f.slice(0,400));
+ if(pro&&!/bail\s+commercial/.test(f)) {} /* entrepôt / bureaux : type laissé au choix */
+ else if(/convention\s+(de\s+)?garage|location\s+d.un\s+garage/.test(f)) L.lease_type='Convention Garage';
  else if(/bail\s+commercial/.test(f)) L.lease_type='Bail Commercial';
  else if(/(neuf|9)\s+(annees|ans)/.test(f)) L.lease_type='Bail Longue Durée (9 Ans)';
  else if(/(un|1)\s+(an|annee)\b/.test(f)&&/courte\s+duree|un an|1 an/.test(f)) L.lease_type='Bail Courte Durée (1 An)';
- let m=flat.match(/prenant cours (?:le )?(.{6,30}?)(?:,|\s+et\s)/i); if(m) L.move_in_date=leaseDate(m[1]);
+ let m=flat.match(/prenant cours (?:le )?(.{6,30}?)(?:,|\s+et\s|\s+pour\s)/i); if(m) L.move_in_date=leaseDate(m[1]);
  m=flat.match(/(?:se )?termin\w+ (?:le )?(.{6,30}?)(?:\.|,)/i); if(m) L.move_out_date=leaseDate(m[1]);
- m=flat.match(/loyer mensuel (?:de |d.un montant de )?([0-9][0-9 .,]*)\s*(?:€|eur)/i); if(m) L.rent_amount=leaseNum(m[1]);
+ m=flat.match(/loyer mensuel (?:de |d.un montant de )?([0-9][0-9 .,]*)\s*(?:€|eur)/i)||flat.match(/loyer(?: de base)? est fix[ée] [àa] ([0-9][0-9 .,]*)\s*(?:€|eur)/i); if(m) L.rent_amount=leaseNum(m[1]);
  if(/premier jour de chaque mois|1er (jour )?de chaque mois/i.test(f)) L.rent_due_day=1; else { m=f.match(/le (\d{1,2}) (?:de chaque mois|du mois)/); if(m) L.rent_due_day=+m[1]; }
  m=flat.match(/(?:garantie|caution)[^€]{0,240}?soit\s+([0-9][0-9 .,]*)\s*€/i)||flat.match(/(?:garantie|caution)[^€]{0,120}?([0-9][0-9 .,]*)\s*€/i); if(m) L.deposit_amount=leaseNum(m[1]);
  m=flat.match(/compte (?:de )?(?:caution|garantie)\s*(?:n°\s*)?:?\s*(B[E€]\s?[0-9O]{2}(?:\s?[0-9O]{4}){3})/i); if(m){ const v='BE'+m[1].slice(2).replace(/\s/g,'').replace(/O/g,'0'); if(ibanOk(v)) L.deposit_iban=v; }
+ if(!L.deposit_iban){ m=flat.match(/garantie[^.]{0,200}?compte[^.]{0,120}?(B[E€]\s?[0-9O]{2}(?:\s?[0-9O]{4}){3})/i); if(m){ const v='BE'+m[1].slice(2).replace(/\s/g,'').replace(/O/g,'0'); if(ibanOk(v)) L.deposit_iban=v; } }
  m=flat.match(/Fait [àa] ([A-ZÀ-Ý][\p{L}' -]{1,40}?),?\s+le\s+(.{6,24}?)(?:\s+en\s|\.|,)/u); if(m){ L.lease_signed_place=m[1].trim(); L.lease_signed_date=leaseDate(m[2]); }
  m=flat.match(/r[ée]alis[ée] par (?:le )?[«"]\s*([^»"]{2,60}?)\s*[»"]/i); if(m) L.expert=m[1].trim();
  for(const k in L) if(L[k]==null) delete L[k];
@@ -519,7 +537,8 @@ async function ocrRun(file){
  try{
   const word=/\.docx$/i.test(file.name), t0=Date.now(), text=word?await docxText(file):await ocrText(file,say), r=leaseParse(text), got=[];
   /* Personnes */
-  if(r.persons.length){ const z=await zips(), byCity={}; for(const [pc,l] of Object.entries(z)) for(const c of l){ const k=deacc(c).toLowerCase(); (byCity[k]=byCity[k]||[]).push(pc); }
+  if(r.persons.length){ const z=await zips(), byCity={}, byName={}; for(const [pc,l] of Object.entries(z)) for(const c of l){ const k=deacc(c).toLowerCase(); (byCity[k]=byCity[k]||[]).push(pc); byName[k]=c; }
+   for(const p of r.persons) if(p.postal_code&&p.city&&(p.country||'BE')==='BE'){ const k=deacc(p.city).toLowerCase(), c=(z[p.postal_code]||[]).find(c=>deacc(c).toLowerCase()===k)||(byName[k]||null); if(c) p.city=c; }
    for(const p of r.persons) if(!p.postal_code&&p.city){ const l=byCity[deacc(p.city).toLowerCase()]||[]; if(l.length) p.postal_code=l.sort()[0]; }
    const cur=cpRows().filter(x=>x.last_name||x.first_name||x.company_name||x.email||x.phone);
    personsDraw([...cur,...r.persons]); got.push(r.persons.length+(r.persons.length>1?' personnes':' personne')); }
