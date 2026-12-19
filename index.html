@@ -84,7 +84,8 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ub::after{content:'';width:7px;height:7px;border:solid light-dark(#0b6fa8,#7cc8f2);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.75;transition:transform .15s}
 .ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
-#rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px}
+#rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px;width:190px;justify-content:space-between}
+#rows[data-m=immeubles] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .tile{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
 a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
@@ -483,7 +484,7 @@ function renderHome(){
 
 /* ---------- Module view ---------- */
 // le nom / code principal de chaque ligne est un bouton encadré qui ouvre la fiche
-const nb=(r,t)=>'<button type="button" class="nb" data-edit="'+esc(r.id)+'" title="Modifier">'+esc(t||'—')+'<span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
+const nb=(r,t)=>'<button type="button" class="nb" data-edit="'+esc(r.id)+'" title="Modifier '+esc(t||'')+'"><span class="t">'+esc(t||'—')+'</span><span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
 function renderMod(){
  const m=mod, rs=data[m.id]||[];
  $('mTitle').textContent=m.title; $('mIntro').textContent=m.intro||''; $('mIntro').hidden=!m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
