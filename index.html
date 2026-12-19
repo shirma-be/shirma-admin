@@ -77,8 +77,9 @@ td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
 .nav a.l[aria-current=page]{color:#fff;border-color:var(--or)}
 .view[hidden]{display:none}
 tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft);padding:10px 12px}.stack td.subc{padding-inline-start:12px}.stack td.subc::before{display:none}
-.ul{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.uit{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:6px 12px;text-align:left;line-height:1.3}.uit span{color:var(--mute);font-size:13px}
+.ul{display:flex;flex-direction:column;gap:6px;align-items:stretch}.ul .uadd{align-self:flex-start;margin-top:4px}
+.uit{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:8px 12px;text-align:left;line-height:1.3;background:var(--bg)}.uit span{color:var(--mute);font-size:14px}.uit .pen{color:light-dark(#0b6fa8,#7cc8f2);font-size:13px;opacity:.75}.uit:hover{border-color:var(--sky)}.uit:hover .pen{opacity:1}
+@media(max-width:600px){.uit{grid-template-columns:minmax(0,1fr) auto}.uit span:not(.pen){grid-column:1;grid-row:2}}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .tile{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
@@ -101,6 +102,8 @@ a.tile:hover{border-color:var(--sky);box-shadow:0 6px 20px rgb(16 34 58/.08)}
 .lnk{border:0;background:none;color:var(--ink);text-decoration:underline;min-height:36px}
 body.locked{overflow:hidden}
 th.act,td.act{text-align:right;width:1%;white-space:nowrap}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button.nb{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:4px 10px;border:1.5px solid light-dark(#9cc6e2,#3a6a94);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer;max-width:100%}
+button.nb .pen{font-size:13px;color:light-dark(#0b6fa8,#7cc8f2);opacity:.75}button.nb:hover{border-color:var(--sky);background:var(--soft)}button.nb:hover .pen{opacity:1}
 button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6fa8,#7cc8f2);border-color:currentColor}button.edit:hover{background:var(--soft)}
 @media(max-width:600px){.stack td.act{padding-inline-start:0;text-align:start}.stack td.act::before{display:none}}
 .thumb{display:inline-block;width:64px;height:48px;padding:0;min-height:0;border-radius:6px;overflow:hidden;background:var(--soft);border:1px solid var(--line);cursor:zoom-in;vertical-align:middle}
@@ -294,7 +297,7 @@ const openU=new Set();
 function unitsRow(b,span){
  const us=unitsOf(b.id);
  return '<tr class="sub"><td colspan="'+span+'" class="subc" data-l=""><div class="ul">'+
-  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',roomsOf(u.id).length?roomCount(u.id)+' espace'+(roomCount(u.id)>1?'s':''):'',metersOf(u.id).length?metersOf(u.id).length+' compteur'+(metersOf(u.id).length>1?'s':''):'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
+  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',roomsOf(u.id).length?roomCount(u.id)+' espace'+(roomCount(u.id)>1?'s':''):'',metersOf(u.id).length?metersOf(u.id).length+' compteur'+(metersOf(u.id).length>1?'s':''):'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span><span class="pen" aria-hidden="true">✎</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
   '<button type="button" class="pri uadd" data-addunit="'+esc(b.id)+'">+ Ajouter une unité</button></div></td></tr>';
 }
 const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
@@ -319,7 +322,7 @@ const MODULES=[
    {k:'email',l:'Adresse email',type:'email',check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email incomplète.'}],
   extra:{render:renderLinks, after:saveLinks},
   cols:[
-   ['Entité Juridique',r=>'<span class="n">'+esc(r.name)+'</span>'+(r.legal_form?'<div class="s nowrap">'+esc(r.legal_form)+'</div>':'')],
+   ['Entité Juridique',r=>nb(r,r.name)+(r.legal_form?'<div class="s nowrap">'+esc(r.legal_form)+'</div>':'')],
    ['N° entreprise',r=>esc(r.enterprise_number),'nowrap'],
    ['Administrateur',r=>esc(r.admin_name)],
    ['Adresse',r=>esc(addr(r))],
@@ -336,22 +339,23 @@ const MODULES=[
     check:v=>ibanOk(v)?'':'IBAN invalide : vérifiez les chiffres (un IBAN belge compte 16 caractères).'},
    {k:'legal_entity_id',l:'Entité juridique',w:1,opts:()=>[['__pp','Personne physique'],...(data.entites||[]).map(e=>[e.id,e.name])],
     set:r=>r.is_natural_person?'__pp':(r.legal_entity_id||''), get:x=>({legal_entity_id:x==='__pp'?'':x, is_natural_person:x==='__pp'})}],
-  cols:[['Nom de la banque',r=>'<span class="n">'+esc(r.bank_name)+'</span>'],['Type',r=>esc(r.account_type)],['Numéro de compte',r=>esc(ibanFmt(r.account_number)),'nowrap'],['Entité juridique',r=>r.is_natural_person?'Personne physique':esc(entName(r.legal_entity_id))],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  cols:[['Nom de la banque',r=>nb(r,r.bank_name)],['Type',r=>esc(r.account_type)],['Numéro de compte',r=>esc(ibanFmt(r.account_number)),'nowrap'],['Entité juridique',r=>r.is_natural_person?'Personne physique':esc(entName(r.legal_entity_id))],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['bank_name','account_type','account_number',r=>r.is_natural_person?'personne physique':entName(r.legal_entity_id)],
   more:['is_natural_person'],
   figs:rs=>[[rs.length,'comptes bancaires'],[new Set(rs.map(r=>r.bank_name)).size,'banques']]},
  {id:'immeubles', table:'public.building', title:'Immeubles', one:'immeuble', add:'Nouvel immeuble',
   intro:'',
-  search:'Rechercher : IP-I, rue, code postal ou localité',
+  search:'Rechercher : IP-I, entité juridique, rue, code postal ou localité',
   fields:[
    {k:'building_code',l:'IP-I',ro:1,w:1,ph:'Calculé automatiquement',preview:ipOf,dep:['street','street_number'],hint:'Calculé automatiquement : Numéro_Dernier mot de la rue. Si cet IP-I existe déjà, un suffixe est ajouté (_2, _3…).'},
+   {k:'legal_entity_id',l:'Entité juridique',w:1,none:'Aucune',opts:()=>(data.entites||[]).map(e=>[e.id,e.name]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'street',l:'Rue',req:1,w:1},{k:'street_number',l:'Numéro',req:1},
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()}],
   more:['photo_file','photo_thumb'], extra:{render:renderPhoto, after:savePhoto}, onDelete:dropPhoto,
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
-   ['IP-I',r=>'<span class="n">'+esc(r.building_code)+'</span>','nowrap'],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
-  keys:['building_code','street','street_number','postal_code','city','country'],
+   ['IP-I',r=>nb(r,r.building_code),'nowrap'],['Entité juridique',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['Unités',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+  keys:['building_code','street','street_number','postal_code','city','country',r=>entName(r.legal_entity_id)],
   figs:rs=>[[rs.length,'immeubles (IP-I)'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).length,'unités (IP-U)']]},
  {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
   intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
@@ -361,10 +365,10 @@ const MODULES=[
    {k:'building_id',l:'IP-I (immeuble)',req:1,w:1,none:'Choisir un immeuble…',opts:()=>(data.immeubles||[]).map(b=>[b.id,b.building_code+' · '+addr(b)])},
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
-   {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G']}],
+   {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA']}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr()}), vdep:['building_id','unit_number'],
   more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS], extra:{row:()=>finRow(), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
-  cols:[['IP-U',r=>'<span class="n">'+esc(r.unit_code)+'</span>','nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
+  cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.length,'unités'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]}
 ];
@@ -382,6 +386,7 @@ const ok=({data,error})=>{ if(error) throw error; return data; };
 function errText(e){
  const s=String((e?.code||'')+' '+(e?.message||e)+' '+(e?.details||''));
  if(/JWT|not authenticated|permission denied/i.test(s)) return 'Accès refusé : reconnectez-vous.';
+ if(/23503|foreign key/i.test(s)&&/building_legal_entity/.test(s)) return 'Cette entité juridique possède encore des immeubles : changez leur entité juridique d’abord.';
  if(/23503|foreign key/i.test(s)&&/unit/.test(s)) return 'Cet immeuble a encore des unités : supprimez-les ou rattachez-les à un autre immeuble d’abord.';
  if(/relation .* does not exist/i.test(s)) return 'Cette table n’existe pas encore dans Supabase.';
  if(/column .* does not exist/i.test(s)) return 'La table n’a pas encore tous les champs attendus.';
@@ -473,18 +478,20 @@ function renderHome(){
 }
 
 /* ---------- Module view ---------- */
+// le nom / code principal de chaque ligne est un bouton encadré qui ouvre la fiche
+const nb=(r,t)=>'<button type="button" class="nb" data-edit="'+esc(r.id)+'" title="Modifier">'+esc(t||'—')+'<span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
 function renderMod(){
  const m=mod, rs=data[m.id]||[];
  $('mTitle').textContent=m.title; $('mIntro').textContent=m.intro||''; $('mIntro').hidden=!m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
  $('mFigs').innerHTML=m.figs(rs).map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+esc(t)+'</span></div>').join('');
- $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('')+'<th class="act"><span class="sr">Actions</span></th>';
+ $('mHead').innerHTML=m.cols.map(c=>'<th>'+esc(c[0])+'</th>').join('');
  if(errs[m.id]) note('msg','err','Impossible de charger le registre',errs[m.id]); else $('msg').hidden=true;
  $('add').disabled=!signedIn||!!errs[m.id];
  const q=$('q').value.trim().toLowerCase(), qd=digits(q);
  const list=rs.filter(r=>!q||m.keys.some(k=>String((typeof k==='function'?k(r):r[k])??'').toLowerCase().includes(q))||(qd.length>2&&m.keys.some(k=>typeof k!=='function'&&digits(r[k]).includes(qd))));
- const span=m.cols.length+1;
+ const span=m.cols.length;
  $('rows').innerHTML=!data[m.id]?'<tr><td colspan="'+span+'" class="empty">Chargement…</td></tr>':
-  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'<td class="act" data-l=""><button type="button" class="edit" data-edit="'+esc(r.id)+'" aria-label="Modifier '+esc(label(m)(r))+'"><span aria-hidden="true">✎</span> Modifier</button></td></tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
+  list.length?list.map(r=>'<tr data-id="'+esc(r.id)+'">'+m.cols.map(c=>'<td'+(c[2]?' class="'+c[2]+'"':'')+'>'+c[1](r)+'</td>').join('')+'</tr>'+(m.id==='immeubles'&&openU.has(r.id)?unitsRow(r,span):'')).join('')
   :'<tr><td colspan="'+span+'" class="empty">'+(rs.length?'Aucun résultat pour cette recherche.':'Rien pour l’instant. Cliquez sur « '+esc(m.add)+' » pour commencer.')+'</td></tr>';
 }
 
