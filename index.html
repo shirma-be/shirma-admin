@@ -135,7 +135,8 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
-.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpS2{margin-top:6px}.idc,.cpS2{grid-column:1/-1}.idc{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.idc[hidden],.cpS2[hidden]{display:none}.idS{display:grid;gap:4px;align-content:start}.idL{font-size:13px;color:var(--mute)}.idImg{width:100%;max-height:140px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.idB{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}.idS .drop{padding:12px 8px}.cpMv{display:flex;gap:14px}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpS2{margin-top:6px}.idc,.cpS2{grid-column:1/-1}.idc{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.idc[hidden],.cpS2[hidden]{display:none}.idS{display:grid;gap:4px;align-content:start}.idL{font-size:13px;color:var(--mute)}.idImg{width:100%;max-height:140px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.idB{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}.idS .drop{padding:12px 8px}.cpMv{display:flex;gap:14px}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.dlh .na{margin:0 0 0 auto;font-weight:400}.naOn{opacity:.5}
+.ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
 .ogm{display:flex;gap:8px}.ogm[hidden],.ogm [hidden]{display:none}.ogm input{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}.ogm button{flex:0 0 auto;min-height:44px}
 .mt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--bline);align-items:center}.mt:first-child{padding-top:0}.mt button{min-height:44px}#mtList{margin-bottom:10px}
 .mt .eanw{grid-column:1/-1;display:flex;align-items:center;gap:10px}.mt .eanw label{font-size:14px;font-weight:600;white-space:nowrap;flex:0 0 150px}.mt .cpw{display:flex;gap:8px;flex:1 1 auto;min-width:0}.mt .cpw>*{flex:1 1 0;min-width:0}.mt .eanw+.eanw{margin-top:-2px}
@@ -602,20 +603,27 @@ async function ocrApplyUnit(){
 /* Documents du locataire (PDF) : bail signé et preuve d'enregistrement myMinFin */
 const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail signé (PDF)',what:'le bail signé',name:'bail.pdf'},
  {k:'reg',blk:'lease',pre:'registration',col:'registration_file',l:'Relation d’Enregistrement (myMinFin, PDF)',what:'la relation d’enregistrement',name:'enregistrement.pdf'},
- {k:'mission',blk:'edl',pre:'mission',col:'mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission.pdf'},
+ {k:'mission',blk:'edl',na:'entry_no_mission',pre:'mission',col:'mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission.pdf'},
  {k:'edl',blk:'edl',pre:'entry_report',col:'entry_report_file',l:'PV de l’État des Lieux d’Entrée (PDF)',what:'le PV de l’état des lieux',name:'pv-etat-des-lieux.pdf'},
- {k:'omission',blk:'edlO',pre:'exit_mission',col:'exit_mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission-sortie.pdf'},
+ {k:'omission',blk:'edlO',na:'exit_no_mission',pre:'exit_mission',col:'exit_mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission-sortie.pdf'},
  {k:'oedl',blk:'edlO',pre:'exit_report',col:'exit_report_file',l:'PV de l’État des Lieux de Sortie (PDF)',what:'le PV de l’état des lieux de sortie',name:'pv-etat-des-lieux-sortie.pdf'},
  {k:'valo',blk:'edlO',pre:'valuation',col:'valuation_file',l:'Valorisation (PDF)',what:'la valorisation',name:'valorisation.pdf'}];
-let docSt={};
+let docSt={}, naSt={};
+/* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
+const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_photos','exit_no_photos'];
+const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+col+'"'+(naSt[col]?' checked':'')+'> '+l+'</label>';
+function naWire(){ for(const i of $('extra').querySelectorAll('input[data-na]')) i.addEventListener('change',()=>{ naSt[i.dataset.na]=i.checked; naDim(); blockStatus(); }); naDim(); }
+function naDim(){ for(const d of TEN_DOCS) if(d.na) $('docB_'+d.k)?.classList.toggle('naOn',!!naSt[d.na]);
+ for(const k of ['in','out']){ for(const b of ['edlZ','edlPh']) $(eid(k,b))?.classList.toggle('naOn',!!naSt[EDLS[k].kind+'_no_photos']); } }
 function renderLease(r){
  for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
- const docH=d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b></div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
+ naSt={}; for(const c of NA_COLS) naSt[c]=!!(r&&r[c]); naSt.__orig={...naSt};
+ const docH=d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b>'+(d.na?naBox(d.na,'Pas d’ordre de mission'):'')+'</div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
  $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</section>'+
   '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+edlHtml('in')+'</section>'+
   '<section class="blk" id="edlOX"><h3 class="blkh">État des Lieux de Sortie</h3>'+TEN_DOCS.filter(d=>d.blk==='edlO').map(docH).join('')+edlHtml('out')+'</section>');
  for(const d of TEN_DOCS) drawTenDoc(d.k);
- edlInit(r,'in'); edlInit(r,'out');
+ edlInit(r,'in'); edlInit(r,'out'); naWire();
 }
 const drawLease=()=>drawTenDoc('lease');
 /* pas d'enregistrement myMinFin pour un commerce, un hall ou un garage */
@@ -642,6 +650,7 @@ function drawTenDoc(k){
 }
 async function saveLease(id){
  if(!UUID.test(id)) return; const S=sb.storage.from(DOC_BUCKET);
+ const o=naSt.__orig||{}, ch={}; for(const c of NA_COLS) if(c in naSt&&!!naSt[c]!==!!o[c]) ch[c]=!!naSt[c]; if(Object.keys(ch).length) ok(await sb.from('tenant').update(ch).eq('id',id));
  for(const d of TEN_DOCS){ const st=docSt[d.k]; if(!st) continue; const old=st.cur&&st.cur.path;
   if(st.new){ const path='tenant/'+id+'/'+d.pre+'_'+Date.now()+'.pdf';
    ok(await S.upload(path,new Blob([st.new],{type:'application/pdf'}),{contentType:'application/pdf'}));
@@ -656,7 +665,7 @@ const EDLS={in:{kind:'entry',sfx:'',blk:'edl'},out:{kind:'exit',sfx:'O',blk:'edl
 const edlNew=()=>({cur:[],add:[],del:new Set(),busy:0,ready:false});
 let edlSt={in:edlNew(),out:edlNew()};
 const eid=(k,b)=>b+EDLS[k].sfx, edlBusy=()=>edlSt.in.busy+edlSt.out.busy;
-function edlHtml(k){ const s=EDLS[k].sfx; return '<div class="doc"><div class="dlh"><b class="dl">Photos <span class="s" id="phN'+s+'"></span></b> <button type="button" class="lnk" id="phAll'+s+'" hidden>Retirer toutes les photos</button></div><div id="edlPh'+s+'" class="phg"></div>'+
+function edlHtml(k){ const s=EDLS[k].sfx; return '<div class="doc"><div class="dlh"><b class="dl">Photos <span class="s" id="phN'+s+'"></span></b> <button type="button" class="lnk" id="phAll'+s+'" hidden>Retirer toutes les photos</button>'+naBox(EDLS[k].kind+'_no_photos','Pas de photos')+'</div><div id="edlPh'+s+'" class="phg"></div>'+
   '<label class="drop" id="edlZ'+s+'" tabindex="0" aria-label="Ajouter des photos"><input type="file" id="edlI'+s+'" multiple accept="image/*,.zip,application/zip" hidden><b>Déposez les photos ici</b><span>plusieurs à la fois, ou un dossier compressé (ZIP), ou cliquez pour les choisir</span></label>'+
   '<span class="s" id="edlS'+s+'" role="status"></span><span class="e" id="edlE'+s+'" role="alert"></span></div>'; }
 async function unzipImages(file){
@@ -870,7 +879,7 @@ const MODULES=[
   intro:'',
   search:'Rechercher : nom, prénom, société, email, téléphone ou unité',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')), defSort:0,
-  more:['candidate_id',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name'])],
+  more:['candidate_id',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name']),...NA_COLS],
   fields:[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
@@ -1612,7 +1621,7 @@ function blockDone(blk){
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
- if(blk.id==='edlX'||blk.id==='edlOX'){ const k=blk.id==='edlX'?'in':'out'; return edlCount(k)>0&&TEN_DOCS.filter(d=>d.blk===EDLS[k].blk).every(d=>{ const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
+ if(blk.id==='edlX'||blk.id==='edlOX'){ const k=blk.id==='edlX'?'in':'out'; return (edlCount(k)>0||!!naSt[EDLS[k].kind+'_no_photos'])&&TEN_DOCS.filter(d=>d.blk===EDLS[k].blk).every(d=>{ if(d.na&&naSt[d.na]) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='leaseX'){ const need=regNeeded(), h=$('docN_reg'); if(h) h.textContent=need?'':' — non requis pour un commerce, un hall ou un garage';
   return TEN_DOCS.filter(d=>d.blk==='lease').every(d=>{ if(d.k==='reg'&&!need) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
