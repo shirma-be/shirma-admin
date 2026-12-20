@@ -402,6 +402,21 @@ function tenComplete(r){
  if(!(ph||r.entry_no_photos)||TEN_DOCS.filter(d=>d.blk==='edl').some(d=>!r[d.col]&&!(d.na&&r[d.na]))) miss.push('état des lieux d’entrée');
  return miss;
 }
+/* unité complète : mêmes règles que les blocs verts de sa fiche */
+function unitMissing(u){
+ const m=[], rs=(data.pieces||[]).filter(x=>x.unit_id===u.id), ms=(data.compteurs||[]).filter(x=>x.unit_id===u.id), cs=(data.charges||[]).filter(x=>x.unit_id===u.id);
+ if(!u.building_id||!u.unit_number||!u.unit_type||!u.peb||(u.peb!=='NA'&&!u.peb_date)) m.push('informations générales');
+ if(!rs.length||rs.some(x=>!x.room_type||!(x.quantity>=1&&x.quantity<=99))) m.push('composition');
+ if(!ms.length||ms.some(x=>!x.meter_number||!x.company||(EAN_TYPES.has(x.meter_type)&&!(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))))) m.push('compteurs');
+ if(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference)) m.push('finance');
+ if(u.lease_type!=='Non Applicable'&&!(u.lease_type&&u.move_in_date&&u.move_out_date&&u.move_out_date>u.move_in_date&&u.rent_amount>0&&u.rent_due_day&&u.deposit_amount>0)) m.push('bail');
+ if(cs.length?cs.some(x=>!(x.monthly_amount>0)):!u.charges_not_applicable) m.push('charges');
+ if(!UNIT_DOCS.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents');
+ return m;
+}
+function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
+const okDot=(ok,tip)=>ok?'<span class="okc yes" role="img" title="'+esc(tip)+'" aria-label="Complet">✓</span>':'<span class="okc no" role="img" title="'+esc(tip)+'" aria-label="Incomplet">✕</span>';
+const bldOkHtml=b=>{ const n=(data.unites||[]).filter(u=>u.building_id===b.id).length, m=bldMissing(b); return okDot(n>0&&!m.length,!n?'Aucune unité':m.length?'À compléter : '+m.map(x=>x[0]+' ('+x[1].join(', ')+')').join(' ; '):'Toutes les unités sont complètes'); };
 const tenOkHtml=r=>{ const m=tenComplete(r); return m.length?'<span class="okc no" role="img" title="À compléter : '+esc(m.join(', '))+'" aria-label="Incomplet">✕</span>':'<span class="okc yes" role="img" title="Tous les blocs sont complets" aria-label="Complet">✓</span>'; };
 const tenPersonsOf=id=>(data.tenPersons||[]).filter(x=>x.tenant_id===id).sort((a,b)=>a.position-b.position);
 const upName=v=>String(v||'').trim().toLocaleUpperCase('fr');
@@ -932,7 +947,7 @@ const MODULES=[
    {k:'barrier_code',l:'Code Barrière',max:40,opt:1,hint:'Facultatif'}],
   more:['photo_file','photo_thumb'], extra:{render:renderPhoto, after:savePhoto}, onDelete:dropPhoto,
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
-   ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+   ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Complet',bldOkHtml,'',{key:r=>(data.unites||[]).some(u=>u.building_id===r.id)&&!bldMissing(r).length?0:1}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country',r=>entName(r.legal_entity_id)],
   figs:rs=>[[rs.length,'immeubles (IP-I)'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).filter(u=>u.unit_type!=='Commun').length,'unités (IP-U)']]},
  {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
