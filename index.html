@@ -780,7 +780,9 @@ function personsCheck(early){
   if(x.person_type==='physique'&&(!x.last_name||!x.first_name)){ err='Personne '+(i+1)+' : le nom et le prénom sont obligatoires.'; break; }
   if(x.person_type==='morale'&&!x.company_name){ err='Personne '+(i+1)+' : la dénomination de la société est obligatoire.'; break; }
   if(x.phone&&!phoneOk(x.phone)){ err='Personne '+(i+1)+' : '+PHONE_ERR.charAt(0).toLowerCase()+PHONE_ERR.slice(1); break; }
-  if(!x._idok){ const sp=idSpec(x.nationality,x.person_type==='morale'?'co':'nn'); err='Personne '+(i+1)+' : '+sp.l.charAt(0).toLowerCase()+sp.l.slice(1)+' invalide'+(sp.err?' ('+sp.err+')':'')+'.'; break; }
+  if(!x._idok){ const sp=idSpec(x.nationality,x.person_type==='morale'?'co':'nn'), raw=x.person_type==='morale'?x.enterprise_number:x.national_number, c=raw&&sp.ph?sp.clean(raw):'', full=c&&c.length===sp.clean(sp.ph).length;
+   /* bonne longueur mais clé de contrôle fausse : le numéro contient une erreur */
+   err='Personne '+(i+1)+' : '+sp.l.charAt(0).toLowerCase()+sp.l.slice(1)+' invalide'+(full?' : le nombre de chiffres est correct, mais la clé de contrôle ne correspond pas. Un chiffre est probablement erroné, vérifiez-le sur le document officiel':(sp.err?' ('+sp.err+')':''))+'.'; break; }
   if(x.postal_code&&x.country==='BE'&&!/^\d{4}$/.test(x.postal_code)){ err='Personne '+(i+1)+' : code postal belge invalide (4 chiffres, ex. 1000).'; break; }
   if(x.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)){ err='Personne '+(i+1)+' : adresse email invalide (ex. nom@exemple.be).'; break; } }
  return err;
