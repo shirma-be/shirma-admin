@@ -479,7 +479,11 @@ function leaseParse(text){
   if(WHO_L.test(bare)||CO_L.test(bare)){ if(curB.length) chunks.push(curB); curB=[bare]; continue; }
   if(l) curB.push(l); }
  if(curB.length) chunks.push(curB);
- const addr=(p,a)=>{ a=a.replace(/\.\s*$/,'').trim(); const tail=/\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/.source, am=a.match(new RegExp('^(.*?),\\s*([0-9]+[A-Za-z]?)'+tail))||a.match(new RegExp('^(.+)\\s+([0-9]+[A-Za-z]?)'+tail));
+ const addr=(p,a)=>{ a=a.replace(/\.\s*$/,'').trim();
+  /* pays entre parenthèses en fin d'adresse : « … 39800 BERSAILLIN (France) » */
+  const pm=a.match(/\s*\(([^)]{3,30})\)\s*$/); if(pm&&typeof NATS!=='undefined'){ const n=NATS.find(([c,t])=>c!=='XX'&&deacc(t).toLowerCase()===deacc(pm[1]).toLowerCase().trim()); if(n){ p.country=n[0]; a=a.slice(0,pm.index).trim(); } }
+  const am0=a.match(/^(.*?),\s*([0-9]+[A-Za-z]?)(?:\s*\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+(?:[àa]\s+)?(\d{4,5})\s+(.+)$/);
+  if(am0){ p.street=am0[1].trim().replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); p.street_number=am0[2]; if(am0[3]) p.box=deacc(am0[3]).toUpperCase(); p.postal_code=am0[4]; p.city=am0[5].trim(); if(p.country&&p.country!=='BE') p.city=p.city.replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); return; } const tail=/\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/.source, am=a.match(new RegExp('^(.*?),\\s*([0-9]+[A-Za-z]?)'+tail))||a.match(new RegExp('^(.+)\\s+([0-9]+[A-Za-z]?)'+tail));
   if(am){ p.street=am[1].trim().replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); } };
  const contact=(p,rest)=>{ const tel=rest.match(/(?:T[ée]l|GSM)\.?\s*:?\s*(\+?[0-9][0-9 .\/]{7,18}[0-9])/i); if(tel) p.phone=tel[1];
   const ml=rest.match(/(?:Mail|E-?mail)\s*:?\s*([^\s@]+@[^\s@]+\.[a-z]{2,})/i); if(ml) p.email=ml[1].toLowerCase(); };
@@ -498,7 +502,10 @@ function leaseParse(text){
   const words=(m?m[1]:nmOnly[1]).trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
   const p={person_type:'physique',nationality:'BE',last_name:up.length?up.join(' '):words.slice(-1).join(' '),first_name:up.length?low.join(' '):words.slice(0,-1).join(' '),country:'BE'};
   if(m) addr(p,m[2]);
-  const nn=rest.match(/N[°o]\s*Nat\.?\s*:?\s*([0-9 .\-\/]{11,24})/i); if(nn){ const d=nn[1].replace(/\D/g,''); if(d.length===11) p.national_number=d; }
+  const nn=rest.match(/N[°o]\s*Nat\.?\s*:?\s*([0-9 .\-\/]{11,30})/i); if(nn){ const d=nn[1].replace(/\D/g,'');
+   if(d.length===11) p.national_number=d;
+   /* numéro de sécurité sociale français (15 chiffres) : nationalité française */
+   else if(d.length===15&&/^[12]/.test(d)&&(typeof ID_FMT==='undefined'||ID_FMT.FR.nn.ok(d))){ p.national_number=d; p.nationality='FR'; } }
   contact(p,rest); out.persons.push(p); }
  const L=out.lease, f=deacc(flat).toLowerCase();
  const pro=/entrepot|bureaux|surface commerciale|local commercial/.test(f.slice(0,400));
