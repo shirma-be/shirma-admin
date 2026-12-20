@@ -607,7 +607,7 @@ function renderLease(r){
  const docH=d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b></div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
  $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</section>'+
   '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+
-  '<div class="doc"><div class="dlh"><b class="dl">Photos <span class="s" id="phN"></span></b></div><div id="edlPh" class="phg"></div>'+
+  '<div class="doc"><div class="dlh"><b class="dl">Photos <span class="s" id="phN"></span></b> <button type="button" class="lnk" id="phAll" hidden>Retirer toutes les photos</button></div><div id="edlPh" class="phg"></div>'+
   '<label class="drop" id="edlZ" tabindex="0" aria-label="Ajouter des photos"><input type="file" id="edlI" multiple accept="image/*,.zip,application/zip" hidden><b>Déposez les photos ici</b><span>plusieurs à la fois, ou un dossier compressé (ZIP), ou cliquez pour les choisir</span></label>'+
   '<span class="s" id="edlS" role="status"></span><span class="e" id="edlE" role="alert"></span></div></section>');
  for(const d of TEN_DOCS) drawTenDoc(d.k);
@@ -679,6 +679,8 @@ async function edlInit(r){
  z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
  z.addEventListener('dragleave',()=>z.classList.remove('over'));
  z.addEventListener('drop',e=>{e.preventDefault(); z.classList.remove('over'); edlTake([...e.dataTransfer.files]);});
+ $('phAll').addEventListener('click',()=>{ if(edl.busy){ toast('Attendez la fin de la préparation des photos.'); return; } const n=edlCount(); if(!n||!confirm('Retirer les '+n+' photos ? Elles seront supprimées à l’enregistrement.')) return;
+  for(const x of edl.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } edl.add=[]; for(const x of edl.cur) edl.del.add(x.id); $('edlS').textContent=''; $('edlE').textContent=''; edlDraw(); blockStatus(); });
  $('edlPh').addEventListener('click',async e=>{ const t=e.target.closest('.ph'); if(!t) return; const i=+t.dataset.i, isNew=t.dataset.n==='1';
   if(e.target.closest('.phX')){ if(isNew){ URL.revokeObjectURL(edl.add[i].url); edl.add.splice(i,1); } else edl.del.add(edl.cur[i].id); edlDraw(); blockStatus(); return; }
   if(isNew){ window.open(edl.add[i].big,'_blank'); return; }
@@ -691,7 +693,7 @@ async function edlInit(r){
 }
 function edlDraw(){ const g=$('edlPh'); if(!g) return; const cur=edl.cur.map((x,i)=>edl.del.has(x.id)?'':'<div class="ph" data-i="'+i+'"><img alt="'+esc(x.name||'Photo')+'" loading="lazy" src="'+esc(x.url||'')+'" title="Ouvrir en grand"><button type="button" class="phX" aria-label="Retirer cette photo" title="Retirer">×</button></div>').join('');
  const add=edl.add.map((x,i)=>'<div class="ph nw" data-i="'+i+'" data-n="1"><img alt="'+esc(x.name)+' (nouvelle)" src="'+x.url+'" title="Ouvrir en grand"><button type="button" class="phX" aria-label="Retirer cette photo" title="Retirer">×</button></div>').join('');
- g.innerHTML=cur+add; const n=edlCount(); $('phN').textContent=n?'('+n+(edl.add.length?', dont '+edl.add.length+' nouvelle'+(edl.add.length>1?'s':'')+', envoyées à l’enregistrement':'')+')':''; }
+ g.innerHTML=cur+add; const n=edlCount(); if($('phAll')) $('phAll').hidden=n<2; $('phN').textContent=n?'('+n+(edl.add.length?', dont '+edl.add.length+' nouvelle'+(edl.add.length>1?'s':'')+', envoyées à l’enregistrement':'')+')':''; }
 const edlCount=()=>edl.cur.filter(x=>!edl.del.has(x.id)).length+edl.add.length;
 async function edlTake(files){
  const E=$('edlE'), S=$('edlS'); E.textContent=''; let list=[], bad=0; const zipErr=[];
