@@ -1494,7 +1494,7 @@ function blockDone(blk){
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
- if(blk.id==='leaseX') return !!docSt.lease&&(!!docSt.lease.new||(!!docSt.lease.cur&&!docSt.lease.drop));
+ if(blk.id==='leaseX') return TEN_DOCS.every(d=>{ const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); });
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
