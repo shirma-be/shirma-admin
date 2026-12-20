@@ -646,7 +646,7 @@ async function saveLease(id){
   }else if(st.drop&&old){ ok(await sb.from('tenant').update({[d.col]:null,[d.col+'_name']:null}).eq('id',id)); await S.remove([old]); } }
  docSt={};
 }
-/* Photos de l'état des lieux : réduites dans le navigateur (JPEG 1600 px + vignette 320 px), stockées dans le bucket privé « inspection-photos » */
+/* Photos de l'état des lieux : réduites dans le navigateur (JPEG 2560 px + vignette 320 px), stockées dans le bucket privé « inspection-photos » */
 const EDL_BUCKET='inspection-photos', EDL_MAX=400, IMG_RE=/\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?)$/i;
 let edl={cur:[],add:[],del:new Set(),busy:0,ready:false};
 async function unzipImages(file){
@@ -689,7 +689,7 @@ async function edlTake(files){
   for(const f of files){ if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){ S.textContent='Ouverture de '+f.name+'…'; try{ list.push(...await unzipImages(f)); }catch(e){ bad++; } } else if(/^image\//.test(f.type)||IMG_RE.test(f.name)) list.push(f); else bad++; }
   const room=EDL_MAX-edlCount(); if(list.length>room){ E.textContent='Maximum '+EDL_MAX+' photos : '+(list.length-room)+' n’ont pas été ajoutées.'; list=list.slice(0,Math.max(0,room)); }
   let k=0; for(const f of list){ S.textContent='Préparation des photos… '+(++k)+' / '+list.length;
-   try{ const big=await toJpeg(f,1600,.82), small=await toJpeg(f,320,.75); edl.add.push({big:URL.createObjectURL(big),blob:big,small,url:URL.createObjectURL(small),name:f.name.slice(0,255)}); if(k%8===0) edlDraw(); }catch(e){ bad++; } }
+   try{ const big=await toJpeg(f,2560,.85), small=await toJpeg(f,320,.75); edl.add.push({big:URL.createObjectURL(big),blob:big,small,url:URL.createObjectURL(small),name:f.name.slice(0,255)}); if(k%8===0) edlDraw(); }catch(e){ bad++; } }
   edlDraw(); blockStatus(); S.textContent=list.length?list.length-0+' photo'+(list.length>1?'s':'')+' prête'+(list.length>1?'s':'')+'.':'';
   if(bad) E.textContent=(E.textContent?E.textContent+' ':'')+bad+' fichier'+(bad>1?'s n’ont':' n’a')+' pas pu être lu'+(bad>1?'s':'')+' (formats acceptés : JPEG, PNG, WebP ou un ZIP de photos).';
  } finally { edl.busy--; }
