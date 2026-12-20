@@ -132,7 +132,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .rmAddW{position:relative;display:inline-block}
 .pick{position:absolute;left:0;bottom:calc(100% + 4px);z-index:8;width:min(320px,80vw);max-height:min(360px,60vh);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 34 58/.2);padding:4px;display:flex;flex-direction:column}
 .pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
-.amt{position:relative}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.amt{position:relative}.amt.mo::after{content:'mois'}.amt.mo input{padding-right:52px}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
 .cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}.cpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cpH [hidden]{display:none}.cpS2{margin-top:6px}.idc,.cpS2{grid-column:1/-1}.psZ{display:grid;gap:6px;grid-column:1/-1}.psZ[hidden]{display:none}.psL{list-style:none;margin:0;padding:0;display:grid;gap:4px}.psL li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}.psL li>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.idc{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.idc[hidden],.cpS2[hidden]{display:none}.idS{display:grid;gap:4px;align-content:start}.idL{font-size:13px;color:var(--mute)}.idImg{width:100%;max-height:140px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.idB{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}.idS .drop{padding:12px 8px}.cpMv{display:flex;gap:14px}.cpG{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.cpG label{display:grid;gap:4px;font-size:14px}.cpG label.w{grid-column:1/-1}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.doc+.doc{margin-top:18px}.dlh{align-items:center!important}.dlh .na{margin:0 0 0 auto;align-items:center;font-weight:400;white-space:nowrap;flex:none}.dlh .dl.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.naOn{opacity:.5}
@@ -173,7 +173,6 @@ main.band{padding-bottom:96px}
 @media(max-width:600px){.card form{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 .okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}
-.fw{grid-column:1/-1;margin:-8px 0 4px;font-size:13px;color:#4a5568}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -320,18 +319,14 @@ const dateIn=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 const NOTICE_DEF={'Bail Longue Durée (9 Ans)':3,'Bail Courte Durée (1 An)':3,'Convention Garage':1,'Convention Hall':1,'Bail Commercial':6};
 const addYears=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setFullYear(d.getFullYear()+n); return d.toISOString().slice(0,10); };
 const addMonths=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setMonth(d.getMonth()+n); return d.toISOString().slice(0,10); };
-/* ce que coûte un départ anticipé du locataire à la date du jour : se met à jour avec le temps */
-function noticeInfo(type,start,today){
+/* indemnité de départ anticipé du locataire, en mois de loyer, à la date du jour (se met à jour avec le temps) ; null = sans objet */
+function noticeIndem(type,start,today){
  today=today||new Date().toISOString().slice(0,10);
- if(!type||type==='Non Applicable') return '';
- if(type==='Convention Garage'||type==='Convention Hall') return 'Convention : préavis contractuel, sans indemnité légale.';
- if(!start) return 'Indiquez la date d’entrée pour calculer l’indemnité de départ anticipé.';
- if(type==='Bail Courte Durée (1 An)') return 'Départ anticipé du locataire : préavis de 3 mois + indemnité de 1 mois de loyer.';
- if(type==='Bail Longue Durée (9 Ans)'){ let y=0; while(y<3&&addYears(start,y+1)<=today) y++;
-  return y<3?'Aujourd’hui ('+['1re','2e','3e'][y]+' année) : préavis de 3 mois + indemnité de '+(3-y)+' mois de loyer (jusqu’au '+dateIn(addYears(start,y+1))+').':'Aujourd’hui (après 3 ans) : préavis de 3 mois, sans indemnité.'; }
- if(type==='Bail Commercial'){ let k=1; while(addMonths(addYears(start,3*k),-6)<today) k++; const end=addYears(start,3*k);
-  return 'Résiliation possible en fin de triennat seulement : prochaine échéance le '+dateIn(end)+', préavis à donner au plus tard le '+dateIn(addMonths(end,-6))+'.'; }
- return '';
+ if(!type||type==='Non Applicable'||type==='Convention Garage'||type==='Convention Hall') return null;
+ if(type==='Bail Courte Durée (1 An)') return 1;
+ if(type==='Bail Commercial') return 0;
+ if(!start) return null;
+ let y=0; while(y<3&&addYears(start,y+1)<=today) y++; return 3-y;
 }
 const LEASE_LEN={'Bail Longue Durée (9 Ans)':{y:9},'Bail Courte Durée (1 An)':{y:1},'Convention Garage':{m:1},'Convention Hall':{y:1},'Bail Commercial':{y:9}};
 /* end = entry + duration - 1 day (01/09/2026 + 9 ans -> 31/08/2035) */
@@ -1372,7 +1367,7 @@ function renderFin(r){
   fe('finChg','Montant Charges','<div class="amt"><input id="finChg" readonly tabindex="-1" placeholder="—" title="Somme des charges mensuelles (bloc Charges), non modifiable" value=""></div>')+
   fe('finDue','Loyer dû au plus tard le','<select id="finDue"><option value="">Choisir…</option>'+Array.from({length:31},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===r?.rent_due_day?' selected':'')+'>'+n+(n===1?'er':'')+' du mois</option>').join('')+'</select>')+
   fe('finNotice','Durée Préavis','<select id="finNotice" title="Préavis du locataire, rempli d’après le type de bail, modifiable."><option value="">Choisir…</option>'+[1,2,3,4,5,6,7,8,9,10,11,12,18,24].map(n=>'<option value="'+n+'"'+(n===(r?.notice_months||NOTICE_DEF[r?.lease_type])?' selected':'')+'>'+n+' mois</option>').join('')+'</select>')+
-  '<small class="fw" id="finNoticeH"></small>'+
+  fe('finIndem','Indemnité Départ Anticipé','<div class="amt mo"><input id="finIndem" readonly tabindex="-1" placeholder="—" title="Calculée d’après le type de bail, la date d’entrée et la date du jour (bail 9 ans : 3, 2 puis 1 mois de loyer les trois premières années ; courte durée : 1 mois), non modifiable" value=""></div>')+
   fe('finMonths','Montant de la Caution','<div class="dep"><select id="finMonths" aria-label="Caution : nombre de mois de loyer"><option value="">Pas de caution</option>'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+(n===mo?' selected':'')+'>'+n+' mois de loyer</option>').join('')+'</select><div class="amt"><input id="finDep" readonly tabindex="-1" aria-label="Montant de la caution" value=""></div></div>','La caution est toujours un nombre entier de mois de loyer.')+
   fe('finExp','État des Lieux (expert)','<select id="finExp">'+expOpts(r?.inspection_expert_id)+'</select><div class="expLinks" id="finExpLinks"><button type="button" class="lnk" id="finExpAdd">+ Ajouter un expert à la liste</button><button type="button" class="lnk" id="finExpEdit">Modifier cet expert</button><button type="button" class="lnk dl" id="finExpDel">Supprimer cet expert</button></div>'+
    '<div class="expNew" id="finExpConf" hidden><span id="finExpConfT"></span><div class="expBtns"><button type="button" class="del" id="finExpConfOk">Oui, supprimer</button><button type="button" id="finExpConfNo">Non</button></div></div>'+
@@ -1392,7 +1387,7 @@ function renderFin(r){
  $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
  let noticeAuto=NOTICE_DEF[r?.lease_type]?String(NOTICE_DEF[r?.lease_type]):'';
  const noticeCalc=()=>{ const t=$('finLease').value, n=$('finNotice'), nv=NOTICE_DEF[t]?String(NOTICE_DEF[t]):''; if(nv){ if(!n.value||n.value===noticeAuto) n.value=nv; noticeAuto=nv; }
-  $('finNoticeH').textContent=noticeInfo(t,dateIso($('finDate').value)||dateIso($('finSign').value)); };
+  const i=noticeIndem(t,dateIso($('finDate').value)||dateIso($('finSign').value)); $('finIndem').value=i===null?'':String(i); };
  $('finLease').addEventListener('change',()=>{ outCalc(); noticeCalc(); }); $('finDate').addEventListener('input',noticeCalc); $('finSign').addEventListener('input',noticeCalc); noticeCalc();
  $('finSign').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  $('finEdlDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
