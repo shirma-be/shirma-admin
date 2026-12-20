@@ -603,14 +603,14 @@ async function ocrApplyUnit(){
 /* Documents du locataire (PDF) : bail signé et preuve d'enregistrement myMinFin */
 const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail signé (PDF)',what:'le bail signé',name:'bail.pdf'},
  {k:'reg',blk:'lease',pre:'registration',col:'registration_file',l:'Relation d’Enregistrement (myMinFin, PDF)',what:'la relation d’enregistrement',name:'enregistrement.pdf'},
- {k:'mission',blk:'edl',na:'entry_no_mission',pre:'mission',col:'mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission.pdf'},
- {k:'edl',blk:'edl',pre:'entry_report',col:'entry_report_file',l:'PV de l’État des Lieux d’Entrée (PDF)',what:'le PV de l’état des lieux',name:'pv-etat-des-lieux.pdf'},
- {k:'omission',blk:'edlO',na:'exit_no_mission',pre:'exit_mission',col:'exit_mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission-sortie.pdf'},
- {k:'oedl',blk:'edlO',pre:'exit_report',col:'exit_report_file',l:'PV de l’État des Lieux de Sortie (PDF)',what:'le PV de l’état des lieux de sortie',name:'pv-etat-des-lieux-sortie.pdf'},
+ {k:'mission',blk:'edl',na:'entry_no_mission',naL:'Pas d’ordre de mission',pre:'mission',col:'mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission.pdf'},
+ {k:'edl',blk:'edl',na:'entry_no_report',naL:'Pas de PV d’état des lieux',pre:'entry_report',col:'entry_report_file',l:'PV de l’État des Lieux d’Entrée (PDF)',what:'le PV de l’état des lieux',name:'pv-etat-des-lieux.pdf'},
+ {k:'omission',blk:'edlO',na:'exit_no_mission',naL:'Pas d’ordre de mission',pre:'exit_mission',col:'exit_mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission-sortie.pdf'},
+ {k:'oedl',blk:'edlO',na:'exit_no_report',naL:'Pas de PV d’état des lieux',pre:'exit_report',col:'exit_report_file',l:'PV de l’État des Lieux de Sortie (PDF)',what:'le PV de l’état des lieux de sortie',name:'pv-etat-des-lieux-sortie.pdf'},
  {k:'valo',blk:'edlO',pre:'valuation',col:'valuation_file',l:'Valorisation (PDF)',what:'la valorisation',name:'valorisation.pdf'}];
 let docSt={}, naSt={};
 /* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
-const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_photos','exit_no_photos'];
+const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_report','exit_no_report','entry_no_photos','exit_no_photos'];
 const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+col+'"'+(naSt[col]?' checked':'')+'> '+l+'</label>';
 function naWire(){ for(const i of $('extra').querySelectorAll('input[data-na]')) i.addEventListener('change',()=>{ naSt[i.dataset.na]=i.checked; naDim(); blockStatus(); }); naDim(); }
 function naDim(){ for(const d of TEN_DOCS) if(d.na) $('docB_'+d.k)?.classList.toggle('naOn',!!naSt[d.na]);
@@ -618,7 +618,7 @@ function naDim(){ for(const d of TEN_DOCS) if(d.na) $('docB_'+d.k)?.classList.to
 function renderLease(r){
  for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
  naSt={}; for(const c of NA_COLS) naSt[c]=!!(r&&r[c]); naSt.__orig={...naSt};
- const docH=d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b>'+(d.na?naBox(d.na,'Pas d’ordre de mission'):'')+'</div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
+ const docH=d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b>'+(d.na?naBox(d.na,d.naL):'')+'</div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
  $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</section>'+
   '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+edlHtml('in')+'</section>'+
   '<section class="blk" id="edlOX"><h3 class="blkh">État des Lieux de Sortie</h3>'+TEN_DOCS.filter(d=>d.blk==='edlO').map(docH).join('')+edlHtml('out')+'</section>');
