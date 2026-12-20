@@ -569,7 +569,7 @@ async function ocrRun(file){
   const u=(data.unites||[]).filter(x=>x.unit_type!=='Commun'&&x.unit_code&&fn.includes(norm(x.unit_code))).sort((a,b)=>b.unit_code.length-a.unit_code.length)[0];
   if(u&&!$('f_unit_id').value){ $('f_unit_id').value=u.id; got.push('l’unité '+u.unit_code); }
   /* Bail signé */
-  if(!word&&!leaseSt.new&&!leaseSt.cur){ leaseSt.new=file; leaseSt.drop=false; drawLease(); got.push('le PDF comme bail signé'); }
+  if(!word&&!docSt.lease.new&&!docSt.lease.cur){ docSt.lease.new=file; docSt.lease.drop=false; drawLease(); got.push('le PDF comme bail signé'); }
   /* Données du bail, pour le bloc Bail de l'unité */
   const L={...r.lease}; if(L.expert){ const e=(data.experts||[]).find(x=>norm(x.name).includes(norm(L.expert))||norm(L.expert).includes(norm(x.name))); if(e) L.inspection_expert_id=e.id; } delete L.expert;
   ocrLease=L; const ks=Object.keys(OCR_LABELS).filter(k=>L[k]!=null&&L[k]!=='');
@@ -595,40 +595,45 @@ async function ocrApplyUnit(){
  return warn;
 }
 /* ---------- Bail signé (PDF) d'un locataire ---------- */
-let leaseSt={new:null,drop:false,cur:null};
+/* Documents du locataire (PDF) : bail signé et preuve d'enregistrement myMinFin */
+const TEN_DOCS=[{k:'lease',col:'lease_file',l:'Bail signé (PDF)',what:'le bail signé',name:'bail.pdf'},
+ {k:'reg',col:'registration_file',l:'Relation d’Enregistrement (myMinFin, PDF)',what:'la relation d’enregistrement',name:'enregistrement.pdf'}];
+let docSt={};
 function renderLease(r){
- leaseSt={new:null,drop:false,cur:r&&r.lease_file?{path:r.lease_file,name:r.lease_file_name||'bail.pdf'}:null};
- $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3><div class="doc"><div class="dlh"><b class="dl">Bail signé (PDF)</b></div><div id="leaseB"></div><span class="e" id="leaseE" role="alert"></span></div></section>');
- drawLease();
+ for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
+ $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.map(d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'</b></div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>').join('')+'</section>');
+ for(const d of TEN_DOCS) drawTenDoc(d.k);
 }
-function drawLease(){
- const st=leaseSt, has=!!(st.new||(st.cur&&!st.drop)), name=st.new?st.new.name:st.cur?st.cur.name:'';
- $('leaseB').innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
-   '<span class="sp"></span>'+(!st.new?'<button type="button" id="leaseV">Voir</button>':'')+'<button type="button" class="del" id="leaseR">Retirer</button></div>':
-   (st.drop?'<p class="s">Le bail sera retiré à l’enregistrement. <button type="button" class="lnk" id="leaseU">Annuler</button></p>':''))+
-  '<label class="drop'+(has?' sm':'')+'" id="leaseZ" tabindex="0" aria-label="'+(has?'Remplacer le bail signé':'Ajouter le bail signé')+'"><input type="file" id="leaseI" accept="application/pdf,.pdf" hidden>'+
-  '<b>'+(has?'Remplacer le PDF':'Déposez le bail signé ici')+'</b><span>ou cliquez pour le choisir (PDF, 10 Mo maximum)</span></label>';
- const z=$('leaseZ'), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
-  $('leaseE').textContent=err; if(err) return; st.new=f; st.drop=false; drawLease(); };
- $('leaseI').addEventListener('change',e=>take(e.target.files[0]));
- z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('leaseI').click();}});
+const drawLease=()=>drawTenDoc('lease');
+function drawTenDoc(k){
+ const d=TEN_DOCS.find(x=>x.k===k), st=docSt[k], has=!!(st.new||(st.cur&&!st.drop)), name=st.new?st.new.name:st.cur?st.cur.name:'', E=$('docE_'+k);
+ $('docB_'+k).innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
+   '<span class="sp"></span>'+(!st.new?'<button type="button" class="docV">Voir</button>':'')+'<button type="button" class="del docR">Retirer</button></div>':
+   (st.drop?'<p class="s">Le document sera retiré à l’enregistrement. <button type="button" class="lnk docU">Annuler</button></p>':''))+
+  '<label class="drop'+(has?' sm':'')+'" tabindex="0" aria-label="'+(has?'Remplacer ':'Ajouter ')+esc(d.what)+'"><input type="file" accept="application/pdf,.pdf" hidden>'+
+  '<b>'+(has?'Remplacer le PDF':'Déposez '+esc(d.what)+' ici')+'</b><span>ou cliquez pour le choisir (PDF, 10 Mo maximum)</span></label>';
+ const B=$('docB_'+k), z=B.querySelector('.drop'), inp=z.querySelector('input'), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
+  E.textContent=err; if(err) return; st.new=f; st.drop=false; drawTenDoc(k); blockStatus(); };
+ inp.addEventListener('change',e=>take(e.target.files[0]));
+ z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
  z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
  z.addEventListener('dragleave',()=>z.classList.remove('over'));
  z.addEventListener('drop',e=>{e.preventDefault(); z.classList.remove('over'); take(e.dataTransfer.files[0]);});
- if($('leaseR')) $('leaseR').addEventListener('click',()=>{ if(st.new) st.new=null; else st.drop=true; $('leaseE').textContent=''; drawLease(); });
- if($('leaseU')) $('leaseU').addEventListener('click',()=>{ st.drop=false; drawLease(); });
- if($('leaseV')) $('leaseV').addEventListener('click',async()=>{ const w=window.open('','_blank');
+ B.querySelector('.docR')?.addEventListener('click',()=>{ if(st.new) st.new=null; else st.drop=true; E.textContent=''; drawTenDoc(k); blockStatus(); });
+ B.querySelector('.docU')?.addEventListener('click',()=>{ st.drop=false; drawTenDoc(k); blockStatus(); });
+ B.querySelector('.docV')?.addEventListener('click',async()=>{ const w=window.open('','_blank');
   try{ const x=ok(await sb.storage.from(DOC_BUCKET).createSignedUrl(st.cur.path,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }
-  catch(e){ if(w) w.close(); $('leaseE').textContent='Impossible d’ouvrir le bail : '+errText(e); } });
+  catch(e){ if(w) w.close(); E.textContent='Impossible d’ouvrir le document : '+errText(e); } });
 }
 async function saveLease(id){
- if(!UUID.test(id)) return; const st=leaseSt, S=sb.storage.from(DOC_BUCKET), old=st.cur&&st.cur.path;
- if(st.new){ const path='tenant/'+id+'/lease_'+Date.now()+'.pdf';
-  ok(await S.upload(path,new Blob([st.new],{type:'application/pdf'}),{contentType:'application/pdf'}));
-  ok(await sb.from('tenant').update({lease_file:path,lease_file_name:st.new.name.slice(0,255)}).eq('id',id));
-  if(old) await S.remove([old]);
- }else if(st.drop&&old){ ok(await sb.from('tenant').update({lease_file:null,lease_file_name:null}).eq('id',id)); await S.remove([old]); }
- leaseSt={new:null,drop:false,cur:null};
+ if(!UUID.test(id)) return; const S=sb.storage.from(DOC_BUCKET);
+ for(const d of TEN_DOCS){ const st=docSt[d.k]; if(!st) continue; const old=st.cur&&st.cur.path, pre=d.k==='lease'?'lease':'registration';
+  if(st.new){ const path='tenant/'+id+'/'+pre+'_'+Date.now()+'.pdf';
+   ok(await S.upload(path,new Blob([st.new],{type:'application/pdf'}),{contentType:'application/pdf'}));
+   ok(await sb.from('tenant').update({[d.col]:path,[d.col+'_name']:st.new.name.slice(0,255)}).eq('id',id));
+   if(old) await S.remove([old]);
+  }else if(st.drop&&old){ ok(await sb.from('tenant').update({[d.col]:null,[d.col+'_name']:null}).eq('id',id)); await S.remove([old]); } }
+ docSt={};
 }
 function visitShow(){ const off=candNew(); for(const k of ['visit_date','visit_time','visit_agent_id']){ const f=$('f_'+k)?.closest('.f'); if(f) f.hidden=off; } if($('visitX')) $('visitX').hidden=off; }
 function visitErr(){
@@ -769,17 +774,18 @@ const MODULES=[
   intro:'',
   search:'Rechercher : nom, prénom, société, email, téléphone ou unité',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')), defSort:0,
-  more:['candidate_id','lease_file','lease_file_name'],
+  more:['candidate_id','lease_file','lease_file_name','registration_file','registration_file_name'],
   fields:[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>tenErr(), vdep:[],
   extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); return await ocrApplyUnit(); }},
-  onDelete:async r=>{ if(r.lease_file) await sb.storage.from(DOC_BUCKET).remove([r.lease_file]); },
+  onDelete:async r=>{ const f=[r.lease_file,r.registration_file].filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f); },
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
    ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
    ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join(''),'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p&&(p.email||p.phone)||null; }}],
    ['Bail signé',r=>r.lease_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>','',{key:r=>r.lease_file?0:1}],
+   ['Enregistrement',r=>r.registration_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>','',{key:r=>r.registration_file?0:1}],
    ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement','',{key:r=>r.candidate_id?'Candidature acceptée':'Encodé directement'}],
    ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap',{key:r=>r.created_at||null}]],
   keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
@@ -1488,7 +1494,7 @@ function blockDone(blk){
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
- if(blk.id==='leaseX') return !!leaseSt.new||(!!leaseSt.cur&&!leaseSt.drop);
+ if(blk.id==='leaseX') return !!docSt.lease&&(!!docSt.lease.new||(!!docSt.lease.cur&&!docSt.lease.drop));
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
