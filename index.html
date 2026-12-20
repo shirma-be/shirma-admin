@@ -172,6 +172,7 @@ main.band{padding-bottom:96px}
 @media(max-width:600px){.lkAdd{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.card form{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -375,6 +376,19 @@ let candOrig=[];
 async function loadCandPersons(){ try{ data.candPersons=ok(await sb.from('tenant_candidate_person').select('id,candidate_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,rep_last_name,rep_first_name,payslips,email,phone,street,street_number,box,postal_code,city,country,id_card_front,id_card_back')); }catch(e){ data.candPersons=[]; } }
 const personsOf=id=>(data.candPersons||[]).filter(x=>x.candidate_id===id).sort((a,b)=>a.position-b.position);
 async function loadTenPersons(){ try{ data.tenPersons=ok(await sb.from('tenant_person').select('id,tenant_id,position,person_type,nationality,national_number,last_name,first_name,company_name,enterprise_number,representative,rep_last_name,rep_first_name,payslips,email,phone,street,street_number,box,postal_code,city,country,id_card_front,id_card_back')); }catch(e){ data.tenPersons=[]; } }
+async function loadTenPhotos(){ try{ data.tenPhotos=ok(await sb.from('tenant_photo_count').select('tenant_id,kind,n')); }catch(e){ data.tenPhotos=[]; } }
+/* fiche locataire complète : tous les blocs verts, sauf l'état des lieux de sortie (et l'aide à la lecture du bail) */
+function tenComplete(r){
+ const miss=[], ps=tenPersonsOf(r.id), u=(data.unites||[]).find(x=>x.id===r.unit_id);
+ if(!r.unit_id) miss.push('unité louée');
+ if(!ps.length||ps.some(x=>x.person_type==='morale'?!x.company_name:!(x.last_name&&x.first_name))) miss.push('personnes');
+ const regNo=u&&['Commerce','Hall','Garage'].includes(u.unit_type);
+ if(!r.lease_file||(!regNo&&!r.registration_file)) miss.push('bail');
+ const ph=(data.tenPhotos||[]).some(x=>x.tenant_id===r.id&&x.kind==='entry'&&x.n>0);
+ if(!(ph||r.entry_no_photos)||TEN_DOCS.filter(d=>d.blk==='edl').some(d=>!r[d.col]&&!(d.na&&r[d.na]))) miss.push('état des lieux d’entrée');
+ return miss;
+}
+const tenOkHtml=r=>{ const m=tenComplete(r); return m.length?'<span class="okc no" role="img" title="À compléter : '+esc(m.join(', '))+'" aria-label="Incomplet">✕</span>':'<span class="okc yes" role="img" title="Tous les blocs sont complets" aria-label="Complet">✓</span>'; };
 const tenPersonsOf=id=>(data.tenPersons||[]).filter(x=>x.tenant_id===id).sort((a,b)=>a.position-b.position);
 const upName=v=>String(v||'').trim().toLocaleUpperCase('fr');
 const capName=v=>String(v||'').trim().toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr'));
@@ -949,8 +963,7 @@ const MODULES=[
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
    ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
    ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join(''),'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p&&(p.email||p.phone)||null; }}],
-   ['Bail signé',r=>r.lease_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>','',{key:r=>r.lease_file?0:1}],
-   ['Enregistrement',r=>r.registration_file?'<span class="nowrap">PDF ✓</span>':'<span class="s">—</span>','',{key:r=>r.registration_file?0:1}],
+   ['Complet',tenOkHtml,'',{key:r=>tenComplete(r).length?1:0}],
    ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement','',{key:r=>r.candidate_id?'Candidature acceptée':'Encodé directement'}],
    ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap',{key:r=>r.created_at||null}]],
   keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
@@ -989,7 +1002,7 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
+async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadTenPhotos()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
 /* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
 const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
 async function loadThumbs(){
