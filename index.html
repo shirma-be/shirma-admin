@@ -123,6 +123,9 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .lb{position:fixed;inset:0;z-index:30;background:rgb(6 14 26/.88);display:flex;align-items:center;justify-content:center;padding:56px 16px 24px}.lb[hidden]{display:none}
 .lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgb(0 0 0/.5)}.lb span{color:#fff}
 .lb #lbX{position:absolute;top:12px;right:16px;background:transparent;color:#fff;border-color:#ffffff66}
+.lb .lbNav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:72px;font-size:40px;line-height:1;padding:0;background:rgb(0 0 0/.35);color:#fff;border-color:#ffffff55;border-radius:10px}.lb .lbNav[hidden]{display:none}
+.lb #lbP{left:12px}.lb #lbN{right:12px}.lb #lbC{position:absolute;top:18px;left:16px;color:#fff;font-weight:600}.lb #lbC[hidden]{display:none}
+@media(min-width:700px){.lb{padding:56px 80px 24px}}
 .drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:18px 12px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--mute);font-size:14px;font-weight:400!important}
 .drop.sm{padding:8px 12px;flex-direction:row;justify-content:center;gap:8px}.drop.sm span{display:none}
 .drop b{color:var(--ink);font-weight:600}.drop.over,.drop:hover,.drop:focus-visible{border-color:var(--sky);background:var(--soft);outline:none}
@@ -254,7 +257,7 @@ main.band{padding-bottom:96px}
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="upd" id="upd" role="status"><span>Une nouvelle version du portail est disponible.</span><button type="button" id="updGo">Recharger</button></div>
-<div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Photo de l’immeuble" hidden><button type="button" id="lbX">Fermer</button><img id="lbImg" alt="Photo de l’immeuble"><span id="lbMsg"></span></div>
+<div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Photo de l’immeuble" hidden><button type="button" id="lbX">Fermer</button><span id="lbC" hidden></span><button type="button" id="lbP" class="lbNav" aria-label="Photo précédente" hidden>‹</button><img id="lbImg" alt="Photo de l’immeuble"><span id="lbMsg"></span><button type="button" id="lbN" class="lbNav" aria-label="Photo suivante" hidden>›</button></div>
 
 <script src="vendor/supabase.js"></script>
 <script>
@@ -683,8 +686,8 @@ async function edlInit(r){
   for(const x of edl.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } edl.add=[]; for(const x of edl.cur) edl.del.add(x.id); $('edlS').textContent=''; $('edlE').textContent=''; edlDraw(); blockStatus(); });
  $('edlPh').addEventListener('click',async e=>{ const t=e.target.closest('.ph'); if(!t) return; const i=+t.dataset.i, isNew=t.dataset.n==='1';
   if(e.target.closest('.phX')){ if(isNew){ URL.revokeObjectURL(edl.add[i].url); edl.add.splice(i,1); } else edl.del.add(edl.cur[i].id); edlDraw(); blockStatus(); return; }
-  if(isNew){ window.open(edl.add[i].big,'_blank'); return; }
-  const w=window.open('','_blank'); try{ const x=ok(await sb.storage.from(EDL_BUCKET).createSignedUrl(edl.cur[i].path,600)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); $('edlE').textContent='Impossible d’ouvrir la photo.'; } });
+  const vis=edl.cur.filter(x=>!edl.del.has(x.id)), list=[...vis.map(x=>({path:x.path,name:x.name})),...edl.add.map(x=>({big:x.big,name:x.name}))];
+  const at=isNew?vis.length+i:vis.indexOf(edl.cur[i]); lbOpen(list,Math.max(0,at)); });
  if(!r) return;
  try{ const rows=ok(await sb.from('tenant_entry_photo').select('id,path,thumb,name,created_at').eq('tenant_id',r.id).order('created_at'));
   if(rows.length){ const u=ok(await sb.storage.from(EDL_BUCKET).createSignedUrls(rows.map(x=>x.thumb),3600)); const m={}; for(const x of u) if(x.path) m[x.path]=x.signedUrl; for(const x of rows) x.url=m[x.thumb]||''; }
@@ -966,11 +969,32 @@ async function savePhoto(id){
 }
 async function dropPhoto(r){ const f=[r&&r.photo_file,r&&r.photo_thumb].filter(Boolean); if(f.length) await sb.storage.from(PH_BUCKET).remove(f); }
 async function showPhoto(path){
- const lb=$('lb'); lb.hidden=false; $('lbImg').removeAttribute('src'); $('lbMsg').textContent='Chargement…'; $('lbX').focus();
+ const lb=$('lb'); lb.hidden=false; lbList=null; lbNav(false); lb.setAttribute('aria-label','Photo de l’immeuble'); $('lbImg').alt='Photo de l’immeuble'; $('lbImg').removeAttribute('src'); $('lbMsg').textContent='Chargement…'; $('lbX').focus();
  try{ const d=ok(await sb.storage.from(PH_BUCKET).createSignedUrl(path,3600)); $('lbImg').src=d.signedUrl; $('lbMsg').textContent=''; }
  catch(e){ $('lbMsg').textContent='Impossible d’afficher la photo : '+errText(e); }
 }
-function closePhoto(){ $('lb').hidden=true; $('lbImg').removeAttribute('src'); }
+function closePhoto(){ $('lb').hidden=true; $('lbImg').removeAttribute('src'); lbList=null; }
+/* ---------- Parcourir les photos d'un état des lieux ---------- */
+let lbList=null, lbI=0, lbTok=0; const lbSigned={};
+function lbNav(on){ for(const k of ['lbP','lbN','lbC']) $(k).hidden=!on; }
+async function lbOpen(list,i){
+ lbList=list; lbI=i; const lb=$('lb'); lb.hidden=false; lb.setAttribute('aria-label','Photos de l’état des lieux'); lbNav(list.length>1); $('lbX').focus();
+ const need=list.filter(x=>x.path&&!lbSigned[x.path]).map(x=>x.path);
+ if(need.length){ $('lbMsg').textContent='Chargement…'; $('lbImg').removeAttribute('src');
+  try{ for(let k=0;k<need.length;k+=200){ const d=ok(await sb.storage.from(EDL_BUCKET).createSignedUrls(need.slice(k,k+200),3600)); for(const x of d) if(x.signedUrl) lbSigned[x.path]=x.signedUrl; } }
+  catch(e){ $('lbMsg').textContent='Impossible d’afficher les photos : '+errText(e); return; } }
+ lbShow();
+}
+function lbShow(){
+ if(!lbList||!lbList.length) return; const it=lbList[lbI], src=it.big||lbSigned[it.path], t=++lbTok;
+ $('lbC').textContent=(lbI+1)+' / '+lbList.length; $('lbImg').alt=it.name||'Photo'; $('lbImg').removeAttribute('src');
+ if(!src){ $('lbMsg').textContent='Impossible d’afficher cette photo.'; return; }
+ $('lbMsg').textContent='Chargement…'; $('lbImg').onload=()=>{ if(t===lbTok) $('lbMsg').textContent=''; }; $('lbImg').src=src;
+ for(const d of [1,-1]){ const n=lbList[(lbI+d+lbList.length)%lbList.length], u=n&&(n.big||lbSigned[n.path]); if(u) new Image().src=u; }
+}
+function lbStep(d){ if(!lbList||lbList.length<2) return; lbI=(lbI+d+lbList.length)%lbList.length; lbShow(); }
+$('lbP').addEventListener('click',e=>{ e.stopPropagation(); lbStep(-1); }); $('lbN').addEventListener('click',e=>{ e.stopPropagation(); lbStep(1); });
+{ let x0=null; $('lb').addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; },{passive:true}); $('lb').addEventListener('touchend',e=>{ if(x0===null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>50) lbStep(dx<0?1:-1); }); }
 
 /* ---------- Home ---------- */
 function renderHome(){
@@ -1675,7 +1699,7 @@ $('rows').addEventListener('click',e=>{
 // records open only with their Modifier button (the row itself is not clickable)
 $('fm').addEventListener('submit',save);
 $('x').addEventListener('click',userClose); $('cn').addEventListener('click',userClose); $('scrim').addEventListener('click',userClose);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape') return; if(!$('lb').hidden) closePhoto(); else if(document.body.classList.contains('open')) userClose();});
+document.addEventListener('keydown',e=>{ if(!$('lb').hidden&&lbList&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); lbStep(e.key==='ArrowRight'?1:-1); return; } if(e.key!=='Escape') return; if(!$('lb').hidden) closePhoto(); else if(document.body.classList.contains('open')) userClose();});
 $('lb').addEventListener('click',e=>{ if(e.target.id!=='lbImg') closePhoto(); });
 $('dl').addEventListener('click',()=>{$('cf').hidden=false;$('cf').scrollIntoView({block:'nearest'});});
 $('cfn').addEventListener('click',()=>$('cf').hidden=true); $('cfy').addEventListener('click',del);
