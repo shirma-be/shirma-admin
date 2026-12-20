@@ -1591,6 +1591,9 @@ const blockStatusSoon=()=>setTimeout(blockStatus,0);
 $('fm').addEventListener('input',blockStatusSoon); $('fm').addEventListener('change',blockStatusSoon); $('fm').addEventListener('click',blockStatusSoon);
 const openErrBlocks=()=>{ for(const blk of document.querySelectorAll('.blk.shut')) if([...blk.querySelectorAll('.e')].some(e=>e.textContent.trim())) setBlock(blk,false); };
 function closeCard(){document.body.classList.remove('open');cur=null;}
+/* fermeture demandée par l'utilisateur : pas pendant un enregistrement (photos en préparation ou en envoi) */
+function userClose(){ if(busy){ toast('Enregistrement en cours : attendez la fin avant de fermer la fiche.'); return; } closeCard(); }
+window.addEventListener('beforeunload',e=>{ if(busy||edl.busy){ e.preventDefault(); e.returnValue=''; } });
 function readForm(m){
  const v={}, bad={};
  for(const f of m.fields){ if(f.ro) continue; let x=$('f_'+f.k).value.trim(); if(x==='__autre') x=$('f_'+f.k+'_o').value.trim(); if(x&&f.norm) x=f.norm(x); v[f.k]=x;
@@ -1632,7 +1635,7 @@ async function del(){
 $('navUser').insertAdjacentHTML('beforebegin',MODULES.filter(m=>!m.hidden).map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
 function route(){
  const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, v=m?m.id:'accueil';
- if(m!==mod){ closeCard(); $('q').value=''; }
+ if(m!==mod){ if(busy) toast('Enregistrement en cours : la fiche se fermera à la fin.'); else closeCard(); $('q').value=''; }
  mod=m;
  $('v-accueil').hidden=!!m; $('v-mod').hidden=!m;
  for(const a of document.querySelectorAll('.nav a.l')){ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
@@ -1669,8 +1672,8 @@ $('rows').addEventListener('click',e=>{
 },true);
 // records open only with their Modifier button (the row itself is not clickable)
 $('fm').addEventListener('submit',save);
-$('x').addEventListener('click',closeCard); $('cn').addEventListener('click',closeCard); $('scrim').addEventListener('click',closeCard);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape') return; if(!$('lb').hidden) closePhoto(); else if(document.body.classList.contains('open')) closeCard();});
+$('x').addEventListener('click',userClose); $('cn').addEventListener('click',userClose); $('scrim').addEventListener('click',userClose);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape') return; if(!$('lb').hidden) closePhoto(); else if(document.body.classList.contains('open')) userClose();});
 $('lb').addEventListener('click',e=>{ if(e.target.id!=='lbImg') closePhoto(); });
 $('dl').addEventListener('click',()=>{$('cf').hidden=false;$('cf').scrollIntoView({block:'nearest'});});
 $('cfn').addEventListener('click',()=>$('cf').hidden=true); $('cfy').addEventListener('click',del);
