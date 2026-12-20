@@ -398,13 +398,15 @@ const cpHtml=(x,n)=>{ const mo=x.person_type==='morale', nat=x.nationality||'BE'
 /* Carte d'identité (recto / verso) des personnes physiques : photos JPEG dans le bucket privé « id-cards » */
 const ID_BUCKET='id-cards', idPend={};
 function idSlot(k,side,path){ const pe=(idPend[k]||{})[side], nm=side==='front'?'Recto':'Verso';
- const inner=pe&&pe.blob?'<img class="idImg" alt="'+nm+' (nouvelle photo)" src="'+pe.url+'"><span class="idB"><span class="s">Nouvelle photo (envoyée à l’enregistrement)</span><button type="button" class="lnk idRm">Retirer</button></span>'
-  :path&&!(pe&&pe.drop)?'<span class="idB"><span>Photo enregistrée</span><button type="button" class="lnk idV">Voir</button><button type="button" class="lnk idRm">Retirer</button></span>'
-  :'<label class="drop idD"><input type="file" class="idIn sr" accept="image/*"><b>Glissez la photo</b><span>ou cliquez pour la choisir</span></label>';
+ const inner=pe&&pe.blob?(pe.pdf?'<span class="idB"><span>📄 '+esc(pe.name)+'</span><span class="s">Nouveau PDF (envoyé à l’enregistrement)</span><button type="button" class="lnk idRm">Retirer</button></span>':'<img class="idImg" alt="'+nm+' (nouvelle photo)" src="'+pe.url+'"><span class="idB"><span class="s">Nouvelle photo (envoyée à l’enregistrement)</span><button type="button" class="lnk idRm">Retirer</button></span>')
+  :path&&!(pe&&pe.drop)?'<span class="idB"><span>'+(/\.pdf$/i.test(path)?'PDF enregistré':'Photo enregistrée')+'</span><button type="button" class="lnk idV">Voir</button><button type="button" class="lnk idRm">Retirer</button></span>'
+  :'<label class="drop idD"><input type="file" class="idIn sr" accept="image/*,application/pdf,.pdf"><b>Glissez la photo ou le PDF</b><span>ou cliquez pour le choisir</span></label>';
  return '<div class="idS" data-side="'+side+'"><span class="idL">'+nm+'</span>'+inner+'<span class="e idE" role="alert"></span></div>'; }
 function idRedraw(c,side){ const sl=c.querySelector('.idS[data-side="'+side+'"]'); sl.outerHTML=idSlot(c.dataset.k,side,c.dataset[side==='front'?'icf':'icb']); }
 async function idTake(c,side,file){ const sl=c.querySelector('.idS[data-side="'+side+'"]'), er=sl.querySelector('.idE');
- if(!file) return; if(!/^image\//.test(file.type)){ er.textContent='Choisissez une photo (JPEG, PNG, HEIC…).'; return; } if(file.size>30*1024*1024){ er.textContent='Photo trop lourde (30 Mo maximum).'; return; }
+ if(!file) return; const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+ if(pdf){ if(file.size>10*1024*1024){ er.textContent='PDF trop lourd (10 Mo maximum).'; return; } const P=idPend[c.dataset.k]=idPend[c.dataset.k]||{}; if(P[side]&&P[side].url) URL.revokeObjectURL(P[side].url); P[side]={blob:file,pdf:true,name:file.name}; idRedraw(c,side); return; }
+ if(!/^image\//.test(file.type)){ er.textContent='Choisissez une photo (JPEG, PNG, HEIC…) ou un PDF.'; return; } if(file.size>30*1024*1024){ er.textContent='Photo trop lourde (30 Mo maximum).'; return; }
  er.textContent='Préparation de la photo…';
  try{ const blob=await toJpeg(file,1800,.85), P=idPend[c.dataset.k]=idPend[c.dataset.k]||{}; if(P[side]&&P[side].url) URL.revokeObjectURL(P[side].url); P[side]={blob,url:URL.createObjectURL(blob)}; idRedraw(c,side); }
  catch(e){ er.textContent='Cette photo n’a pas pu être lue. Essayez en JPEG ou PNG.'; } }
@@ -433,7 +435,7 @@ function personsUI(orig,title,early){
  for(const ev of ['dragover','dragleave','drop']) $('cpList').addEventListener(ev,e=>{ const d=e.target.closest('.idD'); if(!d) return; e.preventDefault(); d.classList.toggle('over',ev==='dragover'); if(ev==='drop'){ const c=d.closest('.cp'); idTake(c,d.closest('.idS').dataset.side,e.dataTransfer.files[0]); } });
  $('cpList').addEventListener('click',async e=>{ const ic=e.target.closest('.idRm,.idV');
   if(ic){ const c=ic.closest('.cp'), side=ic.closest('.idS').dataset.side, path=c.dataset[side==='front'?'icf':'icb'], P=idPend[c.dataset.k]=idPend[c.dataset.k]||{};
-   if(ic.classList.contains('idV')){ const w=window.open('','_blank'); try{ const x=ok(await sb.storage.from(ID_BUCKET).createSignedUrl(path,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); ic.closest('.idS').querySelector('.idE').textContent='Impossible d’ouvrir la photo.'; } return; }
+   if(ic.classList.contains('idV')){ const w=window.open('','_blank'); try{ const x=ok(await sb.storage.from(ID_BUCKET).createSignedUrl(path,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); ic.closest('.idS').querySelector('.idE').textContent='Impossible d’ouvrir le document.'; } return; }
    if(P[side]&&P[side].blob){ URL.revokeObjectURL(P[side].url); delete P[side]; } else P[side]={drop:true}; idRedraw(c,side); return; }
   const mv=e.target.closest('.cpUp,.cpDn'); if(mv){ const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(mv.closest('.cp')), j=mv.classList.contains('cpUp')?k-1:k+1; const rows=cpRows(); if(j<0||j>=rows.length) return; [rows[k],rows[j]]=[rows[j],rows[k]]; draw(rows); const b2=document.querySelectorAll('#cpList .cp')[j].querySelector(mv.classList.contains('cpUp')?'.cpUp':'.cpDn'); (b2&&!b2.hidden?b2:document.querySelectorAll('#cpList .cp')[j].querySelector('.cpDel')).focus(); return; }
   const b=e.target.closest('.cpDel'); if(!b) return; const els=[...document.querySelectorAll('#cpList .cp')], k=els.indexOf(b.closest('.cp')); const rows=cpRows(); rows.splice(k,1); draw(rows); $('cpErr').textContent=''; });
@@ -775,7 +777,7 @@ async function savePersons(T,fk,id){
  for(const x of rows){ const P=idPend[x._k]||{};
   for(const [side,col] of [['front','id_card_front'],['back','id_card_back']]){ const pe=P[side];
    if(x.person_type==='morale'){ if(x[col]) old.push(x[col]); x[col]=null; continue; }
-   if(pe&&pe.blob){ const path=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))+'_'+(side==='front'?'recto':'verso')+'.jpg'; ok(await S.upload(path,pe.blob,{contentType:'image/jpeg'})); if(x[col]) old.push(x[col]); x[col]=path; }
+   if(pe&&pe.blob){ const path=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))+'_'+(side==='front'?'recto':'verso')+(pe.pdf?'.pdf':'.jpg'); ok(await S.upload(path,pe.pdf?new Blob([pe.blob],{type:'application/pdf'}):pe.blob,{contentType:pe.pdf?'application/pdf':'image/jpeg'})); if(x[col]) old.push(x[col]); x[col]=path; }
    else if(pe&&pe.drop){ if(x[col]) old.push(x[col]); x[col]=null; } } }
  rows.forEach(x=>{ delete x._idok; delete x._k; }); const keep=new Set(rows.map(x=>x.id).filter(Boolean)), gone=candOrig.filter(x=>!keep.has(x.id)).map(x=>x.id);
  if(gone.length) ok(await sb.from(T).delete().in('id',gone));
