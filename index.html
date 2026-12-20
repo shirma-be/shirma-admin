@@ -603,18 +603,19 @@ async function ocrApplyUnit(){
 const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail signé (PDF)',what:'le bail signé',name:'bail.pdf'},
  {k:'reg',blk:'lease',pre:'registration',col:'registration_file',l:'Relation d’Enregistrement (myMinFin, PDF)',what:'la relation d’enregistrement',name:'enregistrement.pdf'},
  {k:'mission',blk:'edl',pre:'mission',col:'mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission.pdf'},
- {k:'edl',blk:'edl',pre:'entry_report',col:'entry_report_file',l:'PV de l’État des Lieux d’Entrée (PDF)',what:'le PV de l’état des lieux',name:'pv-etat-des-lieux.pdf'}];
+ {k:'edl',blk:'edl',pre:'entry_report',col:'entry_report_file',l:'PV de l’État des Lieux d’Entrée (PDF)',what:'le PV de l’état des lieux',name:'pv-etat-des-lieux.pdf'},
+ {k:'omission',blk:'edlO',pre:'exit_mission',col:'exit_mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission-sortie.pdf'},
+ {k:'oedl',blk:'edlO',pre:'exit_report',col:'exit_report_file',l:'PV de l’État des Lieux de Sortie (PDF)',what:'le PV de l’état des lieux de sortie',name:'pv-etat-des-lieux-sortie.pdf'},
+ {k:'valo',blk:'edlO',pre:'valuation',col:'valuation_file',l:'Valorisation (PDF)',what:'la valorisation',name:'valorisation.pdf'}];
 let docSt={};
 function renderLease(r){
  for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
  const docH=d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b></div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
  $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</section>'+
-  '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+
-  '<div class="doc"><div class="dlh"><b class="dl">Photos <span class="s" id="phN"></span></b> <button type="button" class="lnk" id="phAll" hidden>Retirer toutes les photos</button></div><div id="edlPh" class="phg"></div>'+
-  '<label class="drop" id="edlZ" tabindex="0" aria-label="Ajouter des photos"><input type="file" id="edlI" multiple accept="image/*,.zip,application/zip" hidden><b>Déposez les photos ici</b><span>plusieurs à la fois, ou un dossier compressé (ZIP), ou cliquez pour les choisir</span></label>'+
-  '<span class="s" id="edlS" role="status"></span><span class="e" id="edlE" role="alert"></span></div></section>');
+  '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+edlHtml('in')+'</section>'+
+  '<section class="blk" id="edlOX"><h3 class="blkh">État des Lieux de Sortie</h3>'+TEN_DOCS.filter(d=>d.blk==='edlO').map(docH).join('')+edlHtml('out')+'</section>');
  for(const d of TEN_DOCS) drawTenDoc(d.k);
- edlInit(r);
+ edlInit(r,'in'); edlInit(r,'out');
 }
 const drawLease=()=>drawTenDoc('lease');
 /* pas d'enregistrement myMinFin pour un commerce, un hall ou un garage */
@@ -651,7 +652,13 @@ async function saveLease(id){
 }
 /* Photos de l'état des lieux : réduites dans le navigateur (JPEG 2560 px + vignette 320 px), stockées dans le bucket privé « inspection-photos » */
 const EDL_BUCKET='inspection-photos', EDL_MAX=400, IMG_RE=/\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?)$/i;
-let edl={cur:[],add:[],del:new Set(),busy:0,ready:false};
+const EDLS={in:{kind:'entry',sfx:'',blk:'edl'},out:{kind:'exit',sfx:'O',blk:'edlO'}};
+const edlNew=()=>({cur:[],add:[],del:new Set(),busy:0,ready:false});
+let edlSt={in:edlNew(),out:edlNew()};
+const eid=(k,b)=>b+EDLS[k].sfx, edlBusy=()=>edlSt.in.busy+edlSt.out.busy;
+function edlHtml(k){ const s=EDLS[k].sfx; return '<div class="doc"><div class="dlh"><b class="dl">Photos <span class="s" id="phN'+s+'"></span></b> <button type="button" class="lnk" id="phAll'+s+'" hidden>Retirer toutes les photos</button></div><div id="edlPh'+s+'" class="phg"></div>'+
+  '<label class="drop" id="edlZ'+s+'" tabindex="0" aria-label="Ajouter des photos"><input type="file" id="edlI'+s+'" multiple accept="image/*,.zip,application/zip" hidden><b>Déposez les photos ici</b><span>plusieurs à la fois, ou un dossier compressé (ZIP), ou cliquez pour les choisir</span></label>'+
+  '<span class="s" id="edlS'+s+'" role="status"></span><span class="e" id="edlE'+s+'" role="alert"></span></div>'; }
 async function unzipImages(file){
  const rd=async(o,n)=>{ const u=new Uint8Array(await file.slice(o,o+n).arrayBuffer()); return {u,dv:new DataView(u.buffer)}; };
  const big=(dv,i)=>dv.getUint32(i,true)+dv.getUint32(i+4,true)*4294967296;
@@ -674,54 +681,55 @@ async function unzipImages(file){
  if(!out.length&&meth9) throw new Error('le ZIP utilise une compression non prise en charge (Deflate64)');
  return out;
 }
-async function edlInit(r){
- edl={cur:[],add:[],del:new Set(),busy:0,ready:!r}; edlDraw();
- const z=$('edlZ'), inp=$('edlI');
- inp.addEventListener('change',e=>{ edlTake([...e.target.files]); e.target.value=''; });
+async function edlInit(r,k){
+ edlSt[k]=edlNew(); edlSt[k].ready=!r; edlDraw(k);
+ const z=$(eid(k,'edlZ')), inp=$(eid(k,'edlI'));
+ inp.addEventListener('change',e=>{ edlTake([...e.target.files],k); e.target.value=''; });
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
  z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
  z.addEventListener('dragleave',()=>z.classList.remove('over'));
- z.addEventListener('drop',e=>{e.preventDefault(); z.classList.remove('over'); edlTake([...e.dataTransfer.files]);});
- $('phAll').addEventListener('click',()=>{ if(edl.busy){ toast('Attendez la fin de la préparation des photos.'); return; } const n=edlCount(); if(!n||!confirm('Retirer les '+n+' photos ? Elles seront supprimées à l’enregistrement.')) return;
-  for(const x of edl.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } edl.add=[]; for(const x of edl.cur) edl.del.add(x.id); $('edlS').textContent=''; $('edlE').textContent=''; edlDraw(); blockStatus(); });
- $('edlPh').addEventListener('click',async e=>{ const t=e.target.closest('.ph'); if(!t) return; const i=+t.dataset.i, isNew=t.dataset.n==='1';
-  if(e.target.closest('.phX')){ if(isNew){ URL.revokeObjectURL(edl.add[i].url); edl.add.splice(i,1); } else edl.del.add(edl.cur[i].id); edlDraw(); blockStatus(); return; }
-  const vis=edl.cur.filter(x=>!edl.del.has(x.id)), list=[...vis.map(x=>({path:x.path,name:x.name})),...edl.add.map(x=>({big:x.big,name:x.name}))];
-  const at=isNew?vis.length+i:vis.indexOf(edl.cur[i]); lbOpen(list,Math.max(0,at)); });
+ z.addEventListener('drop',e=>{e.preventDefault(); z.classList.remove('over'); edlTake([...e.dataTransfer.files],k);});
+ $(eid(k,'phAll')).addEventListener('click',()=>{ const E=edlSt[k]; if(E.busy){ toast('Attendez la fin de la préparation des photos.'); return; } const n=edlCount(k); if(!n||!confirm('Retirer les '+n+' photos ? Elles seront supprimées à l’enregistrement.')) return;
+  for(const x of E.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } E.add=[]; for(const x of E.cur) E.del.add(x.id); $(eid(k,'edlS')).textContent=''; $(eid(k,'edlE')).textContent=''; edlDraw(k); blockStatus(); });
+ $(eid(k,'edlPh')).addEventListener('click',async e=>{ const t=e.target.closest('.ph'); if(!t) return; const E=edlSt[k], i=+t.dataset.i, isNew=t.dataset.n==='1';
+  if(e.target.closest('.phX')){ if(isNew){ URL.revokeObjectURL(E.add[i].url); E.add.splice(i,1); } else E.del.add(E.cur[i].id); edlDraw(k); blockStatus(); return; }
+  const vis=E.cur.filter(x=>!E.del.has(x.id)), list=[...vis.map(x=>({path:x.path,name:x.name})),...E.add.map(x=>({big:x.big,name:x.name}))];
+  const at=isNew?vis.length+i:vis.indexOf(E.cur[i]); lbOpen(list,Math.max(0,at)); });
  if(!r) return;
- try{ const rows=ok(await sb.from('tenant_entry_photo').select('id,path,thumb,name,created_at').eq('tenant_id',r.id).order('created_at'));
+ try{ const rows=ok(await sb.from('tenant_entry_photo').select('id,path,thumb,name,created_at').eq('tenant_id',r.id).eq('kind',EDLS[k].kind).order('created_at'));
   if(rows.length){ const u=ok(await sb.storage.from(EDL_BUCKET).createSignedUrls(rows.map(x=>x.thumb),3600)); const m={}; for(const x of u) if(x.path) m[x.path]=x.signedUrl; for(const x of rows) x.url=m[x.thumb]||''; }
-  if($('edlPh')){ edl.cur=rows; edl.ready=true; edlDraw(); blockStatus(); } }
- catch(e){ if($('edlE')) $('edlE').textContent='Impossible de charger les photos : '+errText(e); }
+  if($(eid(k,'edlPh'))){ edlSt[k].cur=rows; edlSt[k].ready=true; edlDraw(k); blockStatus(); } }
+ catch(e){ if($(eid(k,'edlE'))) $(eid(k,'edlE')).textContent='Impossible de charger les photos : '+errText(e); }
 }
-function edlDraw(){ const g=$('edlPh'); if(!g) return; const cur=edl.cur.map((x,i)=>edl.del.has(x.id)?'':'<div class="ph" data-i="'+i+'"><img alt="'+esc(x.name||'Photo')+'" loading="lazy" src="'+esc(x.url||'')+'" title="Ouvrir en grand"><button type="button" class="phX" aria-label="Retirer cette photo" title="Retirer">×</button></div>').join('');
- const add=edl.add.map((x,i)=>'<div class="ph nw" data-i="'+i+'" data-n="1"><img alt="'+esc(x.name)+' (nouvelle)" src="'+x.url+'" title="Ouvrir en grand"><button type="button" class="phX" aria-label="Retirer cette photo" title="Retirer">×</button></div>').join('');
- g.innerHTML=cur+add; const n=edlCount(); if($('phAll')) $('phAll').hidden=n<2; $('phN').textContent=n?'('+n+(edl.add.length?', dont '+edl.add.length+' nouvelle'+(edl.add.length>1?'s':'')+', envoyées à l’enregistrement':'')+')':''; }
-const edlCount=()=>edl.cur.filter(x=>!edl.del.has(x.id)).length+edl.add.length;
-async function edlTake(files){
- const E=$('edlE'), S=$('edlS'); E.textContent=''; let list=[], bad=0; const zipErr=[];
- edl.busy++; try{
+function edlDraw(k){ const g=$(eid(k,'edlPh')); if(!g) return; const E=edlSt[k]; const cur=E.cur.map((x,i)=>E.del.has(x.id)?'':'<div class="ph" data-i="'+i+'"><img alt="'+esc(x.name||'Photo')+'" loading="lazy" src="'+esc(x.url||'')+'" title="Ouvrir en grand"><button type="button" class="phX" aria-label="Retirer cette photo" title="Retirer">×</button></div>').join('');
+ const add=E.add.map((x,i)=>'<div class="ph nw" data-i="'+i+'" data-n="1"><img alt="'+esc(x.name)+' (nouvelle)" src="'+x.url+'" title="Ouvrir en grand"><button type="button" class="phX" aria-label="Retirer cette photo" title="Retirer">×</button></div>').join('');
+ g.innerHTML=cur+add; const n=edlCount(k); if($(eid(k,'phAll'))) $(eid(k,'phAll')).hidden=n<2; $(eid(k,'phN')).textContent=n?'('+n+(E.add.length?', dont '+E.add.length+' nouvelle'+(E.add.length>1?'s':'')+', envoyées à l’enregistrement':'')+')':''; }
+const edlCount=k=>{ const E=edlSt[k]; return E.cur.filter(x=>!E.del.has(x.id)).length+E.add.length; };
+async function edlTake(files,k){
+ const E=$(eid(k,'edlE')), S=$(eid(k,'edlS')), st=edlSt[k]; E.textContent=''; let list=[], bad=0; const zipErr=[];
+ st.busy++; try{
   for(const f of files){ if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){ S.textContent='Ouverture de '+f.name+'…'; try{ const got=await unzipImages(f); if(!got.length) zipErr.push(f.name+' : aucune photo trouvée dans le ZIP'); list.push(...got); }catch(e){ zipErr.push(f.name+' : '+(e&&e.message||'ZIP illisible')); } } else if(/^image\//.test(f.type)||IMG_RE.test(f.name)) list.push(f); else bad++; }
-  const room=EDL_MAX-edlCount(); if(list.length>room){ E.textContent='Maximum '+EDL_MAX+' photos : '+(list.length-room)+' n’ont pas été ajoutées.'; list=list.slice(0,Math.max(0,room)); }
-  let k=0; for(const f of list){ S.textContent='Préparation des photos… '+(++k)+' / '+list.length;
-   try{ const big=await toJpeg(f,2560,.85), small=await toJpeg(f,320,.75); edl.add.push({big:URL.createObjectURL(big),blob:big,small,url:URL.createObjectURL(small),name:f.name.slice(0,255)}); if(k%8===0) edlDraw(); }catch(e){ bad++; } }
-  edlDraw(); blockStatus(); S.textContent=list.length?list.length-0+' photo'+(list.length>1?'s':'')+' prête'+(list.length>1?'s':'')+'.':'';
+  const room=EDL_MAX-edlCount(k); if(list.length>room){ E.textContent='Maximum '+EDL_MAX+' photos : '+(list.length-room)+' n’ont pas été ajoutées.'; list=list.slice(0,Math.max(0,room)); }
+  let n=0; for(const f of list){ S.textContent='Préparation des photos… '+(++n)+' / '+list.length;
+   try{ const big=await toJpeg(f,2560,.85), small=await toJpeg(f,320,.75); st.add.push({big:URL.createObjectURL(big),blob:big,small,url:URL.createObjectURL(small),name:f.name.slice(0,255)}); if(n%8===0) edlDraw(k); }catch(e){ bad++; } }
+  edlDraw(k); blockStatus(); S.textContent=list.length?list.length+' photo'+(list.length>1?'s':'')+' prête'+(list.length>1?'s':'')+'.':'';
   if(zipErr.length) E.textContent=(E.textContent?E.textContent+' ':'')+zipErr.join(' — ')+'. Vous pouvez aussi décompresser le ZIP et glisser directement les photos.';
   if(bad) E.textContent=(E.textContent?E.textContent+' ':'')+bad+' fichier'+(bad>1?'s n’ont':' n’a')+' pas pu être lu'+(bad>1?'s':'')+' (formats acceptés : JPEG, PNG, WebP ou un ZIP de photos).';
- } finally { edl.busy--; }
+ } finally { st.busy--; }
 }
-async function saveEdl(id){
- if(!UUID.test(id)||!$('edlPh')) return; if(edl.busy){ const B=$('sv'); while(edl.busy){ if(B) B.textContent='Préparation des photos…'; await new Promise(r=>setTimeout(r,250)); } }
- const S=sb.storage.from(EDL_BUCKET), gone=edl.cur.filter(x=>edl.del.has(x.id));
+async function saveEdl(id,k){
+ if(!UUID.test(id)||!$(eid(k,'edlPh'))) return; const st=edlSt[k];
+ if(st.busy){ const B=$('sv'); while(st.busy){ if(B) B.textContent='Préparation des photos…'; await new Promise(r=>setTimeout(r,250)); } }
+ const S=sb.storage.from(EDL_BUCKET), gone=st.cur.filter(x=>st.del.has(x.id));
  if(gone.length){ ok(await sb.from('tenant_entry_photo').delete().in('id',gone.map(x=>x.id))); await S.remove(gone.flatMap(x=>[x.path,x.thumb])); }
- const todo=[...edl.add], rows=[]; let done=0;
+ const todo=[...st.add], rows=[], tot=todo.length; let done=0;
  const one=async x=>{ const u=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)), path=id+'/'+u+'.jpg', thumb=id+'/'+u+'_t.jpg';
-  ok(await S.upload(path,x.blob,{contentType:'image/jpeg'})); ok(await S.upload(thumb,x.small,{contentType:'image/jpeg'})); rows.push({tenant_id:id,path,thumb,name:x.name});
-  $('sv').textContent='Envoi des photos… '+(++done)+' / '+todo.length; };
+  ok(await S.upload(path,x.blob,{contentType:'image/jpeg'})); ok(await S.upload(thumb,x.small,{contentType:'image/jpeg'})); rows.push({tenant_id:id,path,thumb,name:x.name,kind:EDLS[k].kind});
+  $('sv').textContent='Envoi des photos'+(k==='out'?' (sortie)':'')+'… '+(++done)+' / '+tot; };
  const workers=Array.from({length:Math.min(4,todo.length)},async()=>{ while(todo.length) await one(todo.shift()); });
  await Promise.all(workers);
  for(let i=0;i<rows.length;i+=100) ok(await sb.from('tenant_entry_photo').insert(rows.slice(i,i+100)));
- for(const x of edl.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } edl={cur:[],add:[],del:new Set(),busy:0,ready:false};
+ for(const x of st.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } edlSt[k]=edlNew();
 }
 function visitShow(){ const off=candNew(); for(const k of ['visit_date','visit_time','visit_agent_id']){ const f=$('f_'+k)?.closest('.f'); if(f) f.hidden=off; } if($('visitX')) $('visitX').hidden=off; }
 function visitErr(){
@@ -867,7 +875,7 @@ const MODULES=[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>tenErr(), vdep:[],
-  extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); await saveEdl(id); return await ocrApplyUnit(); }},
+  extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); await saveEdl(id,'in'); await saveEdl(id,'out'); return await ocrApplyUnit(); }},
   onDelete:async r=>{ const f=TEN_DOCS.map(d=>r[d.col]).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f);
    try{ const ph=ok(await sb.from('tenant_entry_photo').select('path,thumb').eq('tenant_id',r.id)); if(ph.length) await sb.storage.from(EDL_BUCKET).remove(ph.flatMap(x=>[x.path,x.thumb])); }catch(e){} },
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
@@ -1604,7 +1612,7 @@ function blockDone(blk){
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
- if(blk.id==='edlX') return edlCount()>0&&TEN_DOCS.filter(d=>d.blk==='edl').every(d=>{ const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); });
+ if(blk.id==='edlX'||blk.id==='edlOX'){ const k=blk.id==='edlX'?'in':'out'; return edlCount(k)>0&&TEN_DOCS.filter(d=>d.blk===EDLS[k].blk).every(d=>{ const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='leaseX'){ const need=regNeeded(), h=$('docN_reg'); if(h) h.textContent=need?'':' — non requis pour un commerce, un hall ou un garage';
   return TEN_DOCS.filter(d=>d.blk==='lease').every(d=>{ if(d.k==='reg'&&!need) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
@@ -1619,7 +1627,7 @@ const openErrBlocks=()=>{ for(const blk of document.querySelectorAll('.blk.shut'
 function closeCard(){document.body.classList.remove('open');cur=null;}
 /* fermeture demandée par l'utilisateur : pas pendant un enregistrement (photos en préparation ou en envoi) */
 function userClose(){ if(busy){ toast('Enregistrement en cours : attendez la fin avant de fermer la fiche.'); return; } closeCard(); }
-window.addEventListener('beforeunload',e=>{ if(busy||edl.busy){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if(busy||edlBusy()){ e.preventDefault(); e.returnValue=''; } });
 function readForm(m){
  const v={}, bad={};
  for(const f of m.fields){ if(f.ro) continue; let x=$('f_'+f.k).value.trim(); if(x==='__autre') x=$('f_'+f.k+'_o').value.trim(); if(x&&f.norm) x=f.norm(x); v[f.k]=x;
