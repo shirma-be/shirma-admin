@@ -601,10 +601,12 @@ const TEN_DOCS=[{k:'lease',col:'lease_file',l:'Bail signé (PDF)',what:'le bail 
 let docSt={};
 function renderLease(r){
  for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
- $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.map(d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'</b></div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>').join('')+'</section>');
+ $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.map(d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b></div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>').join('')+'</section>');
  for(const d of TEN_DOCS) drawTenDoc(d.k);
 }
 const drawLease=()=>drawTenDoc('lease');
+/* pas d'enregistrement myMinFin pour un commerce, un hall ou un garage */
+const regNeeded=()=>{ const u=(data.unites||[]).find(x=>x.id===$('f_unit_id')?.value); return !(u&&['Commerce','Hall','Garage'].includes(u.unit_type)); };
 function drawTenDoc(k){
  const d=TEN_DOCS.find(x=>x.k===k), st=docSt[k], has=!!(st.new||(st.cur&&!st.drop)), name=st.new?st.new.name:st.cur?st.cur.name:'', E=$('docE_'+k);
  $('docB_'+k).innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
@@ -1494,7 +1496,8 @@ function blockDone(blk){
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
- if(blk.id==='leaseX') return TEN_DOCS.every(d=>{ const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); });
+ if(blk.id==='leaseX'){ const need=regNeeded(), h=$('docN_reg'); if(h) h.textContent=need?'':' — non requis pour un commerce, un hall ou un garage';
+  return TEN_DOCS.every(d=>{ if(d.k==='reg'&&!need) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
