@@ -480,7 +480,7 @@ function leaseParse(text){
   if(l) curB.push(l); }
  if(curB.length) chunks.push(curB);
  const addr=(p,a)=>{ a=a.replace(/\.\s*$/,'').trim(); const tail=/\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/.source, am=a.match(new RegExp('^(.*?),\\s*([0-9]+[A-Za-z]?)'+tail))||a.match(new RegExp('^(.+)\\s+([0-9]+[A-Za-z]?)'+tail));
-  if(am){ p.street=am[1].trim(); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); } };
+  if(am){ p.street=am[1].trim().replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); } };
  const contact=(p,rest)=>{ const tel=rest.match(/(?:T[ée]l|GSM)\.?\s*:?\s*(\+?[0-9][0-9 .\/]{7,18}[0-9])/i); if(tel) p.phone=tel[1];
   const ml=rest.match(/(?:Mail|E-?mail)\s*:?\s*([^\s@]+@[^\s@]+\.[a-z]{2,})/i); if(ml) p.email=ml[1].toLowerCase(); };
  for(const ch of chunks){ const b=ch.join('\n'), first=ch[0];
@@ -492,7 +492,9 @@ function leaseParse(text){
    contact(p,b); out.persons.push(p); continue; }
   if(!WHO_L.test(first)) continue;
   const cut=b.search(/N[°o]\s*Nat|T[ée]l\.?\s*:|(?:Mail|E-?mail)\s*:|GSM\s*:/i), head=(cut>0?b.slice(0,cut):first).replace(/\s+/g,' ').trim().replace(/,\s*$/,''), rest=cut>0?b.slice(cut):b.slice(first.length);
-  const m=head.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+([^,]+),\s*(.*)$/i), nmOnly=m?null:head.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+(.+)$/i); if(!m&&!nmOnly) continue;
+  /* adresse collée au nom, sans virgule : « Madame Mélanie COLLIN Rue RIKIR, 21 à … » */
+  const hd=head.replace(/^((?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+[^,]+?)\s+((?:Rue|Avenue|Av\.|Chauss[ée]e|Place|Boulevard|Bd|Chemin|All[ée]e|Clos|Quai|Impasse|Route|Square|Dr[èe]ve|Sentier|Thier|Cour|Voie|Rempart|Ruelle|Cité|Résidence|Faubourg|Hameau|RUE|AVENUE|CHAUSS[ÉE]E|PLACE|BOULEVARD|CHEMIN|ROUTE)\s)/,'$1, $2');
+  const m=hd.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+([^,]+),\s*(.*)$/i), nmOnly=m?null:head.match(/^(?:Madame|Monsieur|Mme|Mlle|Mr|M\.)\s+(.+)$/i); if(!m&&!nmOnly) continue;
   const words=(m?m[1]:nmOnly[1]).trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
   const p={person_type:'physique',nationality:'BE',last_name:up.length?up.join(' '):words.slice(-1).join(' '),first_name:up.length?low.join(' '):words.slice(0,-1).join(' '),country:'BE'};
   if(m) addr(p,m[2]);
@@ -506,8 +508,8 @@ function leaseParse(text){
  else if(/(neuf|9)\s+(annees|ans)/.test(f)) L.lease_type='Bail Longue Durée (9 Ans)';
  else if(/(un|1)\s+(an|annee)\b/.test(f)&&/courte\s+duree|un an|1 an/.test(f)) L.lease_type='Bail Courte Durée (1 An)';
  let m=flat.match(/prenant cours (?:le )?(.{6,30}?)(?:,|\s+et\s|\s+pour\s)/i); if(m) L.move_in_date=leaseDate(m[1]);
- m=flat.match(/(?:se )?termin\w+ (?:le )?(.{6,30}?)(?:\.|,)/i); if(m) L.move_out_date=leaseDate(m[1]);
- m=flat.match(/loyer mensuel (?:de |d.un montant de )?([0-9][0-9 .,]*)\s*(?:€|eur)/i)||flat.match(/loyer(?: de base)? est fix[ée] [àa] ([0-9][0-9 .,]*)\s*(?:€|eur)/i); if(m) L.rent_amount=leaseNum(m[1]);
+ m=flat.match(/(?:se )?termin\w+ (?:le )?(.{6,30}?)(?:\.|,)/i)||flat.match(/pour (?:finir|prendre fin) (?:le )?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{1,2}(?:er)? \p{L}+ \d{4})/iu); if(m) L.move_out_date=leaseDate(m[1]);
+ m=flat.match(/loyer mensuel (?:de |d.un montant de )?([0-9][0-9 .,]*)\s*(?:€|eur)/i)||flat.match(/loyer mensuel (?:initial )?(?:de base )?(?:de |d.un montant de )([0-9][0-9 .,]*)\s*(?:€|eur)/i)||flat.match(/loyer(?: de base)? est fix[ée] [àa] ([0-9][0-9 .,]*)\s*(?:€|eur)/i); if(m) L.rent_amount=leaseNum(m[1]);
  if(/premier jour de chaque mois|1er (jour )?de chaque mois/i.test(f)) L.rent_due_day=1; else { m=f.match(/le (\d{1,2}) (?:de chaque mois|du mois)/); if(m) L.rent_due_day=+m[1]; }
  m=flat.match(/(?:garantie|caution)[^€]{0,240}?soit\s+([0-9][0-9 .,]*)\s*€/i)||flat.match(/(?:garantie|caution)[^€]{0,120}?([0-9][0-9 .,]*)\s*€/i); if(m) L.deposit_amount=leaseNum(m[1]);
  m=flat.match(/compte (?:de )?(?:caution|garantie)\s*(?:n°\s*)?:?\s*(B[E€]\s?[0-9O]{2}(?:\s?[0-9O]{4}){3})/i); if(m){ const v='BE'+m[1].slice(2).replace(/\s/g,'').replace(/O/g,'0'); if(ibanOk(v)) L.deposit_iban=v; }
