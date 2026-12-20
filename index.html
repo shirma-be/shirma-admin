@@ -464,7 +464,7 @@ const MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,sep
 const deacc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function leaseDate(t){ t=deacc(t).toLowerCase();
  let m=t.match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
- m=t.match(/(\d{1,2})\s*(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/); if(m) return m[3]+'-'+String(MOIS[m[2]]).padStart(2,'0')+'-'+m[1].padStart(2,'0');
+ m=t.match(/(\d{1,2})\s*(?:er|ier|°|o)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/); if(m) return m[3]+'-'+String(MOIS[m[2]]).padStart(2,'0')+'-'+m[1].padStart(2,'0');
  return null; }
 const leaseNum=t=>{ const v=parseFloat(String(t).replace(/\s/g,'').replace(/\.(?=\d{3}\b)/g,'').replace(',','.')); return isFinite(v)?v:null; };
 function leaseParse(text){
@@ -484,8 +484,8 @@ function leaseParse(text){
  const addr=(p,a)=>{ a=a.replace(/\.\s*$/,'').trim();
   /* pays entre parenthèses en fin d'adresse : « … 39800 BERSAILLIN (France) » */
   const pm=a.match(/\s*\(([^)]{3,30})\)\s*$/); if(pm&&typeof NATS!=='undefined'){ const n=NATS.find(([c,t])=>c!=='XX'&&deacc(t).toLowerCase()===deacc(pm[1]).toLowerCase().trim()); if(n){ p.country=n[0]; a=a.slice(0,pm.index).trim(); } }
-  const am0=a.match(/^(.*?),\s*([0-9]+[A-Za-z]?)(?:\s*\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+(?:[àa]\s+)?(\d{4,5})\s+(.+)$/);
-  if(am0){ p.street=am0[1].trim().replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); p.street_number=am0[2]; if(am0[3]) p.box=deacc(am0[3]).toUpperCase(); p.postal_code=am0[4]; p.city=am0[5].trim(); if(p.country&&p.country!=='BE') p.city=p.city.replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); return; } const tail=/\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/.source, am=a.match(new RegExp('^(.*?),\\s*([0-9]+[A-Za-z]?)'+tail))||a.match(new RegExp('^(.+)\\s+([0-9]+[A-Za-z]?)'+tail));
+  const am0=a.match(/^(.*?),\s*([0-9]+[A-Za-z]?)(?:\s*\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s*(?:[-,]\s*)?(?:[àa]\s+)?(\d{4,5})\s+(.+)$/);
+  if(am0){ p.street=am0[1].trim().replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()).replace(/^\p{Ll}/u,c=>c.toUpperCase()); p.street_number=am0[2]; if(am0[3]) p.box=deacc(am0[3]).toUpperCase(); p.postal_code=am0[4]; p.city=am0[5].trim(); if(p.country&&p.country!=='BE') p.city=p.city.replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); return; } const tail=/\s*(?:\/\s*([0-9A-Za-zÀ-ÿ]{1,6}))?\s+[àa]\s+(?:(\d{4})\s+)?(.+)$/.source, am=a.match(new RegExp('^(.*?),\\s*([0-9]+[A-Za-z]?)'+tail))||a.match(new RegExp('^(.+)\\s+([0-9]+[A-Za-z]?)'+tail));
   if(am){ p.street=am[1].trim().replace(/\p{Lu}{2,}/gu,w=>w[0]+w.slice(1).toLowerCase()); p.street_number=am[2]; if(am[3]) p.box=deacc(am[3]).toUpperCase(); if(am[4]) p.postal_code=am[4]; p.city=am[5].trim(); } };
  const contact=(p,rest)=>{ const tel=rest.match(/(?:T[ée]l|GSM)\.?\s*:?\s*(\+?[0-9][0-9 .\/]{7,18}[0-9])/i); if(tel) p.phone=tel[1];
   const ml=rest.match(/(?:Mail|E-?mail)\s*:?\s*([^\s@]+@[^\s@]+\.[a-z]{2,})/i); if(ml) p.email=ml[1].toLowerCase(); };
@@ -504,7 +504,7 @@ function leaseParse(text){
   const words=(m?m[1]:nmOnly[1]).trim().split(/\s+/), up=words.filter(w=>w.length>1&&w===w.toUpperCase()&&/\p{L}/u.test(w)), low=words.filter(w=>!up.includes(w));
   const p={person_type:'physique',nationality:'BE',last_name:up.length?up.join(' '):words.slice(-1).join(' '),first_name:up.length?low.join(' '):words.slice(0,-1).join(' '),country:'BE'};
   if(m) addr(p,m[2]);
-  const nn=rest.match(/N[°o]\s*Nat\.?\s*:?\s*([0-9 .\-\/]{11,30})/i); if(nn){ const d=nn[1].replace(/\D/g,'');
+  const nn=rest.match(/N[°o]\s*Nat(?:\.|ional)?\s*:?\s*([0-9 .\-\/\n]{11,30})/i); if(nn){ const d=nn[1].replace(/\D/g,'');
    if(d.length===11) p.national_number=d;
    /* numéro de sécurité sociale français (15 chiffres) : nationalité française */
    else if(d.length===15&&/^[12]/.test(d)&&(typeof ID_FMT==='undefined'||ID_FMT.FR.nn.ok(d))){ p.national_number=d; p.nationality='FR'; } }
@@ -520,7 +520,7 @@ function leaseParse(text){
  m=flat.match(/(?:se )?termin\w+ (?:le )?(.{6,30}?)(?:\.|,)/i)||flat.match(/pour (?:finir|prendre fin) (?:le )?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{1,2}(?:er)? \p{L}+ \d{4})/iu); if(m) L.move_out_date=leaseDate(m[1]);
  m=flat.match(/loyer mensuel (?:de |d.un montant de )?([0-9][0-9 .,]*)\s*(?:€|eur)/i)||flat.match(/loyer mensuel (?:initial )?(?:de base )?(?:de |d.un montant de )([0-9][0-9 .,]*)\s*(?:€|eur)/i)||flat.match(/loyer(?: de base)? est fix[ée] [àa] ([0-9][0-9 .,]*)\s*(?:€|eur)/i); if(m) L.rent_amount=leaseNum(m[1]);
  if(/premier jour de chaque mois|1er (jour )?de chaque mois/i.test(f)) L.rent_due_day=1; else { m=f.match(/le (\d{1,2}) (?:de chaque mois|du mois)/); if(m) L.rent_due_day=+m[1]; }
- m=flat.match(/(?:garantie|caution)[^€]{0,240}?soit\s+([0-9][0-9 .,]*)\s*€/i)||flat.match(/(?:garantie|caution)[^€]{0,120}?([0-9][0-9 .,]*)\s*€/i); if(m) L.deposit_amount=leaseNum(m[1]);
+ m=flat.match(/(?:garantie|caution)[^€]{0,450}?soit\s+([0-9][0-9 .,]*)\s*€/i)||flat.match(/(?:garantie|caution)[^€]{0,120}?([0-9][0-9 .,]*)\s*€/i); if(m) L.deposit_amount=leaseNum(m[1]);
  m=flat.match(/compte (?:de )?(?:caution|garantie)\s*(?:n°\s*)?:?\s*(B[E€]\s?[0-9O]{2}(?:\s?[0-9O]{4}){3})/i); if(m){ const v='BE'+m[1].slice(2).replace(/\s/g,'').replace(/O/g,'0'); if(ibanOk(v)) L.deposit_iban=v; }
  if(!L.deposit_iban){ m=flat.match(/garantie[^.]{0,200}?compte[^.]{0,120}?(B[E€]\s?[0-9O]{2}(?:\s?[0-9O]{4}){3})/i); if(m){ const v='BE'+m[1].slice(2).replace(/\s/g,'').replace(/O/g,'0'); if(ibanOk(v)) L.deposit_iban=v; } }
  m=flat.match(/Fait [àa] ([A-ZÀ-Ý][\p{L}' -]{1,40}?),?\s+le\s+(.{6,24}?)(?:\s+en\s|\.|,)/u); if(m){ L.lease_signed_place=m[1].trim(); L.lease_signed_date=leaseDate(m[2]); }
