@@ -695,7 +695,7 @@ async function edlTake(files){
  } finally { edl.busy--; }
 }
 async function saveEdl(id){
- if(!UUID.test(id)||!$('edlPh')) return; if(edl.busy) throw new Error('Les photos sont encore en préparation : attendez la fin puis enregistrez.');
+ if(!UUID.test(id)||!$('edlPh')) return; if(edl.busy){ const B=$('sv'); while(edl.busy){ if(B) B.textContent='Préparation des photos…'; await new Promise(r=>setTimeout(r,250)); } }
  const S=sb.storage.from(EDL_BUCKET), gone=edl.cur.filter(x=>edl.del.has(x.id));
  if(gone.length){ ok(await sb.from('tenant_entry_photo').delete().in('id',gone.map(x=>x.id))); await S.remove(gone.flatMap(x=>[x.path,x.thumb])); }
  const todo=[...edl.add], rows=[]; let done=0;
