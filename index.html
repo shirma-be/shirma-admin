@@ -650,15 +650,25 @@ async function saveLease(id){
 const EDL_BUCKET='inspection-photos', EDL_MAX=400, IMG_RE=/\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?)$/i;
 let edl={cur:[],add:[],del:new Set(),busy:0,ready:false};
 async function unzipImages(file){
- const buf=new Uint8Array(await file.arrayBuffer()), dv=new DataView(buf.buffer); let e=-1;
- for(let i=buf.length-22;i>=Math.max(0,buf.length-66000);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
- if(e<0) throw new Error('ZIP illisible');
- let p=dv.getUint32(e+16,true); const n=dv.getUint16(e+10,true), dec=new TextDecoder(), out=[];
- for(let k=0;k<n;k++){ const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), fl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true), name=dec.decode(buf.subarray(p+46,p+46+fl));
+ const rd=async(o,n)=>{ const u=new Uint8Array(await file.slice(o,o+n).arrayBuffer()); return {u,dv:new DataView(u.buffer)}; };
+ const big=(dv,i)=>dv.getUint32(i,true)+dv.getUint32(i+4,true)*4294967296;
+ const tl=Math.min(file.size,66000), T=await rd(file.size-tl,tl); let e=-1;
+ for(let i=tl-22;i>=0;i--) if(T.dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+ if(e<0) throw new Error('ce fichier n’est pas un ZIP valide (ou il est incomplet)');
+ let n=T.dv.getUint16(e+10,true), cs=T.dv.getUint32(e+12,true), co=T.dv.getUint32(e+16,true);
+ if(e>=20&&T.dv.getUint32(e-20,true)===0x07064b50){ const z=await rd(big(T.dv,e-12),56); if(z.dv.getUint32(0,true)===0x06064b50){ n=big(z.dv,32); cs=big(z.dv,40); co=big(z.dv,48); } }
+ const C=await rd(co,cs), dec=new TextDecoder(), out=[]; let p=0, crypt=0, meth9=0;
+ for(let k=0;k<n&&p+46<=C.u.length;k++){ const dv=C.dv; if(dv.getUint32(p,true)!==0x02014b50) break;
+  const gf=dv.getUint16(p+8,true), meth=dv.getUint16(p+10,true), fl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true);
+  let csz=dv.getUint32(p+20,true), usz=dv.getUint32(p+24,true), off=dv.getUint32(p+42,true); const name=dec.decode(C.u.subarray(p+46,p+46+fl));
+  for(let x=p+46+fl, xe=x+xl; x+4<=xe; ){ const id=dv.getUint16(x,true), sz=dv.getUint16(x+2,true); if(id===1){ let q=x+4; if(usz===0xFFFFFFFF){ usz=big(dv,q); q+=8; } if(csz===0xFFFFFFFF){ csz=big(dv,q); q+=8; } if(off===0xFFFFFFFF){ off=big(dv,q); } } x+=4+sz; }
   p+=46+fl+xl+cl; if(!IMG_RE.test(name)||/(^|\/)(__MACOSX|\.)/.test(name)) continue;
-  const d0=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true), raw=buf.subarray(d0,d0+csz);
-  const data=meth===0?raw:new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  if(gf&1){ crypt++; continue; } if(meth!==0&&meth!==8){ meth9++; continue; }
+  const L=await rd(off,30), d0=off+30+L.dv.getUint16(26,true)+L.dv.getUint16(28,true), raw=file.slice(d0,d0+csz);
+  const data=meth===0?raw:await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
   out.push(new File([data],name.split('/').pop(),{type:/png$/i.test(name)?'image/png':/webp$/i.test(name)?'image/webp':'image/jpeg'})); }
+ if(!out.length&&crypt) throw new Error('le ZIP est protégé par un mot de passe');
+ if(!out.length&&meth9) throw new Error('le ZIP utilise une compression non prise en charge (Deflate64)');
  return out;
 }
 async function edlInit(r){
@@ -684,13 +694,14 @@ function edlDraw(){ const g=$('edlPh'); if(!g) return; const cur=edl.cur.map((x,
  g.innerHTML=cur+add; const n=edlCount(); $('phN').textContent=n?'('+n+(edl.add.length?', dont '+edl.add.length+' nouvelle'+(edl.add.length>1?'s':'')+', envoyées à l’enregistrement':'')+')':''; }
 const edlCount=()=>edl.cur.filter(x=>!edl.del.has(x.id)).length+edl.add.length;
 async function edlTake(files){
- const E=$('edlE'), S=$('edlS'); E.textContent=''; let list=[], bad=0;
+ const E=$('edlE'), S=$('edlS'); E.textContent=''; let list=[], bad=0; const zipErr=[];
  edl.busy++; try{
-  for(const f of files){ if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){ S.textContent='Ouverture de '+f.name+'…'; try{ list.push(...await unzipImages(f)); }catch(e){ bad++; } } else if(/^image\//.test(f.type)||IMG_RE.test(f.name)) list.push(f); else bad++; }
+  for(const f of files){ if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){ S.textContent='Ouverture de '+f.name+'…'; try{ const got=await unzipImages(f); if(!got.length) zipErr.push(f.name+' : aucune photo trouvée dans le ZIP'); list.push(...got); }catch(e){ zipErr.push(f.name+' : '+(e&&e.message||'ZIP illisible')); } } else if(/^image\//.test(f.type)||IMG_RE.test(f.name)) list.push(f); else bad++; }
   const room=EDL_MAX-edlCount(); if(list.length>room){ E.textContent='Maximum '+EDL_MAX+' photos : '+(list.length-room)+' n’ont pas été ajoutées.'; list=list.slice(0,Math.max(0,room)); }
   let k=0; for(const f of list){ S.textContent='Préparation des photos… '+(++k)+' / '+list.length;
    try{ const big=await toJpeg(f,2560,.85), small=await toJpeg(f,320,.75); edl.add.push({big:URL.createObjectURL(big),blob:big,small,url:URL.createObjectURL(small),name:f.name.slice(0,255)}); if(k%8===0) edlDraw(); }catch(e){ bad++; } }
   edlDraw(); blockStatus(); S.textContent=list.length?list.length-0+' photo'+(list.length>1?'s':'')+' prête'+(list.length>1?'s':'')+'.':'';
+  if(zipErr.length) E.textContent=(E.textContent?E.textContent+' ':'')+zipErr.join(' — ')+'. Vous pouvez aussi décompresser le ZIP et glisser directement les photos.';
   if(bad) E.textContent=(E.textContent?E.textContent+' ':'')+bad+' fichier'+(bad>1?'s n’ont':' n’a')+' pas pu être lu'+(bad>1?'s':'')+' (formats acceptés : JPEG, PNG, WebP ou un ZIP de photos).';
  } finally { edl.busy--; }
 }
