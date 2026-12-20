@@ -677,6 +677,7 @@ const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail sign
  {k:'energy',blk:'edl',img:1,na:'entry_no_energy',naL:'Pas de formulaire',pre:'entry_energy',col:'entry_energy_file',l:'Reprise Énergies (Électricité / Gaz)',what:'le formulaire de reprise des énergies',name:'reprise-energies'},
  {k:'water',blk:'edl',img:1,na:'entry_no_water',naL:'Pas de formulaire',pre:'entry_water',col:'entry_water_file',l:'Changement Usager Eau',what:'le formulaire de changement d’usager eau',name:'changement-usager-eau'},
  {k:'renon',blk:'renon',img:1,pre:'notice',col:'notice_file',l:'Lettre de Renon',what:'la lettre de renon',name:'renon'},
+ {k:'renonEnv',blk:'renon',img:1,pre:'notice_envelope',col:'notice_envelope_file',l:'Enveloppe du Renon',what:'l’enveloppe',name:'renon-enveloppe'},
  {k:'omission',blk:'edlO',na:'exit_no_mission',naL:'Pas d’ordre',pre:'exit_mission',col:'exit_mission_file',l:'Ordre de Mission',what:'l’ordre de mission',name:'ordre-de-mission-sortie.pdf'},
  {k:'oedl',blk:'edlO',na:'exit_no_report',naL:'Pas de PV',pre:'exit_report',col:'exit_report_file',l:'PV de l’État des Lieux de Sortie',what:'le PV de l’état des lieux de sortie',name:'pv-etat-des-lieux-sortie.pdf'},
  {k:'valo',blk:'edlO',pre:'valuation',col:'valuation_file',l:'Valorisation',what:'la valorisation',name:'valorisation.pdf'},
@@ -1721,7 +1722,7 @@ function blockDone(blk){
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
  if(blk.id==='edlX'||blk.id==='edlOX'){ const k=blk.id==='edlX'?'in':'out'; return (edlCount(k)>0||!!naSt[EDLS[k].kind+'_no_photos'])&&TEN_DOCS.filter(d=>d.blk===EDLS[k].blk).every(d=>{ if(d.na&&naSt[d.na]) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
- if(blk.id==='renonX'){ const st=docSt.renon, v=$('renonDate').value.trim(); return !!st&&(!!st.new||(!!st.cur&&!st.drop))&&!!v&&!!dateIso(v); }
+ if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
  if(blk.id==='leaseX'){ const need=regNeeded(), h=$('docN_reg'); if(h) h.textContent=need?'':' — non requis pour un commerce, un hall ou un garage';
   return TEN_DOCS.filter(d=>d.blk==='lease').every(d=>{ if(d.k==='reg'&&!need) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
