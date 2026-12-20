@@ -607,12 +607,16 @@ const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail sign
  {k:'reg',blk:'lease',pre:'registration',col:'registration_file',l:'Relation d’Enregistrement (myMinFin, PDF)',what:'la relation d’enregistrement',name:'enregistrement.pdf'},
  {k:'mission',blk:'edl',na:'entry_no_mission',naL:'Pas d’ordre de mission',pre:'mission',col:'mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission.pdf'},
  {k:'edl',blk:'edl',na:'entry_no_report',naL:'Pas de PV d’état des lieux',pre:'entry_report',col:'entry_report_file',l:'PV de l’État des Lieux d’Entrée (PDF)',what:'le PV de l’état des lieux',name:'pv-etat-des-lieux.pdf'},
+ {k:'energy',blk:'edl',img:1,na:'entry_no_energy',naL:'Pas de formulaire',pre:'entry_energy',col:'entry_energy_file',l:'Formulaire Reprise Énergies (Électricité / Gaz)',what:'le formulaire de reprise des énergies',name:'reprise-energies'},
+ {k:'water',blk:'edl',img:1,na:'entry_no_water',naL:'Pas de formulaire',pre:'entry_water',col:'entry_water_file',l:'Formulaire Changement Usager Eau',what:'le formulaire de changement d’usager eau',name:'changement-usager-eau'},
  {k:'omission',blk:'edlO',na:'exit_no_mission',naL:'Pas d’ordre de mission',pre:'exit_mission',col:'exit_mission_file',l:'Ordre de Mission (PDF)',what:'l’ordre de mission',name:'ordre-de-mission-sortie.pdf'},
  {k:'oedl',blk:'edlO',na:'exit_no_report',naL:'Pas de PV d’état des lieux',pre:'exit_report',col:'exit_report_file',l:'PV de l’État des Lieux de Sortie (PDF)',what:'le PV de l’état des lieux de sortie',name:'pv-etat-des-lieux-sortie.pdf'},
- {k:'valo',blk:'edlO',pre:'valuation',col:'valuation_file',l:'Valorisation (PDF)',what:'la valorisation',name:'valorisation.pdf'}];
+ {k:'valo',blk:'edlO',pre:'valuation',col:'valuation_file',l:'Valorisation (PDF)',what:'la valorisation',name:'valorisation.pdf'},
+ {k:'oenergy',blk:'edlO',img:1,na:'exit_no_energy',naL:'Pas de formulaire',pre:'exit_energy',col:'exit_energy_file',l:'Formulaire Reprise Énergies (Électricité / Gaz)',what:'le formulaire de reprise des énergies',name:'reprise-energies-sortie'},
+ {k:'owater',blk:'edlO',img:1,na:'exit_no_water',naL:'Pas de formulaire',pre:'exit_water',col:'exit_water_file',l:'Formulaire Changement Usager Eau',what:'le formulaire de changement d’usager eau',name:'changement-usager-eau-sortie'}];
 let docSt={}, naSt={};
 /* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
-const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_report','exit_no_report','entry_no_photos','exit_no_photos'];
+const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_report','exit_no_report','entry_no_energy','exit_no_energy','entry_no_water','exit_no_water','entry_no_photos','exit_no_photos'];
 const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+col+'"'+(naSt[col]?' checked':'')+'> '+l+'</label>';
 function naWire(){ for(const i of $('extra').querySelectorAll('input[data-na]')) i.addEventListener('change',()=>{ naSt[i.dataset.na]=i.checked; naDim(); blockStatus(); }); naDim(); }
 function naDim(){ for(const d of TEN_DOCS) if(d.na) $('docB_'+d.k)?.classList.toggle('naOn',!!naSt[d.na]);
@@ -635,10 +639,13 @@ function drawTenDoc(k){
  $('docB_'+k).innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
    '<span class="sp"></span>'+(!st.new?'<button type="button" class="docV">Voir</button>':'')+'<button type="button" class="del docR">Retirer</button></div>':
    (st.drop?'<p class="s">Le document sera retiré à l’enregistrement. <button type="button" class="lnk docU">Annuler</button></p>':''))+
-  '<label class="drop'+(has?' sm':'')+'" tabindex="0" aria-label="'+(has?'Remplacer ':'Ajouter ')+esc(d.what)+'"><input type="file" accept="application/pdf,.pdf" hidden>'+
-  '<b>'+(has?'Remplacer le PDF':'Déposez '+esc(d.what)+' ici')+'</b><span>ou cliquez pour le choisir (PDF, 10 Mo maximum)</span></label>';
- const B=$('docB_'+k), z=B.querySelector('.drop'), inp=z.querySelector('input'), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
-  E.textContent=err; if(err) return; st.new=f; st.drop=false; drawTenDoc(k); blockStatus(); };
+  '<label class="drop'+(has?' sm':'')+'" tabindex="0" aria-label="'+(has?'Remplacer ':'Ajouter ')+esc(d.what)+'"><input type="file" accept="application/pdf,.pdf'+(d.img?',image/*':'')+'" hidden>'+
+  '<b>'+(has?(d.img?'Remplacer le document':'Remplacer le PDF'):'Déposez '+esc(d.what)+' ici')+'</b><span>ou cliquez pour le choisir ('+(d.img?'photo ou PDF':'PDF')+', 10 Mo maximum)</span></label>';
+ const B=$('docB_'+k), z=B.querySelector('.drop'), inp=z.querySelector('input'), take=async f=>{ if(!f) return; const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name), isImg=d.img&&(/^image\//.test(f.type)||IMG_RE.test(f.name));
+  const err=!(isPdf||isImg)?(d.img?'Choisissez une photo ou un PDF.':'Seuls les fichiers PDF sont acceptés.'):isPdf&&f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':isImg&&f.size>30*1024*1024?'Photo trop lourde (30 Mo maximum).':'';
+  E.textContent=err; if(err) return;
+  if(isImg){ E.textContent='Préparation de la photo…'; try{ const j=await toJpeg(f,2560,.85); f=new File([j],f.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}); E.textContent=''; }catch(e){ E.textContent='Cette photo n’a pas pu être lue. Essayez en JPEG ou PNG.'; return; } }
+  st.new=f; st.drop=false; drawTenDoc(k); blockStatus(); };
  inp.addEventListener('change',e=>take(e.target.files[0]));
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
  z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
@@ -654,8 +661,8 @@ async function saveLease(id){
  if(!UUID.test(id)) return; const S=sb.storage.from(DOC_BUCKET);
  const o=naSt.__orig||{}, ch={}; for(const c of NA_COLS) if(c in naSt&&!!naSt[c]!==!!o[c]) ch[c]=!!naSt[c]; if(Object.keys(ch).length) ok(await sb.from('tenant').update(ch).eq('id',id));
  for(const d of TEN_DOCS){ const st=docSt[d.k]; if(!st) continue; const old=st.cur&&st.cur.path;
-  if(st.new){ const path='tenant/'+id+'/'+d.pre+'_'+Date.now()+'.pdf';
-   ok(await S.upload(path,new Blob([st.new],{type:'application/pdf'}),{contentType:'application/pdf'}));
+  if(st.new){ const jpg=st.new.type==='image/jpeg', ct=jpg?'image/jpeg':'application/pdf', path='tenant/'+id+'/'+d.pre+'_'+Date.now()+(jpg?'.jpg':'.pdf');
+   ok(await S.upload(path,new Blob([st.new],{type:ct}),{contentType:ct}));
    ok(await sb.from('tenant').update({[d.col]:path,[d.col+'_name']:st.new.name.slice(0,255)}).eq('id',id));
    if(old) await S.remove([old]);
   }else if(st.drop&&old){ ok(await sb.from('tenant').update({[d.col]:null,[d.col+'_name']:null}).eq('id',id)); await S.remove([old]); } }
