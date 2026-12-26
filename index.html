@@ -450,7 +450,6 @@ function tenComplete(r){
  if(r.lease_type!=='Non Applicable'&&(!r.lease_file||(!regNo&&!r.registration_file)||!(r.lease_type&&r.move_in_date&&r.move_out_date&&r.move_out_date>r.move_in_date&&r.rent_amount>0&&r.rent_due_day&&(r.deposit_amount>0||r.no_deposit)&&r.inspection_expert_id))) miss.push('bail');
  const ph=(data.tenPhotos||[]).some(x=>x.tenant_id===r.id&&x.kind==='entry'&&x.n>0);
  if(!(ph||r.entry_no_photos)||TEN_DOCS.filter(d=>d.blk==='edl').some(d=>!r[d.col]&&!(d.na&&r[d.na]))) miss.push('état des lieux d’entrée');
- if(!r.indexation_type||(r.indexation_type==='Indexation avec Réduction'&&!(r.indexation_reduction>0))) miss.push('indexation');
  return miss;
 }
 /* unité complète : mêmes règles que les blocs verts de sa fiche */
