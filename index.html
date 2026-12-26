@@ -1561,7 +1561,7 @@ function finErr(){
 }
 const finRow=()=>$('finX')||$('finLease')?finVals():{};
 /* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
-const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Nettoyage Communs','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Eau'];
+const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Entretien Micro-Station','Nettoyage Communs','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Décompteur','Provision Eau'];
 let chargesOrig=[], chgNA=false;
 const agName=x=>x?[upName(x.name),capName(x.first_name)].filter(Boolean).join(' '):'';
 const agSort=(a,b)=>cmpTxt(a.name,b.name)||cmpTxt(a.first_name||'',b.first_name||'');
