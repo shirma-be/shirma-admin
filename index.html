@@ -730,6 +730,8 @@ let docSt={}, naSt={}, renonOrig=null;
 /* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
 const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_report','exit_no_report','entry_no_energy','exit_no_energy','entry_no_water','exit_no_water','entry_no_photos','exit_no_photos'];
 const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+col+'"'+(naSt[col]?' checked':'')+'> '+l+'</label>';
+// un document ou des photos ajoutés décochent automatiquement la case « Pas de … » correspondante
+function naOff(col){ if(!col||!naSt[col]) return; naSt[col]=false; const i=$('extra').querySelector('input[data-na="'+col+'"]'); if(i) i.checked=false; naDim(); }
 function naWire(){ for(const i of $('extra').querySelectorAll('input[data-na]')) i.addEventListener('change',()=>{ naSt[i.dataset.na]=i.checked; naDim(); blockStatus(); }); naDim(); }
 function naDim(){ for(const d of TEN_DOCS) if(d.na) $('docB_'+d.k)?.classList.toggle('naOn',!!naSt[d.na]);
  for(const k of ['in','out']){ for(const b of ['edlZ','edlPh']) $(eid(k,b))?.classList.toggle('naOn',!!naSt[EDLS[k].kind+'_no_photos']); } }
@@ -781,7 +783,7 @@ function drawTenDoc(k){
   const err=!(isPdf||isImg)?(d.img?'Choisissez une photo ou un PDF.':'Seuls les fichiers PDF sont acceptés.'):isPdf&&f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':isImg&&f.size>30*1024*1024?'Photo trop lourde (30 Mo maximum).':'';
   E.textContent=err; if(err) return;
   if(isImg){ E.textContent='Préparation de la photo…'; try{ const j=await toJpeg(f,2560,.85); f=new File([j],f.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}); E.textContent=''; }catch(e){ E.textContent='Cette photo n’a pas pu être lue. Essayez en JPEG ou PNG.'; return; } }
-  st.new=f; st.drop=false; drawTenDoc(k); blockStatus();
+  st.new=f; st.drop=false; naOff(d.na); drawTenDoc(k); blockStatus();
   if(k==='lease'&&mod&&mod.id==='candidats'&&$('f_status')&&$('f_status').value!=='Accepté'){ $('f_status').value='Accepté'; $('f_status').dispatchEvent(new Event('change',{bubbles:true})); E.textContent='Bail signé déposé : la candidature passe au statut « Accepté » et sera copiée dans les Locataires à l’enregistrement.'; } };
  inp.addEventListener('change',e=>take(e.target.files[0]));
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
@@ -869,7 +871,7 @@ async function edlTake(files,k){
   const P=$(eid(k,'edlBar')); if(P&&list.length){ P.max=list.length; P.value=0; P.hidden=false; }
   let n=0; for(const f of list){ S.textContent='Préparation des photos… '+(++n)+' / '+list.length+' ('+Math.round(100*(n-1)/list.length)+' %)'; if(P) P.value=n-1;
    try{ const big=await toJpeg(f,2560,.85), small=await toJpeg(f,320,.75); st.add.push({big:URL.createObjectURL(big),blob:big,small,url:URL.createObjectURL(small),name:f.name.slice(0,255)}); if(n%8===0) edlDraw(k); }catch(e){ bad++; } }
-  if(P){ P.value=P.max; P.hidden=true; } edlDraw(k); blockStatus(); S.textContent=list.length?list.length+' photo'+(list.length>1?'s':'')+' prête'+(list.length>1?'s':'')+'.':'';
+  if(P){ P.value=P.max; P.hidden=true; } if(st.add.length) naOff(EDLS[k].kind+'_no_photos'); edlDraw(k); blockStatus(); S.textContent=list.length?list.length+' photo'+(list.length>1?'s':'')+' prête'+(list.length>1?'s':'')+'.':'';
   if(zipErr.length) E.textContent=(E.textContent?E.textContent+' ':'')+zipErr.join(' — ')+'. Vous pouvez aussi décompresser le ZIP et glisser directement les photos.';
   if(bad) E.textContent=(E.textContent?E.textContent+' ':'')+bad+' fichier'+(bad>1?'s n’ont':' n’a')+' pas pu être lu'+(bad>1?'s':'')+' (formats acceptés : JPEG, PNG, WebP ou un ZIP de photos).';
  } finally { st.busy--; const P=$(eid(k,'edlBar')); if(P) P.hidden=true; edlDraw(k); }
