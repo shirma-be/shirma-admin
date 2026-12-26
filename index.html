@@ -2038,7 +2038,7 @@ async function hiSync(manual){ hiSynced=true; const S=$('hiUs'); if(S) S.textCon
 /* ---------- Courrier d'indexation (PDF, généré dans le navigateur avec jsPDF) ---------- */
 let jsPdfLoad=null, logoLoad=null;
 function jsPdfLib(){ return jsPdfLoad||(jsPdfLoad=new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='vendor/jspdf/jspdf.umd.min.js'; sc.onload=()=>window.jspdf&&window.jspdf.jsPDF?res(window.jspdf.jsPDF):rej(new Error('jspdf')); sc.onerror=()=>{ jsPdfLoad=null; rej(new Error('jspdf')); }; document.head.appendChild(sc); })); }
-const LOGO_R={shirma:933/165,straps:895/165}, logoKey=e=>/shirma/i.test((e&&e.name)||'')?'shirma':'straps'; /* logo selon l'entité : Shirma SRL → SHIRMA, sinon (Straps SRL, Mathieu) → STRAPS */
+const LOGO_R={shirma:933/165,straps:895/165}, logoKey=e=>/physique/i.test((e&&e.legal_form)||'')?'':/shirma/i.test((e&&e.name)||'')?'shirma':'straps'; /* logo selon l'entité : Shirma SRL → SHIRMA, Straps SRL → STRAPS, personne physique → pas de logo */
 function logoData(k){ logoLoad=logoLoad||{}; return logoLoad[k]||(logoLoad[k]=fetch('img/'+k+'-logo.jpg').then(r=>{ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(b=>new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); })).catch(e=>{ logoLoad[k]=null; return null; })); }
 const lEur=v=>moneyIn(v)+' €';
 const lDate=iso=>{ if(!iso) return '…'; const d=+iso.slice(8,10); return (d===1?'1er':String(d))+' '+MOIS_N[+iso.slice(5,7)-1]+' '+iso.slice(0,4); };
@@ -2109,14 +2109,14 @@ function ixLetterParas(L){
 function ixLetterObj(L){ const t=L.type, dep=/Renforcement de Caution/.test(t)&&L.c.depTop>0, retro=/Effet Rétroactif/.test(t)&&L.c.retroMonths>0&&L.c.retro>0;
  return 'Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – '+(L.u.unit_code||''); }
 async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intégrées en rouge */
- const L=ixLetterData(t,a,type,c), lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),logoData(lk)]), PS=ixLetterParas(L); let doc, orph=false;
+ const L=ixLetterData(t,a,type,c), lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),lk?logoData(lk):null]), PS=ixLetterParas(L); let doc, orph=false;
  const build=brk=>{ doc=new J({unit:'mm',format:'a4'}); orph=false; /* brk : index du paragraphe à reporter en page suivante (évite une signature seule) */
  const W=210, M=20, X1=W-M, LH=5.1, FS=10.5, B=272; let y=0;
  const ap=v=>typeof v==='string'?v.replace(/[’‘]/g,"'"):v, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(v,...r)=>T0(ap(v),...r); const wc={}; doc.getTextWidth=v=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const ch of String(ap(v))){ const kk=k+ch; w+=wc[kk]??(wc[kk]=G0(ch)); } return w; }; /* largeur sans crénage (le texte imprimé n'en a pas) ; apostrophe typographique remplacée */
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); }, vtx=(v,...r)=>{ if(prev) doc.setTextColor(...VR); doc.text(v,...r); ink(); };
  doc.setProperties({title:'Indexation du loyer – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
  const head=()=>{ if(logo) doc.addImage(logo,'JPEG',M,14,11*LOGO_R[lk],11); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
-  let yy=34; for(const l of [L.entName,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } mut();
+  let yy=logo?34:22; for(const l of [L.entName,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } mut();
   doc.setDrawColor(20,28,40); doc.setLineWidth(.3); doc.line(M,yy-1.6,M+70,yy-1.6); ink(); return yy+4; };
  const newPage=()=>{ doc.addPage(); y=20; };
  const need=hh=>{ if(y+hh>B) newPage(); };
