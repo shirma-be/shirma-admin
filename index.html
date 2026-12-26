@@ -734,7 +734,7 @@ const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail sign
  {k:'oenergy',blk:'edlO',img:1,na:'exit_no_energy',naL:'Pas de formulaire',pre:'exit_energy',col:'exit_energy_file',l:'Reprise Énergies (Électricité / Gaz)',what:'le formulaire de reprise des énergies',name:'reprise-energies-sortie'},
  {k:'owater',blk:'edlO',img:1,na:'exit_no_water',naL:'Pas de formulaire',pre:'exit_water',col:'exit_water_file',l:'Changement Usager Eau',what:'le formulaire de changement d’usager eau',name:'changement-usager-eau-sortie'}];
 let docSt={}, naSt={}, renonOrig=null, idxOrig=null;
-const IDX_TYPES=['Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement et Effet Rétroactif'];
+const IDX_TYPES=['Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement de Caution et Effet Rétroactif'];
 /* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
 const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_report','exit_no_report','entry_no_energy','exit_no_energy','entry_no_water','exit_no_water','entry_no_photos','exit_no_photos'];
 const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+col+'"'+(naSt[col]?' checked':'')+'> '+l+'</label>';
