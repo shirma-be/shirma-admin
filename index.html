@@ -176,6 +176,9 @@ main.band{padding-bottom:96px}
 #renonX>.f{margin-top:16px;max-width:calc(50% - 7px)}
 .blk[hidden]{display:none!important}
 .bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}
+.lockBar{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f1f3f6;border:1px solid #dde2e8;border-radius:8px;padding:8px 12px;font-size:14px;color:#4b5563;margin-bottom:8px}
+.blk.locked .f input:disabled,.blk.locked .f select:disabled,#chgX.locked input:disabled{background:#eef1f4;color:#6b7280;cursor:not-allowed}
+.bailNote{grid-column:1/-1}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -527,7 +530,7 @@ function personsUI(orig,title,early){
 }
 function renderCandPersons(r){
  wireAgent(r);
- const mode=personsUI(r?personsOf(r.id):[],'Candidats',candEarly);
+ const mode=personsUI(r?personsOf(r.id):[],'Candidats',candEarly); renderCandLease(r);
  $('extra').insertAdjacentHTML('afterbegin','<section class="blk" id="visitX"><h3 class="blkh">Visite</h3></section>');
  for(const k of ['visit_date','visit_time','visit_agent_id']) $('visitX').append($('f_'+k).closest('.f'));
  $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
@@ -714,12 +717,30 @@ const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+co
 function naWire(){ for(const i of $('extra').querySelectorAll('input[data-na]')) i.addEventListener('change',()=>{ naSt[i.dataset.na]=i.checked; naDim(); blockStatus(); }); naDim(); }
 function naDim(){ for(const d of TEN_DOCS) if(d.na) $('docB_'+d.k)?.classList.toggle('naOn',!!naSt[d.na]);
  for(const k of ['in','out']){ for(const b of ['edlZ','edlPh']) $(eid(k,b))?.classList.toggle('naOn',!!naSt[EDLS[k].kind+'_no_photos']); } }
+const docH=d=>'<div class="doc"><div class="dlh"><b class="dl one">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b>'+(d.na?naBox(d.na,d.naL):'')+'</div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
+/* blocs Charges et Bail (avec bail signé et enregistrement), communs aux fiches candidat et locataire */
+function renderBail(r){
+ $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="chgX"></section><section class="blk blkg" id="bailX"></section>');
+ renderCharges(r); renderFin(r); $('bailX').insertAdjacentHTML('beforeend','<div class="bailDocs">'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</div>');
+}
+function renderCandLease(r){
+ docSt={}; naSt={}; for(const d of TEN_DOCS.filter(d=>d.blk==='lease')) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
+ renderBail(r); for(const k in docSt) drawTenDoc(k);
+ if(r&&(data.locataires||[]).some(t=>t.candidate_id===r.id)) $('bailX').insertAdjacentHTML('beforeend','<p class="s bailNote">Cette candidature est devenue locataire : modifiez le bail et les charges sur la fiche du locataire.</p>');
+}
+/* chez le locataire, Charges et Bail sont figés une fois le bail signé déposé ; « Corriger » les déverrouille */
+function lockBail(){
+ const parts=[['chgX',$('chgX')],['bailX',$('bailX')]];
+ for(const [id,b] of parts){ if(!b) continue; b.classList.add('locked');
+  const els=id==='chgX'?[...b.querySelectorAll('input,select,button')]:[...b.querySelectorAll('.f input,.f select,.f button')];
+  els.forEach(e=>{ e.dataset.lk=e.disabled?'1':''; e.disabled=true; });
+  b.querySelector('.blkh').insertAdjacentHTML('afterend','<div class="lockBar"><span>Figé depuis la signature du bail.</span><button type="button" class="lnk lkOpen">Corriger</button></div>');
+  b.querySelector('.lkOpen').addEventListener('click',()=>{ els.forEach(e=>{ e.disabled=e.dataset.lk==='1'; }); b.classList.remove('locked'); b.querySelector('.lockBar').remove(); }); }
+}
 function renderLease(r){
  for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
  naSt={}; for(const c of NA_COLS) naSt[c]=!!(r&&r[c]); naSt.__orig={...naSt};
- const docH=d=>'<div class="doc"><div class="dlh"><b class="dl one">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b>'+(d.na?naBox(d.na,d.naL):'')+'</div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
- $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="chgX"></section><section class="blk blkg" id="bailX"></section>');
- renderCharges(r); renderFin(r); $('bailX').insertAdjacentHTML('beforeend','<div class="bailDocs">'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</div>');
+ renderBail(r); if(r&&r.lease_file) lockBail();
  $('extra').insertAdjacentHTML('beforeend',
   '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+edlHtml('in')+'</section>'+
   '<section class="blk" id="renonX"><h3 class="blkh">Renon</h3>'+TEN_DOCS.filter(d=>d.blk==='renon').map(docH).join('')+
@@ -744,7 +765,8 @@ function drawTenDoc(k){
   const err=!(isPdf||isImg)?(d.img?'Choisissez une photo ou un PDF.':'Seuls les fichiers PDF sont acceptés.'):isPdf&&f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':isImg&&f.size>30*1024*1024?'Photo trop lourde (30 Mo maximum).':'';
   E.textContent=err; if(err) return;
   if(isImg){ E.textContent='Préparation de la photo…'; try{ const j=await toJpeg(f,2560,.85); f=new File([j],f.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}); E.textContent=''; }catch(e){ E.textContent='Cette photo n’a pas pu être lue. Essayez en JPEG ou PNG.'; return; } }
-  st.new=f; st.drop=false; drawTenDoc(k); blockStatus(); };
+  st.new=f; st.drop=false; drawTenDoc(k); blockStatus();
+  if(k==='lease'&&mod&&mod.id==='candidats'&&$('f_status')&&$('f_status').value!=='Accepté'){ $('f_status').value='Accepté'; $('f_status').dispatchEvent(new Event('change',{bubbles:true})); E.textContent='Bail signé déposé : la candidature passe au statut « Accepté » et sera copiée dans les Locataires à l’enregistrement.'; } };
  inp.addEventListener('change',e=>take(e.target.files[0]));
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
  z.addEventListener('dragover',e=>{e.preventDefault(); z.classList.add('over');});
@@ -757,15 +779,15 @@ function drawTenDoc(k){
   catch(e){ if(w) w.close(); E.textContent='Impossible d’ouvrir le document : '+errText(e); } });
 }
 async function saveLease(id){
- if(!UUID.test(id)) return; const S=sb.storage.from(DOC_BUCKET);
+ if(!UUID.test(id)) return; const S=sb.storage.from(DOC_BUCKET), cand=mod&&mod.id==='candidats', T=cand?'tenant_candidate':'tenant', dir=cand?'candidate/':'tenant/', mine=x=>x&&x.startsWith(dir);
  if($('renonDate')){ const nd=dateIso($('renonDate').value.trim())||null; if(nd!==renonOrig) ok(await sb.from('tenant').update({notice_post_date:nd}).eq('id',id)); }
  const o=naSt.__orig||{}, ch={}; for(const c of NA_COLS) if(c in naSt&&!!naSt[c]!==!!o[c]) ch[c]=!!naSt[c]; if(Object.keys(ch).length) ok(await sb.from('tenant').update(ch).eq('id',id));
  for(const d of TEN_DOCS){ const st=docSt[d.k]; if(!st) continue; const old=st.cur&&st.cur.path;
-  if(st.new){ const jpg=st.new.type==='image/jpeg', ct=jpg?'image/jpeg':'application/pdf', path='tenant/'+id+'/'+d.pre+'_'+Date.now()+(jpg?'.jpg':'.pdf');
+  if(st.new){ const jpg=st.new.type==='image/jpeg', ct=jpg?'image/jpeg':'application/pdf', path=dir+id+'/'+d.pre+'_'+Date.now()+(jpg?'.jpg':'.pdf');
    ok(await S.upload(path,new Blob([st.new],{type:ct}),{contentType:ct}));
-   ok(await sb.from('tenant').update({[d.col]:path,[d.col+'_name']:st.new.name.slice(0,255)}).eq('id',id));
-   if(old) await S.remove([old]);
-  }else if(st.drop&&old){ ok(await sb.from('tenant').update({[d.col]:null,[d.col+'_name']:null}).eq('id',id)); await S.remove([old]); } }
+   ok(await sb.from(T).update({[d.col]:path,[d.col+'_name']:st.new.name.slice(0,255)}).eq('id',id));
+   if(mine(old)) await S.remove([old]);
+  }else if(st.drop&&old){ ok(await sb.from(T).update({[d.col]:null,[d.col+'_name']:null}).eq('id',id)); if(mine(old)) await S.remove([old]); } }
  docSt={};
 }
 /* Photos de l'état des lieux : réduites dans le navigateur (JPEG 2560 px + vignette 320 px), stockées dans le bucket privé « inspection-photos » */
@@ -876,7 +898,7 @@ function personsCheck(early){
  return err;
 }
 async function saveCandPersons(id){
- const st=$('f_status')?.value; await savePersons('tenant_candidate_person','candidate_id',id);
+ const st=$('f_status')?.value; await savePersons('tenant_candidate_person','candidate_id',id); await saveCharges(id); await saveLease(id);
  if(st!=='Accepté') return; const had=(data.locataires||[]).some(t=>t.candidate_id===id);
  ok(await sb.rpc('tenant_from_candidate',{p_candidate:id}));
  if(!had) setTimeout(()=>toast('Candidature acceptée : copiée dans les Locataires'),1800);
@@ -988,8 +1010,9 @@ const MODULES=[
    {k:'visit_time',blk:1,l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
    {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
-  validate:()=>({...visitErr(),...candErr()}), vdep:[],
-  extra:{render:renderCandPersons, after:saveCandPersons},
+  validate:()=>({...visitErr(),...candErr(),...finErr(),...chgErr()}), vdep:[],
+  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name'],
+  extra:{render:renderCandPersons, row:()=>({...finRow(),...chgRow()}), after:saveCandPersons},
   cols:[['Candidats',r=>nb(r,candLabel(r))+(personsOf(r.id).length>1?'<div class="s">'+personsOf(r.id).length+' personnes</div>':'')],
    ['Contact',r=>personsOf(r.id).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
    ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+(r.visit_agent_id?' · '+esc(agName((data.agents||[]).find(a=>a.id===r.visit_agent_id))):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):null,sortLabels:['Visite la plus proche d’abord','Visite la plus lointaine d’abord']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
@@ -1544,9 +1567,12 @@ function wireAgent(r){
 async function loadExperts(){ try{ data.experts=ok(await sb.from('expert').select('id,name,website,email,phone')).sort((a,b)=>cmpTxt(a.name,b.name)); }catch(e){ data.experts=[]; } }
 const expOpts=sel=>'<option value="">Choisir un expert…</option>'+(data.experts||[]).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>').join('');
 async function loadCharges(){ try{ data.charges=ok(await sb.from('unit_charge').select('id,unit_id,charge_type,monthly_amount')); }catch(e){ data.charges=[]; }
- try{ data.tenCharges=ok(await sb.from('tenant_charge').select('id,tenant_id,charge_type,monthly_amount')); }catch(e){ data.tenCharges=[]; } }
-const chgTen=()=>!!(mod&&mod.id==='locataires');
-const chargesOf=id=>(chgTen()?(data.tenCharges||[]).filter(x=>x.tenant_id===id):(data.charges||[]).filter(x=>x.unit_id===id)).sort((a,b)=>CHARGE_TYPES.indexOf(a.charge_type)-CHARGE_TYPES.indexOf(b.charge_type));
+ try{ data.tenCharges=ok(await sb.from('tenant_charge').select('id,tenant_id,charge_type,monthly_amount')); }catch(e){ data.tenCharges=[]; }
+ try{ data.candCharges=ok(await sb.from('tenant_candidate_charge').select('id,candidate_id,charge_type,monthly_amount')); }catch(e){ data.candCharges=[]; } }
+/* charges d'une unité, d'un locataire ou d'une candidature, selon la fiche ouverte */
+const CHG_SRC={locataires:['tenant_charge','tenant_id','tenCharges'],candidats:['tenant_candidate_charge','candidate_id','candCharges']};
+const chgSrc=()=>CHG_SRC[mod&&mod.id]||['unit_charge','unit_id','charges'];
+const chargesOf=id=>{ const [,fk,key]=chgSrc(); return (data[key]||[]).filter(x=>x[fk]===id).sort((a,b)=>CHARGE_TYPES.indexOf(a.charge_type)-CHARGE_TYPES.indexOf(b.charge_type)); };
 const chgRowHtml=x=>'<div class="cg" data-type="'+esc(x.charge_type)+'"'+(x.id?' data-chg="'+esc(x.id)+'"':'')+'><span class="l">'+esc(x.charge_type)+'</span><div class="amt"><input inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Montant mensuel : '+esc(x.charge_type)+'" value="'+esc(moneyIn(x.monthly_amount))+'"></div><button type="button" class="del cgDel" aria-label="Retirer '+esc(x.charge_type)+'">Retirer</button></div>';
 const chgRows=()=>[...document.querySelectorAll('#cgList .cg')].map(el=>({id:el.dataset.chg||null, charge_type:el.dataset.type, monthly_amount:moneyParse(el.querySelector('input').value)}));
 const chgRow=()=>$('cgList')?{charges_not_applicable:chgNA&&!chgRows().length}:{};
@@ -1586,11 +1612,11 @@ function chgErr(){
 }
 async function saveCharges(id){
  if(!UUID.test(id)||!$('cgList')) return;
- const ten=chgTen(), rows=chgRows(), T=ten?'tenant_charge':'unit_charge', keep=new Set(rows.filter(x=>x.id).map(x=>x.id));
+ const [T,fk]=chgSrc(), rows=chgRows(), keep=new Set(rows.filter(x=>x.id).map(x=>x.id));
  const gone=chargesOrig.filter(o=>!keep.has(o.id)).map(o=>o.id).filter(x=>UUID.test(x));
  if(gone.length) ok(await sb.from(T).delete().in('id',gone));
  for(const x of rows.filter(x=>x.id&&UUID.test(x.id))){ const o=chargesOrig.find(o=>o.id===x.id); if(o&&Number(o.monthly_amount)!==x.monthly_amount) ok(await sb.from(T).update({monthly_amount:x.monthly_amount}).eq('id',x.id)); }
- const add=rows.filter(x=>!x.id).map(x=>({[ten?'tenant_id':'unit_id']:id,charge_type:x.charge_type,monthly_amount:x.monthly_amount}));
+ const add=rows.filter(x=>!x.id).map(x=>({[fk]:id,charge_type:x.charge_type,monthly_amount:x.monthly_amount}));
  if(add.length) ok(await sb.from(T).insert(add));
  await loadCharges();
 }
