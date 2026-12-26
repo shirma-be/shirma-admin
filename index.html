@@ -1754,8 +1754,8 @@ const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
 const docState={}; let docNA=false;
 const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!UNIT_DOCS.some(d=>docState[d.k].on)}:{};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
-/* blocs documents de l'immeuble (Notaire, Architecte et Coordination Sécurité) : un ou plusieurs fichiers (PDF ou photo), enregistrés dès le dépôt */
-const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité'}};
+/* blocs documents de l'immeuble (Notaire, Architecte et Coordination Sécurité, Environnement Technique) : un ou plusieurs fichiers (PDF ou photo), enregistrés dès le dépôt */
+const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité'},env:{table:'building_technical_doc',pre:'technique',l:'Documents de l’environnement technique',t:'Environnement Technique'}};
 let bdBld=null; const bdN={};
 const bdHtml=()=>Object.entries(BLD_DOCS).map(([k,c])=>'<section class="blk" id="'+k+'X"><h3 class="blkh">'+esc(c.t)+'</h3><div id="'+k+'B"></div></section>').join('');
 function bdInit(r){ bdBld=r?.id||null; for(const k in BLD_DOCS){ bdN[k]=0; bdLoad(k); } }
@@ -1952,7 +1952,7 @@ function blockDone(blk){
  if(blk.id==='idxX'){ const t=$('idxType').value; if(t!==IDX_RED) return !!t; const v=moneyParse($('idxRed').value); return Number.isFinite(v)&&v>0; }
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
  if(blk.id==='planX') return planN>0;
- if(blk.id==='notX'||blk.id==='arcX') return bdN[blk.id.slice(0,3)]>0;
+ if(/^(not|arc|env)X$/.test(blk.id)) return bdN[blk.id.slice(0,3)]>0;
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
