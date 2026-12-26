@@ -421,7 +421,7 @@ function unitMissing(u){
  if(!u.building_id||!u.unit_number||!u.unit_type||!u.peb||(u.peb!=='NA'&&!u.peb_date)) m.push('informations générales');
  const co=u.unit_type==='Commun';
  if(!co&&(!rs.length||rs.some(x=>!x.room_type||!(x.quantity>=1&&x.quantity<=99)))) m.push('composition');
- if(!ms.length||ms.some(x=>!x.meter_number||!x.company||(EAN_TYPES.has(x.meter_type)&&!(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))))) m.push('compteurs');
+ if(ms.length?ms.some(x=>!x.meter_number||!x.company||(EAN_TYPES.has(x.meter_type)&&!(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean)))):!u.meters_not_applicable) m.push('compteurs');
  if(!co&&(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference))) m.push('finance');
  if(!UNIT_DOCS.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents');
  return m;
@@ -1000,7 +1000,7 @@ const MODULES=[
    {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
    {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
-  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
+  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable','meters_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...meterNaRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
@@ -1339,19 +1339,24 @@ const eanFmt=d=>String(d||'').replace(/\D/g,'').slice(0,18).replace(/(\d{4})(?=\
 function eanCheck(d){ // chiffre de contrôle GS1 (modulo 10) du code EAN-18
  let t=0; for(let i=0;i<17;i++) t+=Number(d[16-i])*(i%2?1:3); return (10-t%10)%10===Number(d[17]);
 }
-let metersOrig=[];
+let metersOrig=[], mtNA=false;
+const mtN=()=>document.querySelectorAll('#mtList .mt').length;
+function mtDraw(){ const n=mtN(); if(n) mtNA=false; $('mtNA').hidden=!mtNA; }
+const meterNaRow=()=>$('mtList')?{meters_not_applicable:mtNA&&!mtN()}:{};
 function renderMeters(r){
- metersOrig=r?metersOf(r.id):[];
- $('metersX').innerHTML='<h3 class="blkh">Compteurs</h3><div id="mtList"></div><div class="rmAddW"><button type="button" id="mtAdd" aria-expanded="false" aria-controls="mtPick">+ Ajouter un compteur</button><div id="mtPick" class="pick" role="listbox" aria-label="Choisir le type de compteur" hidden></div></div><span class="e" id="mtErr" role="alert"></span>';
- $('mtList').innerHTML=metersOrig.map(meterRow).join('');
+ metersOrig=r?metersOf(r.id):[]; mtNA=!!(r&&r.meters_not_applicable);
+ $('metersX').innerHTML='<h3 class="blkh">Compteurs</h3><div class="pebf" id="mtNA" hidden><span class="fn">Non Applicable</span><span class="sp"></span><button type="button" class="del" id="mtNAx">Retirer</button></div><div id="mtList"></div><div class="rmAddW"><button type="button" id="mtAdd" aria-expanded="false" aria-controls="mtPick">+ Ajouter un compteur</button><div id="mtPick" class="pick" role="listbox" aria-label="Choisir le type de compteur" hidden></div></div><span class="e" id="mtErr" role="alert"></span>';
+ $('mtList').innerHTML=metersOrig.map(meterRow).join(''); mtDraw();
+ $('mtNAx').addEventListener('click',()=>{ mtNA=false; mtDraw(); blockStatusSoon(); $('mtAdd').focus(); });
  const pick=$('mtPick'), closePick=()=>{ pick.hidden=true; $('mtAdd').setAttribute('aria-expanded','false'); };
  $('mtAdd').addEventListener('click',()=>{
   if(!pick.hidden){ closePick(); return; }
-  pick.innerHTML=METER_TYPES.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join('');
+  pick.innerHTML=(!mtN()&&!mtNA?'<button type="button" role="option" data-type="__na">Non Applicable</button>':'')+METER_TYPES.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join('');
   pick.hidden=false; $('mtAdd').setAttribute('aria-expanded','true'); pick.querySelector('button').focus();
  });
  pick.addEventListener('click',e=>{ const b=e.target.closest('[data-type]'); if(!b) return;
-  $('mtList').insertAdjacentHTML('beforeend',meterRow({meter_type:b.dataset.type})); closePick(); meterErr();
+  if(b.dataset.type==='__na'){ closePick(); mtNA=true; mtDraw(); meterErr(); blockStatusSoon(); $('mtAdd').focus(); return; }
+  $('mtList').insertAdjacentHTML('beforeend',meterRow({meter_type:b.dataset.type})); closePick(); mtDraw(); meterErr();
   $('mtList').lastElementChild.querySelector('.num').focus(); });
  pick.addEventListener('keydown',e=>{ const bs=[...pick.querySelectorAll('button')], i=bs.indexOf(document.activeElement);
   if(e.key==='Escape'){ e.stopPropagation(); closePick(); $('mtAdd').focus(); }
@@ -1359,7 +1364,7 @@ function renderMeters(r){
   else if(e.key==='ArrowUp'){ e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); } });
  $('metersX').addEventListener('focusout',e=>{ if(!pick.hidden&&!e.currentTarget.querySelector('.rmAddW').contains(e.relatedTarget)) setTimeout(()=>{ if(!$('metersX')?.querySelector('.rmAddW')?.contains(document.activeElement)) closePick(); },0); });
  const list=$('mtList');
- list.addEventListener('click',e=>{ const b=e.target.closest('.mtDel'); if(b){ b.closest('.mt').remove(); meterErr(); } });
+ list.addEventListener('click',e=>{ const b=e.target.closest('.mtDel'); if(b){ b.closest('.mt').remove(); mtDraw(); meterErr(); } });
  list.addEventListener('change',e=>{ if(e.target.matches('select.typ')){ const row=e.target.closest('.mt'), v=row.querySelector('input.ean')?.value||''; const x=meterOf(row); if(x.company&&ALL_COMPANIES.has(x.company)&&!METER_COMPANIES[x.meter_type].includes(x.company)) x.company=null; row.outerHTML=meterRow({...x,ean:v.replace(/\D/g,'')}); meterErr(); }
   else if(e.target.matches('select.cp')){ const o=e.target.closest('.mt').querySelector('input.cpo'); o.hidden=e.target.value!=='Autre'; if(!o.hidden) o.focus(); meterErr(); } });
  // coller : on garde tous les chiffres (Excel ajoute séparateurs de milliers, espaces insécables, tabulation…), puis on applique le masque
@@ -1791,7 +1796,7 @@ function blockDone(blk){
  const q=x=>blk.querySelector(x), qa=x=>[...blk.querySelectorAll(x)], val=x=>(q(x)?.value||'').trim();
  if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro&&!f.opt&&!f.blk&&!(f.skip&&f.skip())).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
- if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
+ if(blk.id==='metersX'){ const r=qa('#mtList .mt'); if(!r.length&&mtNA) return true; return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
  if(blk.id==='chgX'){ const rows=chgRows(); return rows.length?rows.every(x=>x.monthly_amount>0):chgNA; }
  if(blk.id==='bailX'){ const v=finVals(), docs=leaseDocsOk(); if(v.lease_type==='Non Applicable') return true; return docs&&!!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&(v.deposit_amount>0||v.no_deposit); }
