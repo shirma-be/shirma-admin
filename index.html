@@ -1536,7 +1536,7 @@ function finErr(){
   finIban:v.deposit_iban&&!ibanOk(v.deposit_iban)?'IBAN invalide : vérifiez les chiffres (un IBAN belge compte 16 caractères).':'',
   finDate:val('finDate').trim()&&!v.move_in_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
   finOut:val('finOut').trim()&&!v.move_out_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 31/08/2035).':v.move_out_date&&v.move_in_date&&v.move_out_date<=v.move_in_date?'La date de sortie doit être après la date d’entrée.':'',
-  finSign:val('finSign').trim()&&!v.lease_signed_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 15/08/2026).':'',
+  finSign:val('finSign').trim()&&!v.lease_signed_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 15/08/2026).':v.lease_signed_date&&v.move_in_date&&v.lease_signed_date>v.move_in_date?'La date de signature ne peut pas être postérieure à la date d’entrée.':'',
   finEdlDate:val('finEdlDate').trim()&&!v.inspection_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
   finRent:Number.isNaN(v.rent_amount)?'Montant invalide (ex. 850 ou 850,00).':'',
   finExp:$('finExp')&&!v.inspection_expert_id&&v.lease_type&&v.lease_type!=='Non Applicable'?'Choisissez l’expert de l’état des lieux (ou ajoutez-le à la liste).':'',
