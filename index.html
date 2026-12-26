@@ -175,6 +175,7 @@ main.band{padding-bottom:96px}
 .okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}
 #renonX>.f{margin-top:16px;max-width:calc(50% - 7px)}
 .blk[hidden]{display:none!important}
+.bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -333,6 +334,7 @@ function noticeIndem(type,start,today){
 const LEASE_LEN={'Bail Longue Durée (9 Ans)':{y:9},'Bail Courte Durée (1 An)':{y:1},'Convention Garage':{m:1},'Convention Hall':{y:1},'Bail Commercial':{y:9}};
 /* end = entry + duration - 1 day (01/09/2026 + 9 ans -> 31/08/2035) */
 const leaseEnd=(iso,t)=>{ const L=LEASE_LEN[t]; if(!iso||!L) return null; const [Y,M,D]=iso.split('-').map(Number); const ty=Y+(L.y||0), tm=M-1+(L.m||0), last=new Date(Date.UTC(ty,tm+1,0)).getUTCDate(); const x=new Date(Date.UTC(ty,tm,Math.min(D,last))); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
+const BAIL_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_amount','rent_amount'];
 const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
@@ -398,21 +400,21 @@ function tenComplete(r){
  if(!r.unit_id) miss.push('unité louée');
  if(!ps.length||ps.some(x=>x.person_type==='morale'?!x.company_name:!(x.last_name&&x.first_name))) miss.push('personnes');
  const regNo=u&&['Commerce','Hall','Garage'].includes(u.unit_type);
- if(!r.lease_file||(!regNo&&!r.registration_file)) miss.push('bail');
+ const cs=(data.tenCharges||[]).filter(x=>x.tenant_id===r.id);
+ if(cs.length?cs.some(x=>!(x.monthly_amount>0)):!r.charges_not_applicable) miss.push('charges');
+ if(r.lease_type!=='Non Applicable'&&(!r.lease_file||(!regNo&&!r.registration_file)||!(r.lease_type&&r.move_in_date&&r.move_out_date&&r.move_out_date>r.move_in_date&&r.rent_amount>0&&r.rent_due_day&&r.deposit_amount>0))) miss.push('bail');
  const ph=(data.tenPhotos||[]).some(x=>x.tenant_id===r.id&&x.kind==='entry'&&x.n>0);
  if(!(ph||r.entry_no_photos)||TEN_DOCS.filter(d=>d.blk==='edl').some(d=>!r[d.col]&&!(d.na&&r[d.na]))) miss.push('état des lieux d’entrée');
  return miss;
 }
 /* unité complète : mêmes règles que les blocs verts de sa fiche */
 function unitMissing(u){
- const m=[], rs=(data.pieces||[]).filter(x=>x.unit_id===u.id), ms=(data.compteurs||[]).filter(x=>x.unit_id===u.id), cs=(data.charges||[]).filter(x=>x.unit_id===u.id);
+ const m=[], rs=(data.pieces||[]).filter(x=>x.unit_id===u.id), ms=(data.compteurs||[]).filter(x=>x.unit_id===u.id);
  if(!u.building_id||!u.unit_number||!u.unit_type||!u.peb||(u.peb!=='NA'&&!u.peb_date)) m.push('informations générales');
  const co=u.unit_type==='Commun';
  if(!co&&(!rs.length||rs.some(x=>!x.room_type||!(x.quantity>=1&&x.quantity<=99)))) m.push('composition');
  if(!ms.length||ms.some(x=>!x.meter_number||!x.company||(EAN_TYPES.has(x.meter_type)&&!(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))))) m.push('compteurs');
  if(!co&&(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference))) m.push('finance');
- if(!co&&u.lease_type!=='Non Applicable'&&!(u.lease_type&&u.move_in_date&&u.move_out_date&&u.move_out_date>u.move_in_date&&u.rent_amount>0&&u.rent_due_day&&u.deposit_amount>0)) m.push('bail');
- if(cs.length?cs.some(x=>!(x.monthly_amount>0)):!u.charges_not_applicable) m.push('charges');
  if(!UNIT_DOCS.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents');
  return m;
 }
@@ -661,31 +663,36 @@ async function ocrRun(file){
   if(u&&!$('f_unit_id').value){ $('f_unit_id').value=u.id; got.push('l’unité '+u.unit_code); }
   /* Bail signé */
   if(!word&&!docSt.lease.new&&!docSt.lease.cur){ docSt.lease.new=file; docSt.lease.drop=false; drawLease(); got.push('le PDF comme bail signé'); }
-  /* Données du bail, pour le bloc Bail de l'unité */
+  /* Données du bail, pour le bloc Bail du locataire */
   const L={...r.lease}; if(L.expert){ const e=(data.experts||[]).find(x=>norm(x.name).includes(norm(L.expert))||norm(L.expert).includes(norm(x.name))); if(e) L.inspection_expert_id=e.id; } delete L.expert;
   ocrLease=L; const ks=Object.keys(OCR_LABELS).filter(k=>L[k]!=null&&L[k]!=='');
   $('ocrR').innerHTML=ks.length?'<div class="doc"><b class="dl">Données du bail lues</b><ul class="ocrL">'+ks.map(k=>'<li><span>'+esc(OCR_LABELS[k])+'</span><b>'+esc(ocrShow(k,L[k]))+'</b></li>').join('')+'</ul>'+
-   '<label class="ck2"><input type="checkbox" id="ocrApply" checked> Reporter ces données dans le bloc Bail de l’unité louée (seulement les champs encore vides)</label></div>':'';
-  say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.'+(r.persons.length?'':' Aucune personne n’a été trouvée dans ce bail : encodez-les à la main.')+(word?' Pensez à déposer le bail signé en PDF dans le bloc « Bail signé ».':''));
-  for(const id of ['personsX','leaseX']) if($(id)) setBlock($(id),false); blockStatus();
+   '<p class="s">Reportées dans le bloc Bail ci-dessous (seulement les champs encore vides)'+(L.deposit_iban?' ; le compte caution sera reporté dans l’unité louée si elle n’en a pas encore':'')+'.</p></div>':'';
+  ocrFill(L);
+  say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.'+(r.persons.length?'':' Aucune personne n’a été trouvée dans ce bail : encodez-les à la main.')+(word?' Pensez à déposer le bail signé en PDF dans le bloc « Bail ».':''));
+  for(const id of ['personsX','bailX']) if($(id)) setBlock($(id),false); blockStatus();
  }catch(e){ say(''); $('ocrE').textContent='Lecture du bail impossible : '+errText(e); }
  finally{ $('ocrZ').hidden=false; $('ocrZ').classList.add('sm'); $('ocrZ').querySelector('b').textContent='Lire un autre bail'; }
 }
-async function ocrApplyUnit(){
- if(!ocrLease||!$('ocrApply')||!$('ocrApply').checked) return;
- const uid=$('f_unit_id').value, u=(data.unites||[]).find(x=>x.id===uid); if(!u) return;
- const patch={}; for(const k of Object.keys(OCR_LABELS)) if(ocrLease[k]!=null&&ocrLease[k]!==''&&(u[k]==null||u[k]==='')) patch[k]=ocrLease[k];
- if(patch.move_in_date&&patch.move_out_date&&patch.move_out_date<=patch.move_in_date) delete patch.move_out_date;
- /* la caution doit être un multiple du loyer (règle de la fiche unité) : sinon elle n'est pas reportée */
- const rent=+(patch.rent_amount??u.rent_amount)||0, dep=+(patch.deposit_amount??u.deposit_amount)||0, depOk=!dep||(rent>0&&Math.round(dep*100)%Math.round(rent*100)===0);
- let warn='';
- if(!depOk&&patch.deposit_amount!=null){ warn='La caution du bail ('+patch.deposit_amount+' €) n’est pas un multiple du loyer : elle n’a pas été reportée dans l’unité.'; delete patch.deposit_amount; }
- else if(!depOk&&patch.rent_amount!=null){ warn='Le loyer du bail ('+patch.rent_amount+' €) ne correspond pas à la caution de l’unité : il n’a pas été reporté.'; delete patch.rent_amount; }
- try{ if(Object.keys(patch).length) ok(await sb.from('unit').update(patch).eq('id',uid).select('id')); }
- catch(e){ warn='Les données du bail n’ont pas pu être reportées dans l’unité : '+errText(e); }
- return warn;
+/* remplit les champs vides du bloc Bail du locataire avec les données lues dans le bail */
+function ocrFill(L){
+ if(!$('finLease')) return;
+ const set=(id,v,ev)=>{ const el=$(id); if(!el||v==null||v===''||el.value) return; el.value=v; el.dispatchEvent(new Event(ev||'input',{bubbles:true})); };
+ set('finLease',L.lease_type,'change'); set('finSignAt',L.lease_signed_place); set('finSign',dateIn(L.lease_signed_date)); set('finDate',dateIn(L.move_in_date));
+ if(L.move_out_date&&(!L.move_in_date||L.move_out_date>L.move_in_date)){ const o=$('finOut'); o.value=dateIn(L.move_out_date); o.dispatchEvent(new Event('input',{bubbles:true})); }
+ set('finRent',L.rent_amount!=null?moneyIn(L.rent_amount):null); if(L.rent_due_day) set('finDue',String(L.rent_due_day),'change'); set('finExp',L.inspection_expert_id,'change');
+ /* la caution est un nombre entier de mois de loyer */
+ const r=moneyParse($('finRent').value); if(L.deposit_amount&&r>0&&!$('finMonths').value){ const m=Math.round(L.deposit_amount/r); if(m>=1&&m<=6&&Math.abs(m*r-L.deposit_amount)<0.01) set('finMonths',String(m),'change'); }
+ finErr(); blockStatusSoon();
 }
-/* ---------- Bail signé (PDF) d'un locataire ---------- */
+/* le compte caution lu dans le bail va dans l'unité louée (bloc Finance), seulement si elle n'en a pas */
+async function ocrApplyUnit(){
+ if(!ocrLease||!ocrLease.deposit_iban) return;
+ const uid=$('f_unit_id').value, u=(data.unites||[]).find(x=>x.id===uid); if(!u||u.deposit_iban) return;
+ try{ ok(await sb.from('unit').update({deposit_iban:ocrLease.deposit_iban}).eq('id',uid)); u.deposit_iban=ocrLease.deposit_iban; }
+ catch(e){ return 'Le compte caution n’a pas pu être reporté dans l’unité : '+errText(e); }
+}
+/* ---------- Documents du locataire (bail signé, enregistrement, états des lieux, renon) ---------- */
 /* Documents du locataire (PDF) : bail signé et preuve d'enregistrement myMinFin */
 const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail signé (PDF)',what:'le bail signé',name:'bail.pdf'},
  {k:'reg',blk:'lease',pre:'registration',col:'registration_file',l:'Relation d’Enregistrement (myMinFin, PDF)',what:'la relation d’enregistrement',name:'enregistrement.pdf'},
@@ -711,7 +718,9 @@ function renderLease(r){
  for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
  naSt={}; for(const c of NA_COLS) naSt[c]=!!(r&&r[c]); naSt.__orig={...naSt};
  const docH=d=>'<div class="doc"><div class="dlh"><b class="dl one">'+esc(d.l)+'<span class="s" id="docN_'+d.k+'"></span></b>'+(d.na?naBox(d.na,d.naL):'')+'</div><div id="docB_'+d.k+'"></div><span class="e" id="docE_'+d.k+'" role="alert"></span></div>';
- $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="leaseX"><h3 class="blkh">Bail signé</h3>'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</section>'+
+ $('extra').insertAdjacentHTML('beforeend','<section class="blk" id="chgX"></section><section class="blk blkg" id="bailX"></section>');
+ renderCharges(r); renderFin(r); $('bailX').insertAdjacentHTML('beforeend','<div class="bailDocs">'+TEN_DOCS.filter(d=>d.blk==='lease').map(docH).join('')+'</div>');
+ $('extra').insertAdjacentHTML('beforeend',
   '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+edlHtml('in')+'</section>'+
   '<section class="blk" id="renonX"><h3 class="blkh">Renon</h3>'+TEN_DOCS.filter(d=>d.blk==='renon').map(docH).join('')+
    '<div class="f"><label for="renonDate">Date de la Poste</label><input id="renonDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.notice_post_date||''))+'" title="Date du cachet de la poste sur l’envoi recommandé du renon"><span class="e" id="renonDateE" role="alert"></span></div></section>'+
@@ -846,7 +855,7 @@ function visitErr(){
  const e={}; if(!$('f_visit_date').value.trim()) e.visit_date='Indiquez la date de la visite.'; if(!$('f_visit_time').value) e.visit_time='Choisissez l’heure de la visite.'; if(!$('f_visit_agent_id').value) e.visit_agent_id='Choisissez la personne qui fera la visite.'; return e;
 }
 function candErr(){ return personsErr(candEarly()); }
-function tenErr(){ const e=personsErr(false), v=$('renonDate')?.value.trim(); if(v&&!dateIso(v)){ $('renonDateE').textContent='Date invalide : utilisez JJ/MM/AAAA.'; e.__renon='Renon : date de la poste invalide.'; } return e; }
+function tenErr(){ const e={...personsErr(false),...finErr(),...chgErr()}, v=$('renonDate')?.value.trim(); if(v&&!dateIso(v)){ $('renonDateE').textContent='Date invalide : utilisez JJ/MM/AAAA.'; e.__renon='Renon : date de la poste invalide.'; } return e; }
 function personsErr(early){
  if(!$('cpList')) return {};
  const err=personsCheck(early); $('cpErr').textContent=err; return err?{__cp:err}:{};
@@ -963,8 +972,8 @@ const MODULES=[
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}},
    {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
    {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'}],
-  validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...chgErr(),...docErr()}), vdep:['building_id','unit_number'],
-  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...chgRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="chgX"></section><section class="blk blkg" id="bailX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderCharges(r); renderDocs(r); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveCharges(id); await saveDocs(id);}}, onDelete:dropDocs,
+  validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
+  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
@@ -990,12 +999,12 @@ const MODULES=[
   intro:'',
   search:'Rechercher : nom, prénom, société, email, téléphone ou unité',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')), defSort:0,
-  more:['candidate_id','notice_post_date',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name']),...NA_COLS],
+  more:['candidate_id','notice_post_date',...BAIL_COLS,'charges_not_applicable',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name']),...NA_COLS],
   fields:[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>tenErr(), vdep:[],
-  extra:{render:renderTenPersons, after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveLease(id); await saveEdl(id,'in'); await saveEdl(id,'out'); return await ocrApplyUnit(); }},
+  extra:{render:renderTenPersons, row:()=>({...finRow(),...chgRow()}), after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveCharges(id); await saveLease(id); await saveEdl(id,'in'); await saveEdl(id,'out'); return await ocrApplyUnit(); }},
   onDelete:async r=>{ const f=TEN_DOCS.map(d=>r[d.col]).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f);
    try{ const ph=ok(await sb.from('tenant_entry_photo').select('path,thumb').eq('tenant_id',r.id)); if(ph.length) await sb.storage.from(EDL_BUCKET).remove(ph.flatMap(x=>[x.path,x.thumb])); }catch(e){} },
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
@@ -1379,13 +1388,14 @@ const ogmOk=d=>/^\d{12}$/.test(d)&&ogmCheck(d.slice(0,10))===d.slice(10);
 function ogmNew(){ const used=new Set((data.unites||[]).map(u=>u.rent_reference).filter(Boolean)); let b;
  do{ b=String(Math.floor(Math.random()*9e9)+1e9); }while(used.has(b+ogmCheck(b))); return b+ogmCheck(b); }
 function renderFin(r){
+ const F=$('finX'), B=$('bailX');
  const mo=r?.deposit_amount&&r?.rent_amount?Math.round(r.deposit_amount/r.rent_amount):0;
  const fe=(id,l,inp,hint)=>'<div class="f'+(hint!==undefined?' w':'')+'"><label for="'+id+'">'+l+'</label>'+inp+(hint?'<small>'+hint+'</small>':'')+'<span class="e" id="'+id+'E"></span></div>';
- $('finX').innerHTML='<h3 class="blkh">Finance</h3>'+
+ if(F) F.innerHTML='<h3 class="blkh">Finance</h3>'+
   fe('finEnt','Nom du Compte Caution','<select id="finEnt"><option value="">Choisir une entité juridique…</option>'+(data.entites||[]).slice().sort((a,b)=>cmpTxt(a.name||'',b.name||'')).map(e=>'<option value="'+esc(e.id)+'"'+(e.id===r?.deposit_account_entity_id?' selected':'')+'>'+esc(e.name||'')+'</option>').join('')+'</select>','')+
   fe('finIban','Numéro du Compte Caution (IBAN)','<input id="finIban" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BEXX XXXX XXXX XXXX" value="'+esc(ibanFmt(r?.deposit_iban||''))+'">','')+
   fe('finOgm','Communication Structurée (paiement du loyer)','<div class="ogm"><input id="finOgm" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="+++XXX/XXXX/XXXXX+++" value="'+esc(ogmFmt(r?.rent_reference))+'"><button type="button" id="finGen">Générer</button></div>','12 chiffres, dont les 2 derniers sont un chiffre de contrôle. « Générer » en crée une nouvelle, unique.');
- $('bailX').innerHTML='<h3 class="blkh">Bail</h3>'+
+ if(B) B.innerHTML='<h3 class="blkh">Bail</h3>'+
   fe('finLease','Choix du Bail','<select id="finLease"><option value="">Choisir…</option>'+LEASE_TYPES.map(t=>'<option'+(t===r?.lease_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>','')+
   fe('finSignAt','Lieu Signature Bail','<input id="finSignAt" maxlength="80" autocomplete="off" placeholder="ex. Liège" value="'+esc(r?.lease_signed_place||'')+'">')+
   fe('finSign','Date Signature du Bail','<input id="finSign" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.lease_signed_date))+'">')+
@@ -1409,8 +1419,10 @@ function renderFin(r){
   fe('finEdlDate','Date de l’État des Lieux','<input id="finEdlDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.inspection_date))+'">')+
   fe('finEdlTime','Heure de l’État des Lieux','<input id="finEdlTime" type="time" step="900" value="'+esc((r?.inspection_time||'').slice(0,5))+'">');
  const mask=(el,clean,fmt,max)=>{ const at=clean(el.value.slice(0,el.selectionStart)).length, f=fmt(clean(el.value).slice(0,max)); el.value=f; let p=0,n=0; while(p<f.length&&n<at){ if(/[A-Z0-9]/i.test(f[p])) n++; p++; } el.setSelectionRange(p,p); };
- $('finIban').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/[^A-Z0-9]/gi,'').toUpperCase(),ibanFmt,34); finErr(); });
- $('finOgm').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),ogmFmt,12); finErr(); });
+ if(F){ $('finIban').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/[^A-Z0-9]/gi,'').toUpperCase(),ibanFmt,34); finErr(); });
+  $('finOgm').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),ogmFmt,12); finErr(); });
+  $('finGen').addEventListener('click',()=>{ $('finOgm').value=ogmFmt(ogmNew()); finErr(); }); }
+ if(!B) return;
  let outAuto=dateIn(leaseEnd(r?.move_in_date,r?.lease_type)||'');
  const outCalc=()=>{ const o=$('finOut'), nv=dateIn(leaseEnd(dateIso($('finDate').value),$('finLease').value)||''); if(nv){ if(!o.value.trim()||o.value===outAuto) o.value=nv; outAuto=nv; } finErr(); blockStatusSoon(); };
  $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
@@ -1442,39 +1454,41 @@ function renderFin(r){
    data.experts=[...(data.experts||[]).filter(x=>x.id!==d.id),d].sort((a,b)=>cmpTxt(a.name,b.name)); const was=expEdit; $('finExp').innerHTML=expOpts(d.id); expShow(false); toast((was?'Expert modifié : ':'Expert ajouté : ')+d.name); }
   catch(e){ $('finExpE').textContent=/23505|duplicate/i.test(String(e&&e.message||e))?'Un autre expert porte déjà ce nom.':(expEdit?'Modification':'Ajout')+' impossible : '+errText(e); }
   finally{ $('finExpOk').disabled=false; } };
- $('finExpDel').addEventListener('click',()=>{ const x=expCur(); if(!x) return; const me=cur&&cur.id, used=(data.unites||[]).filter(u=>u.inspection_expert_id===x.id&&u.id!==me);
-  if(used.length){ $('finExpE').textContent='Impossible de supprimer « '+x.name+' » : il est encore choisi pour '+used.length+' autre'+(used.length>1?'s':'')+' unité'+(used.length>1?'s':'')+' ('+used.slice(0,5).map(u=>u.unit_code).join(', ')+(used.length>5?'…':'')+').'; return; }
+ $('finExpDel').addEventListener('click',()=>{ const x=expCur(); if(!x) return; const me=cur&&cur.id, used=(data.locataires||[]).filter(u=>u.inspection_expert_id===x.id&&u.id!==me);
+  if(used.length){ $('finExpE').textContent='Impossible de supprimer « '+x.name+' » : il est encore choisi pour '+used.length+' autre'+(used.length>1?'s':'')+' locataire'+(used.length>1?'s':'')+' ('+used.slice(0,5).map(u=>tenLabel(u)).join(', ')+(used.length>5?'…':'')+').'; return; }
   $('finExpConfT').textContent='Supprimer définitivement « '+x.name+' » de la liste des experts ?'; $('finExpConf').hidden=false; $('finExpLinks').hidden=true; $('finExpConfNo').focus(); });
  $('finExpConfNo').addEventListener('click',()=>{ $('finExpConf').hidden=true; $('finExpLinks').hidden=false; expLinks(); });
  $('finExpConfOk').addEventListener('click',async()=>{ const x=expCur(); if(!x) return; const me=cur&&cur.id, b=$('finExpConfOk'); b.disabled=true;
-  try{ if(me&&(data.unites||[]).some(u=>u.id===me&&u.inspection_expert_id===x.id)){ ok(await sb.from('unit').update({inspection_expert_id:null}).eq('id',me)); const u=data.unites.find(u=>u.id===me); if(u) u.inspection_expert_id=null; }
+  try{ if(me&&(data.locataires||[]).some(u=>u.id===me&&u.inspection_expert_id===x.id)){ ok(await sb.from('tenant').update({inspection_expert_id:null}).eq('id',me)); const u=data.locataires.find(u=>u.id===me); if(u) u.inspection_expert_id=null; }
    ok(await sb.from('expert').delete().eq('id',x.id)); data.experts=(data.experts||[]).filter(e=>e.id!==x.id); $('finExp').innerHTML=expOpts(''); $('finExpConf').hidden=true; $('finExpLinks').hidden=false; expLinks(); toast('Expert supprimé : '+x.name); }
-  catch(e){ $('finExpE').textContent=/23503|foreign key/i.test(String(e&&e.message||e))?'Impossible de supprimer cet expert : il est encore choisi pour une unité.':'Suppression impossible : '+errText(e); }
+  catch(e){ $('finExpE').textContent=/23503|foreign key/i.test(String(e&&e.message||e))?'Impossible de supprimer cet expert : il est encore choisi pour un locataire ou une unité.':'Suppression impossible : '+errText(e); }
   finally{ b.disabled=false; } });
  $('finExpTel').addEventListener('input',e=>phoneMask(e.target)); $('finExpTel').addEventListener('blur',e=>{ e.target.value=phoneFmt(e.target.value); }); $('finExpOk').addEventListener('click',expAdd); $('finExpNew').addEventListener('input',()=>{ $('finExpE').textContent=''; }); $('finExpNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); expAdd(); } if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); expShow(false); } }); $('finDue').addEventListener('change',blockStatusSoon);
  $('finOut').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
  const depCalc=()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); $('finDep').value=n&&Number.isFinite(r)&&r>0?moneyIn(Math.round(n*r*100)/100):''; };
  $('finRent').addEventListener('input',()=>{ depCalc(); indemAmt(); finErr(); }); $('finMonths').addEventListener('change',()=>{ depCalc(); finErr(); });
- $('finRent').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); }); depCalc();
- $('finGen').addEventListener('click',()=>{ $('finOgm').value=ogmFmt(ogmNew()); finErr(); });
+ $('finRent').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); }); depCalc(); chgTotal();
 }
-function finVals(){ return {lease_signed_date:dateIso($('finSign').value), lease_signed_place:$('finSignAt').value.trim().replace(/\s+/g,' ')||null, inspection_expert_id:$('finExp').value||null, inspection_date:dateIso($('finEdlDate').value), inspection_time:$('finEdlTime').value||null, rent_due_day:Number($('finDue').value)||null, notice_months:Number($('finNotice').value)||null, lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_amount:moneyParse($('finRent').value), deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })(), rent_reference:$('finOgm').value.replace(/\D/g,'')||null}; }
+function finVals(){ const o={};
+ if($('finX')) Object.assign(o,{deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_reference:$('finOgm').value.replace(/\D/g,'')||null});
+ if($('finLease')) Object.assign(o,{lease_signed_date:dateIso($('finSign').value), lease_signed_place:$('finSignAt').value.trim().replace(/\s+/g,' ')||null, inspection_expert_id:$('finExp').value||null, inspection_date:dateIso($('finEdlDate').value), inspection_time:$('finEdlTime').value||null, rent_due_day:Number($('finDue').value)||null, notice_months:Number($('finNotice').value)||null, lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), rent_amount:moneyParse($('finRent').value), deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })()});
+ return o; }
 function finErr(){
- if(!$('finX')||isCommunForm()) return {};
- const v=finVals(), me=cur&&cur.id, e={
+ if((!$('finX')&&!$('finLease'))||isCommunForm()) return {};
+ const v=finVals(), me=cur&&cur.id, val=id=>$(id)?$(id).value:'', e={
   finIban:v.deposit_iban&&!ibanOk(v.deposit_iban)?'IBAN invalide : vérifiez les chiffres (un IBAN belge compte 16 caractères).':'',
-  finDate:$('finDate').value.trim()&&!v.move_in_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
-  finOut:$('finOut').value.trim()&&!v.move_out_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 31/08/2035).':v.move_out_date&&v.move_in_date&&v.move_out_date<=v.move_in_date?'La date de sortie doit être après la date d’entrée.':'',
-  finSign:$('finSign').value.trim()&&!v.lease_signed_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 15/08/2026).':'',
-  finEdlDate:$('finEdlDate').value.trim()&&!v.inspection_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
+  finDate:val('finDate').trim()&&!v.move_in_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
+  finOut:val('finOut').trim()&&!v.move_out_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 31/08/2035).':v.move_out_date&&v.move_in_date&&v.move_out_date<=v.move_in_date?'La date de sortie doit être après la date d’entrée.':'',
+  finSign:val('finSign').trim()&&!v.lease_signed_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 15/08/2026).':'',
+  finEdlDate:val('finEdlDate').trim()&&!v.inspection_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
   finRent:Number.isNaN(v.rent_amount)?'Montant invalide (ex. 850 ou 850,00).':'',
-  finMonths:$('finMonths').value&&!(v.rent_amount>0)?'Indiquez d’abord le montant du loyer : la caution en est un multiple.':'',
+  finMonths:val('finMonths')&&!(v.rent_amount>0)?'Indiquez d’abord le montant du loyer : la caution en est un multiple.':'',
   finOgm:v.rent_reference&&!ogmOk(v.rent_reference)?(v.rent_reference.length!==12?'La communication structurée compte 12 chiffres ('+v.rent_reference.length+' saisis).':'Communication structurée invalide : les 2 derniers chiffres ne correspondent pas (cliquez sur « Générer » pour en créer une).'):
    v.rent_reference&&(data.unites||[]).some(u=>u.id!==me&&u.rent_reference===v.rent_reference)?'Cette communication structurée est déjà utilisée par une autre unité.':''};
- for(const k in e) $(k+'E').textContent=e[k];
- return Object.values(e).some(Boolean)?{__fin:'Finance'}:{};
+ for(const k in e) if($(k+'E')) $(k+'E').textContent=e[k]; else e[k]='';
+ return Object.values(e).some(Boolean)?{__fin:$('finX')?'Finance':'Bail'}:{};
 }
-const finRow=()=>$('finX')?finVals():{};
+const finRow=()=>$('finX')||$('finLease')?finVals():{};
 /* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
 const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Nettoyage Communs','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Eau'];
 let chargesOrig=[], chgNA=false;
@@ -1529,8 +1543,10 @@ function wireAgent(r){
 }
 async function loadExperts(){ try{ data.experts=ok(await sb.from('expert').select('id,name,website,email,phone')).sort((a,b)=>cmpTxt(a.name,b.name)); }catch(e){ data.experts=[]; } }
 const expOpts=sel=>'<option value="">Choisir un expert…</option>'+(data.experts||[]).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>').join('');
-async function loadCharges(){ try{ data.charges=ok(await sb.from('unit_charge').select('id,unit_id,charge_type,monthly_amount')); }catch(e){ data.charges=[]; } }
-const chargesOf=id=>(data.charges||[]).filter(x=>x.unit_id===id).sort((a,b)=>CHARGE_TYPES.indexOf(a.charge_type)-CHARGE_TYPES.indexOf(b.charge_type));
+async function loadCharges(){ try{ data.charges=ok(await sb.from('unit_charge').select('id,unit_id,charge_type,monthly_amount')); }catch(e){ data.charges=[]; }
+ try{ data.tenCharges=ok(await sb.from('tenant_charge').select('id,tenant_id,charge_type,monthly_amount')); }catch(e){ data.tenCharges=[]; } }
+const chgTen=()=>!!(mod&&mod.id==='locataires');
+const chargesOf=id=>(chgTen()?(data.tenCharges||[]).filter(x=>x.tenant_id===id):(data.charges||[]).filter(x=>x.unit_id===id)).sort((a,b)=>CHARGE_TYPES.indexOf(a.charge_type)-CHARGE_TYPES.indexOf(b.charge_type));
 const chgRowHtml=x=>'<div class="cg" data-type="'+esc(x.charge_type)+'"'+(x.id?' data-chg="'+esc(x.id)+'"':'')+'><span class="l">'+esc(x.charge_type)+'</span><div class="amt"><input inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Montant mensuel : '+esc(x.charge_type)+'" value="'+esc(moneyIn(x.monthly_amount))+'"></div><button type="button" class="del cgDel" aria-label="Retirer '+esc(x.charge_type)+'">Retirer</button></div>';
 const chgRows=()=>[...document.querySelectorAll('#cgList .cg')].map(el=>({id:el.dataset.chg||null, charge_type:el.dataset.type, monthly_amount:moneyParse(el.querySelector('input').value)}));
 const chgRow=()=>$('cgList')?{charges_not_applicable:chgNA&&!chgRows().length}:{};
@@ -1570,11 +1586,11 @@ function chgErr(){
 }
 async function saveCharges(id){
  if(!UUID.test(id)||!$('cgList')) return;
- const rows=chgRows(), T='unit_charge', keep=new Set(rows.filter(x=>x.id).map(x=>x.id));
+ const ten=chgTen(), rows=chgRows(), T=ten?'tenant_charge':'unit_charge', keep=new Set(rows.filter(x=>x.id).map(x=>x.id));
  const gone=chargesOrig.filter(o=>!keep.has(o.id)).map(o=>o.id).filter(x=>UUID.test(x));
  if(gone.length) ok(await sb.from(T).delete().in('id',gone));
  for(const x of rows.filter(x=>x.id&&UUID.test(x.id))){ const o=chargesOrig.find(o=>o.id===x.id); if(o&&Number(o.monthly_amount)!==x.monthly_amount) ok(await sb.from(T).update({monthly_amount:x.monthly_amount}).eq('id',x.id)); }
- const add=rows.filter(x=>!x.id).map(x=>({unit_id:id,charge_type:x.charge_type,monthly_amount:x.monthly_amount}));
+ const add=rows.filter(x=>!x.id).map(x=>({[ten?'tenant_id':'unit_id']:id,charge_type:x.charge_type,monthly_amount:x.monthly_amount}));
  if(add.length) ok(await sb.from(T).insert(add));
  await loadCharges();
 }
@@ -1730,6 +1746,9 @@ function setBlock(blk,shut){
  b.setAttribute('aria-expanded',String(!shut)); b.querySelector('.tg').textContent=shut?'Déplier':'Replier';
 }
 /* Bloc complet (tous ses champs remplis et valides) : affiché en vert */
+/* bail signé + relation d'enregistrement du locataire (pas d'enregistrement pour un commerce, un hall ou un garage) */
+function leaseDocsOk(){ if(!$('bailX')||!$('bailX').querySelector('.bailDocs')) return true; const need=regNeeded(), h=$('docN_reg'); if(h) h.textContent=need?'':' — non requis pour un commerce, un hall ou un garage';
+ return TEN_DOCS.filter(d=>d.blk==='lease').every(d=>{ if(d.k==='reg'&&!need) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
 function blockDone(blk){
  const q=x=>blk.querySelector(x), qa=x=>[...blk.querySelectorAll(x)], val=x=>(q(x)?.value||'').trim();
  if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro&&!f.opt&&!f.blk&&!(f.skip&&f.skip())).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
@@ -1737,14 +1756,12 @@ function blockDone(blk){
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
  if(blk.id==='chgX'){ const rows=chgRows(); return rows.length?rows.every(x=>x.monthly_amount>0):chgNA; }
- if(blk.id==='bailX'){ const v=finVals(); if(v.lease_type==='Non Applicable') return true; return !!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&v.deposit_amount>0; }
+ if(blk.id==='bailX'){ const v=finVals(), docs=leaseDocsOk(); if(v.lease_type==='Non Applicable') return true; return docs&&!!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&v.deposit_amount>0; }
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
  if(blk.id==='edlX'||blk.id==='edlOX'){ const k=blk.id==='edlX'?'in':'out'; return (edlCount(k)>0||!!naSt[EDLS[k].kind+'_no_photos'])&&TEN_DOCS.filter(d=>d.blk===EDLS[k].blk).every(d=>{ if(d.na&&naSt[d.na]) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
- if(blk.id==='leaseX'){ const need=regNeeded(), h=$('docN_reg'); if(h) h.textContent=need?'':' — non requis pour un commerce, un hall ou un garage';
-  return TEN_DOCS.filter(d=>d.blk==='lease').every(d=>{ if(d.k==='reg'&&!need) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
