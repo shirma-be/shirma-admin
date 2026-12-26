@@ -188,6 +188,10 @@ main.band{padding-bottom:96px}
 /* même hauteur pour tous les champs des fiches (blancs, grisés, listes) */
 .card input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),.card select{height:46px;box-sizing:border-box}
 .uit{position:relative}.uit>span:not(.ust):not(.uok):not(.pen){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}.uit .ust{display:block;box-sizing:border-box;width:100%;text-align:center;padding:2px 8px;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}.ust-ok{background:#15803d;color:#fff!important}.ust-rn{background:#ea580c;color:#fff!important}.ust-lb{background:#dc2626;color:#fff!important}.ust-in{background:#6b7280;color:#fff!important}.uit .okc{font-size:13px;color:#fff}.uit .uok{position:absolute;top:50%;transform:translateY(-50%);left:var(--okx,auto);right:var(--okr,44px)}
+#ixDlg{border:1px solid var(--line);border-radius:12px;padding:0;width:min(620px,94vw);max-height:90vh}#ixDlg::backdrop{background:rgba(15,23,42,.45)}#ixF{padding:20px 22px;display:grid;gap:12px}#ixF h2{font:600 19px Outfit,sans-serif;margin:0}#ixF footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}#ixF footer .sp{flex:1}#ixF .f{display:grid;gap:4px}#ixF [hidden]{display:none}
+.ixCalc{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}.ixR{display:flex;justify-content:space-between;gap:12px;font-size:14px}.ixR b{white-space:nowrap}.ixR.tot{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:15px}.ixN{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mut,#55606e)}
+.dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}
+.hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -195,6 +199,7 @@ main.band{padding-bottom:96px}
 <nav class="nav" aria-label="Navigation principale" id="nav">
  <a class="brand" href="#accueil">AppStraps Admin</a>
  <a class="l" href="#accueil" data-v="accueil">Accueil</a>
+ <a class="l" href="#tableau-de-bord" data-v="dash">Tableau de bord</a>
  <span class="nu" id="navUser" hidden><span id="who"></span><button type="button" id="logout">Déconnexion</button></span>
 </nav>
 
@@ -212,6 +217,33 @@ main.band{padding-bottom:96px}
  <ul class="recent" id="hRecent"><li><span>Chargement…</span></li></ul>
 </div></main>
 </div>
+
+<div class="view" id="v-dash" hidden>
+<section class="band top">
+ <div class="wrap">
+  <h1>Tableau de bord</h1>
+  <p>Les tâches à effectuer. Chaque indexation de loyer doit être validée manuellement.</p>
+  <div class="figs" id="dFigs"></div>
+ </div>
+</section>
+<main class="band"><div class="wrap">
+ <div id="dmsg" class="note" hidden></div>
+ <h2 class="sec">Indexations des loyers à valider</h2>
+ <p class="dsub">Locataires dont la date anniversaire de l’entrée est passée ou tombe dans les 45 prochains jours. Loyer indexé = loyer de base × nouvel indice ÷ indice de départ (indice santé, base 2013, méthode Statbel).</p>
+ <table class="stack ixT">
+  <thead><tr><th>Unité louée</th><th>Locataire</th><th>Anniversaire</th><th>Loyer actuel</th><th>Loyer indexé</th><th></th></tr></thead>
+  <tbody id="ixRows"></tbody>
+ </table>
+ <details class="hidx" id="hidx"><summary>Indices santé (base 2013 = 100)</summary>
+  <p class="dsub">Publiés chaque mois par Statbel. L’indice de départ est celui du mois qui précède la signature du bail ; le nouvel indice celui du mois qui précède l’anniversaire de l’entrée.</p>
+  <div class="hiF"><label>Mois<input id="hiM" inputmode="numeric" autocomplete="off" placeholder="MM/AAAA" maxlength="7"></label><label>Indice santé<input id="hiV" inputmode="decimal" autocomplete="off" placeholder="ex. 141,91"></label><button type="button" class="pri" id="hiS">Enregistrer l’indice</button><span class="e" id="hiE" role="alert"></span></div>
+  <div class="hiL" id="hiL"></div>
+ </details>
+</div></main>
+</div>
+
+<dialog id="ixDlg" aria-labelledby="ixT"><form method="dialog" id="ixF"><h2 id="ixT">Valider l’indexation</h2><div id="ixB"></div>
+ <footer><button type="button" id="ixMail" disabled title="Disponible dans une prochaine étape">Envoyer le courrier</button><span class="sp"></span><button type="button" id="ixC">Annuler</button><button type="button" class="pri" id="ixV">Valider l’indexation</button></footer></form></dialog>
 
 <div class="view" id="v-mod" hidden>
 <section class="band top">
@@ -1105,7 +1137,7 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadTenPhotos()]); renderHome(); if(mod) renderMod(); loadThumbs(); }
+async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadTenPhotos(),loadIdx()]); renderHome(); if(mod) renderMod(); if(!$('v-dash').hidden) renderDash(); loadThumbs(); }
 /* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
 const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
 async function loadThumbs(){
@@ -1195,7 +1227,8 @@ $('lbP').addEventListener('click',e=>{ e.stopPropagation(); lbStep(-1); }); $('l
 
 /* ---------- Home ---------- */
 function renderHome(){
- $('tiles').innerHTML=MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?rs.length:null;
+ const nT=data.rentIdx?ixTasks().length:null;
+ $('tiles').innerHTML='<a class="tile" href="#tableau-de-bord"><h2>Tableau de bord</h2><span class="big">'+(nT==null?'–':nT)+'</span><span>'+(nT==null?'Chargement…':nT===1?'tâche à effectuer':'tâches à effectuer')+'</span><span class="row"><span class="dsub">Indexations des loyers à valider</span></span></a>'+MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?rs.length:null;
   return '<a class="tile" href="#'+m.id+'"><h2>'+esc(m.title)+'</h2><span class="big">'+(n==null?'–':n)+'</span><span>'+
    esc(errs[m.id]?errs[m.id]:n==null?'Chargement…':(n===1?m.one:m.title.toLowerCase())+(n===1?(m.fem?' enregistrée':' enregistré'):(m.fem?' enregistrées':' enregistrés')))+
    '</span><span class="row"><button type="button" class="pri" data-add="'+m.id+'">'+esc(m.add)+'</button></span></a>';}).join('')+
@@ -1910,13 +1943,96 @@ async function del(){
  finally{busy=false;$('cfy').disabled=false;}
 }
 
+/* ---------- Tableau de bord : tâches à effectuer (1er module : indexation des loyers) ---------- */
+const MOIS_N=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const ymLabel=k=>{ const [y,m]=k.split('-'); return MOIS_N[+m-1]+' '+y; };
+const prevYm=iso=>{ const [y,m]=iso.split('-').map(Number); return new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7); };
+const hIdx=k=>{ const r=(data.healthIdx||[]).find(x=>String(x.month).slice(0,7)===k); return r?Number(r.value):null; };
+const addYrs=(iso,n)=>{ const [y,m,d]=iso.split('-').map(Number), x=new Date(Date.UTC(y+n,m-1,d)); if(x.getUTCMonth()!==m-1) x.setUTCDate(0); return x.toISOString().slice(0,10); };
+const isoToday=()=>{ const d=new Date(); return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10); };
+const r2=v=>Math.round(v*100)/100;
+const IX_AHEAD=45, PEB_PCT={D:.75,E:.5,F:0,G:0};
+async function loadIdx(){ try{ data.healthIdx=ok(await sb.from('health_index').select('month,value').order('month')); }catch(e){ data.healthIdx=[]; }
+ try{ data.rentIdx=ok(await sb.from('rent_indexation').select('*')); }catch(e){ data.rentIdx=[]; } }
+/* dernière date anniversaire de l'entrée (passée ou dans les 45 jours) pas encore validée */
+function ixDue(t){ if(!t.move_in_date||!(Number(t.rent_amount)>0)||t.lease_type==='Non Applicable'||t.exit_report_file) return null;
+ const lim=new Date(Date.now()+IX_AHEAD*864e5).toISOString().slice(0,10); let a=null;
+ for(let n=1;n<100;n++){ const x=addYrs(t.move_in_date,n); if(x>lim) break; a=x; }
+ if(!a||(data.rentIdx||[]).some(r=>r.tenant_id===t.id&&r.anniversary===a)) return null; return a; }
+const ixPrev=t=>{ const v=(data.rentIdx||[]).filter(r=>r.tenant_id===t.id).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]; return v?Number(v.new_rent):Number(t.rent_amount); };
+/* calcul Statbel : loyer de base × indice du mois avant l'anniversaire ÷ indice du mois avant la signature,
+   avec la règle wallonne PEB (1/11/2022 → 31/10/2023) pour les baux signés avant le 1er novembre 2022 */
+function ixCalc(t,a,type,red){
+ const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, sign=t.lease_signed_date||t.move_in_date, out={a,notes:[],missing:[]};
+ if(!t.lease_signed_date) out.notes.push('Date de signature du bail inconnue : la date d’entrée est utilisée pour l’indice de départ.');
+ let base=Number(t.rent_amount), bm=prevYm(sign), nm=prevYm(a), fixed=null;
+ const peb=String(u.peb||'').toUpperCase().charAt(0), pct=sign<'2022-11-01'&&!['A','B','C'].includes(peb)?(peb in PEB_PCT?PEB_PCT[peb]:0):null;
+ if(pct!=null){ let a0=null; for(let n=1;n<100;n++){ const x=addYrs(t.move_in_date,n); if(x>'2023-10-31') break; if(x>='2022-11-01'){ a0=x; break; } }
+  if(a0&&a0<=a){ const ib0=hIdx(bm), i0=hIdx(prevYm(a0)); if(ib0==null) out.missing.push(bm); if(i0==null) out.missing.push(prevYm(a0));
+   if(!out.missing.length){ const adapted=r2(base+(base*i0/ib0-base)*pct);
+    out.notes.push('Règle wallonne (PEB '+(peb||'absent')+', bail signé avant le 1er novembre 2022) : à l’anniversaire du '+dateIn(a0)+', seuls '+Math.round(pct*100)+' % de l’indexation étaient permis. Le loyer adapté ('+moneyIn(adapted)+' €) et l’indice de '+ymLabel(prevYm(a0))+' servent ensuite de base.');
+    if(a0===a){ fixed=adapted; nm=prevYm(a0); } else { base=adapted; bm=prevYm(a0); } } } }
+ const ib=hIdx(bm), inew=hIdx(nm); if(ib==null) out.missing.push(bm); if(inew==null) out.missing.push(nm);
+ out.missing=[...new Set(out.missing)]; if(out.missing.length) return out;
+ const prev=ixPrev(t), indexed=fixed!=null?fixed:r2(base*inew/ib), redu=type===IDX_RED&&Number.isFinite(red)?red:0, nr=r2(indexed-redu);
+ Object.assign(out,{base,bm,ib,nm,inew,prev,indexed,reduction:type===IDX_RED?redu:null,newRent:nr,diff:r2(nr-prev)});
+ if(/Renforcement de Caution/.test(type)){ const mo=Number(t.deposit_amount)>0&&Number(t.rent_amount)>0?Math.round(Number(t.deposit_amount)/Number(t.rent_amount)):0; out.depMonths=mo; out.depTop=mo&&out.diff>0?r2(mo*out.diff):0; }
+ if(/Effet Rétroactif/.test(type)){ const td=isoToday(), m=(+td.slice(0,4)-+a.slice(0,4))*12+(+td.slice(5,7)-+a.slice(5,7)); out.retroMonths=Math.max(0,Math.min(3,m)); out.retro=out.diff>0?r2(out.retroMonths*out.diff):0; }
+ return out; }
+const ixTasks=()=>(data.locataires||[]).map(t=>({t,a:ixDue(t)})).filter(x=>x.a).sort((x,y)=>x.a.localeCompare(y.a));
+const unitCodeOf=t=>((data.unites||[]).find(u=>u.id===t.unit_id)||{}).unit_code||'—';
+function renderDash(){
+ const T=ixTasks(), td=isoToday();
+ $('dFigs').innerHTML=[[T.length,'indexation'+(T.length>1?'s':'')+' à valider'],[T.filter(x=>x.a<=td).length,'déjà échue'+(T.filter(x=>x.a<=td).length>1?'s':'')]].map(([n,l])=>'<div><b>'+n+'</b><span>'+esc(l)+'</span></div>').join('');
+ $('ixRows').innerHTML=T.length?T.map(({t,a})=>{ const c=ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction));
+   return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(a))+(a<=td?' <span class="ixLate">échue</span>':'')+'</td><td>'+esc(moneyIn(ixPrev(t)))+' €</td><td>'+(c.missing.length?'<span class="ixMiss" title="Indice santé manquant : '+esc(c.missing.map(ymLabel).join(', '))+'">Indice manquant</span>':esc(moneyIn(c.newRent))+' €')+'</td><td><button type="button" class="pri ixGo" data-t="'+esc(t.id)+'" data-a="'+a+'">Valider</button></td></tr>'; }).join('')
+  :'<tr><td colspan="6" class="ixNone">Aucune indexation à valider pour le moment.</td></tr>';
+ const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
+ $('hiL').innerHTML=H.length?'<ul>'+H.map(h=>'<li><span>'+esc(ymLabel(String(h.month).slice(0,7)))+'</span><b>'+esc(Number(h.value).toFixed(2).replace('.',','))+'</b></li>').join('')+'</ul>':'<p class="dsub">Aucun indice enregistré.</p>';
+}
+let ixCur=null;
+function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('ixRed').value), c=ixCalc(t,a,type,red); $('ixRedW').hidden=type!==IDX_RED;
+ const row=(l,v,cls)=>'<div class="ixR'+(cls?' '+cls:'')+'"><span>'+esc(l)+'</span><b>'+v+'</b></div>';
+ let h='';
+ if(c.missing.length) h='<p class="note err">Indice santé manquant pour '+esc(c.missing.map(ymLabel).join(' et '))+'. Ajoutez-le dans « Indices santé » en bas du tableau de bord.</p>';
+ else { h=row('Loyer de base',esc(moneyIn(c.base))+' €')+row('Indice de départ ('+ymLabel(c.bm)+')',esc(c.ib.toFixed(2).replace('.',',')))+row('Nouvel indice ('+ymLabel(c.nm)+')',esc(c.inew.toFixed(2).replace('.',',')))+row('Loyer indexé',esc(moneyIn(c.indexed))+' €');
+  if(c.reduction!=null) h+=row('Réduction','− '+esc(moneyIn(c.reduction))+' €');
+  h+=row('Nouveau loyer',esc(moneyIn(c.newRent))+' €','tot')+row('Loyer actuel',esc(moneyIn(c.prev))+' € ('+(c.diff>=0?'+':'−')+' '+esc(moneyIn(Math.abs(c.diff)))+' € / mois)');
+  if(c.depTop!=null) h+=row('Renforcement de la caution ('+c.depMonths+' mois)',esc(moneyIn(c.depTop))+' €');
+  if(c.retroMonths!=null) h+=row('Rappel rétroactif ('+c.retroMonths+' mois, 3 maximum)',esc(moneyIn(c.retro))+' €'); }
+ $('ixCalc').innerHTML=h+(c.notes.length?'<ul class="ixN">'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');
+ const bad=type===IDX_RED&&!(Number.isFinite(red)&&red>0); $('ixRedE').textContent=type===IDX_RED&&$('ixRed').value.trim()&&!Number.isFinite(red)?'Montant invalide (ex. 25,00).':'';
+ $('ixV').disabled=!type||bad||c.missing.length>0; ixCur.c=c; }
+function ixOpen(t,a){ ixCur={t,a};
+ $('ixT').textContent='Valider l’indexation : '+unitCodeOf(t)+' · '+tenLabel(t);
+ $('ixB').innerHTML='<p class="dsub">Date anniversaire de l’entrée : <b>'+esc(dateIn(a))+'</b>. Confirmez le type d’indexation'+(t.indexation_type?'':' (aucun type choisi dans la fiche du locataire)')+'.</p>'+
+  '<div class="f"><label for="ixType">Type d’indexation</label><select id="ixType"><option value="">Choisir…</option>'+IDX_TYPES.map(x=>'<option'+(x===(t.indexation_type||'')?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
+  '<div class="f" id="ixRedW" hidden><label for="ixRed">Montant de la Réduction</label><div class="amt"><input id="ixRed" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(t.indexation_reduction))+'"></div><span class="e" id="ixRedE" role="alert"></span></div>'+
+  '<div id="ixCalc" class="ixCalc"></div><span class="e" id="ixE" role="alert"></span>';
+ $('ixType').addEventListener('change',ixDraw); $('ixRed').addEventListener('input',ixDraw); $('ixRed').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); });
+ ixDraw(); $('ixDlg').showModal(); }
+$('ixRows').addEventListener('click',e=>{ const b=e.target.closest('.ixGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) ixOpen(t,b.dataset.a); });
+$('ixC').addEventListener('click',()=>$('ixDlg').close());
+$('ixV').addEventListener('click',async()=>{ const {t,a,c}=ixCur, type=$('ixType').value; if(!c||c.missing.length||!type) return; $('ixV').disabled=true; $('ixE').textContent='';
+ try{ const iso=k=>k+'-01';
+  ok(await sb.from('rent_indexation').insert({tenant_id:t.id,anniversary:a,indexation_type:type,reduction:c.reduction,base_rent:c.base,base_index_month:iso(c.bm),base_index:c.ib,new_index_month:iso(c.nm),new_index:c.inew,indexed_rent:c.indexed,previous_rent:c.prev,new_rent:c.newRent,deposit_topup:c.depTop??null,retro_months:c.retroMonths??null,retro_amount:c.retro??null}));
+  const red=type===IDX_RED?c.reduction:null; if(type!==t.indexation_type||(red??null)!==(t.indexation_reduction!=null?Number(t.indexation_reduction):null)){ ok(await sb.from('tenant').update({indexation_type:type,indexation_reduction:red}).eq('id',t.id)); t.indexation_type=type; t.indexation_reduction=red; }
+  await loadIdx(); $('ixDlg').close(); renderDash(); toast('Indexation validée : nouveau loyer '+moneyIn(c.newRent)+' €');
+ }catch(err){ $('ixE').textContent='Échec de la validation : '+(err&&err.message||err); $('ixV').disabled=false; } });
+$('hiM').addEventListener('input',e=>{ const d=e.target.value.replace(/\D/g,'').slice(0,6); e.target.value=d.length>2?d.slice(0,2)+'/'+d.slice(2):d; });
+$('hiS').addEventListener('click',async()=>{ const d=$('hiM').value.replace(/\D/g,''), M=+d.slice(0,2), Y=+d.slice(2), v=moneyParse($('hiV').value);
+ if(d.length!==6||M<1||M>12||Y<2000||Y>2100){ $('hiE').textContent='Mois invalide : utilisez MM/AAAA.'; return; } if(!(Number.isFinite(v)&&v>50&&v<500)){ $('hiE').textContent='Indice invalide (ex. 141,91).'; return; }
+ $('hiE').textContent=''; $('hiS').disabled=true;
+ try{ ok(await sb.from('health_index').upsert({month:Y+'-'+String(M).padStart(2,'0')+'-01',value:v,updated_at:new Date().toISOString()})); $('hiM').value=''; $('hiV').value=''; await loadIdx(); renderDash(); toast('Indice enregistré'); }
+ catch(err){ $('hiE').textContent='Échec : '+(err&&err.message||err); } finally{ $('hiS').disabled=false; } });
+
 /* ---------- Routing ---------- */
 $('navUser').insertAdjacentHTML('beforebegin',MODULES.filter(m=>!m.hidden).map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
 function route(){
- const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, v=m?m.id:'accueil';
+ const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, dash=!m&&h==='tableau-de-bord', v=m?m.id:dash?'dash':'accueil';
  if(m!==mod){ if(busy) toast('Enregistrement en cours : la fiche se fermera à la fin.'); else closeCard(); $('q').value=''; }
  mod=m;
- $('v-accueil').hidden=!!m; $('v-mod').hidden=!m;
+ $('v-accueil').hidden=!!m||dash; $('v-mod').hidden=!m; $('v-dash').hidden=!dash; if(dash) renderDash();
  for(const a of document.querySelectorAll('.nav a.l')){ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
  if(m) renderMod();
  window.scrollTo(0,0);
