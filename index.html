@@ -234,7 +234,7 @@ main.band{padding-bottom:96px}
   <thead><tr><th>Unité louée</th><th>Locataire</th><th>Anniversaire</th><th>Loyer actuel</th><th>Loyer indexé</th><th></th></tr></thead>
   <tbody id="ixRows"></tbody>
  </table>
- <details class="hidx" id="hidx"><summary>Indices santé (base 2013 = 100)</summary>
+ <details class="hidx" id="hidx" hidden><summary>Indices santé (base 2013 = 100)</summary>
   <p class="dsub">Publiés chaque mois par Statbel. L’indice de départ est celui du mois qui précède la signature du bail ; le nouvel indice celui du mois qui précède l’anniversaire de l’entrée.</p>
   <div class="hiF"><label>Mois<input id="hiM" inputmode="numeric" autocomplete="off" placeholder="MM/AAAA" maxlength="7"></label><label>Indice santé<input id="hiV" inputmode="decimal" autocomplete="off" placeholder="ex. 141,91"></label><button type="button" class="pri" id="hiS">Enregistrer l’indice</button><span class="e" id="hiE" role="alert"></span></div>
   <div class="hiSync"><button type="button" id="hiU">Mettre à jour depuis Statbel</button><span class="dsub" id="hiUs"></span></div><div id="hiMiss"></div><div class="hiL" id="hiL"></div>
@@ -1994,12 +1994,11 @@ function renderDash(){
  const T=ixTasks(), td=isoToday();
  $('dFigs').innerHTML=[[T.length,'indexation'+(T.length>1?'s':'')+' à valider'],[T.filter(x=>x.a<=td).length,'déjà échue'+(T.filter(x=>x.a<=td).length>1?'s':'')]].map(([n,l])=>'<div><b>'+n+'</b><span>'+esc(l)+'</span></div>').join('');
  $('ixRows').innerHTML=T.length?T.map(({t,a})=>{ const c=ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction));
-   return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(a))+(a<=td?' <span class="ixLate">échue</span>':'')+'</td><td>'+esc(moneyIn(ixPrev(t)))+' €</td><td>'+(c.missing.length?'<span class="ixMiss" title="Indice santé manquant : '+esc(c.missing.map(ymLabel).join(', '))+'">Indice manquant</span>':esc(moneyIn(c.newRent))+' €')+'</td><td><button type="button" class="pri ixGo" data-t="'+esc(t.id)+'" data-a="'+a+'">Valider</button></td></tr>'; }).join('')
+   return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(a))+(a<=td?' <span class="ixLate">échue</span>':'')+'</td><td>'+esc(moneyIn(ixPrev(t)))+' €</td><td>'+(c.missing.length?'<span class="ixMiss" title="Indice santé pas encore publié par Statbel : '+esc(c.missing.map(ymLabel).join(', '))+'">Indice pas encore publié</span>':esc(moneyIn(c.newRent))+' €')+'</td><td><button type="button" class="pri ixGo" data-t="'+esc(t.id)+'" data-a="'+a+'">Valider</button></td></tr>'; }).join('')
   :'<tr><td colspan="6" class="ixNone">Aucune indexation à valider pour le moment.</td></tr>';
  const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
  const miss=[...new Set(T.flatMap(({t,a})=>ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction)).missing))].sort();
  $('hiMiss').innerHTML=miss.length?'<p class="note err">Indices manquants pour calculer les indexations : '+esc(miss.map(ymLabel).join(', '))+'. Vous les trouvez sur le site de Statbel (indice santé, base 2013).</p>':'';
- if(miss.length) $('hidx').open=true;
  if(!hiSynced) hiSync(false);
  $('hiL').innerHTML=H.length?'<ul>'+H.map(h=>'<li><span>'+esc(ymLabel(String(h.month).slice(0,7)))+'</span><b>'+esc(Number(h.value).toFixed(2).replace('.',','))+'</b></li>').join('')+'</ul>':'<p class="dsub">Aucun indice enregistré.</p>';
 }
@@ -2020,7 +2019,7 @@ let ixCur=null;
 function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('ixRed').value), c=ixCalc(t,a,type,red); $('ixRedW').hidden=type!==IDX_RED;
  const row=(l,v,cls)=>'<div class="ixR'+(cls?' '+cls:'')+'"><span>'+esc(l)+'</span><b>'+v+'</b></div>';
  let h='';
- if(c.missing.length) h='<p class="note err">Indice santé manquant pour '+esc(c.missing.map(ymLabel).join(' et '))+'. Ajoutez-le dans « Indices santé » en bas du Dashboard.</p>';
+ if(c.missing.length) h='<p class="note err">L’indice santé de '+esc(c.missing.map(ymLabel).join(' et '))+' n’est pas encore publié par Statbel (publication en fin de mois). L’application le récupère automatiquement : l’indexation pourra être validée dès sa publication.</p>';
  else { const ch=c.charges, eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(ch))+' € = '+esc(moneyIn(r2(v+ch)))+' €';
   h='<div class="ixR ixH"><span></span><b>Hors charges + Charges = Avec charges</b></div>'+row('Loyer de Base',eq(c.base))+row('Indice de Départ ('+ymLabel(c.bm)+')',esc(c.ib.toFixed(2).replace('.',',')))+row('Nouvel Indice ('+ymLabel(c.nm)+')',esc(c.inew.toFixed(2).replace('.',',')))+row('Loyer Indexé',eq(c.indexed));
   h+=row('Réduction',c.reduction!=null?'− '+esc(moneyIn(c.reduction))+' €':'—');
