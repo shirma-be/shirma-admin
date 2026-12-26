@@ -1983,10 +1983,10 @@ function ixCalc(t,a,type,red){
     if(a0===a){ fixed=adapted; nm=prevYm(a0); } else { base=adapted; bm=prevYm(a0); } } } }
  const ib=hIdx(bm), inew=hIdx(nm); if(ib==null) out.missing.push(bm); if(inew==null) out.missing.push(nm);
  out.missing=[...new Set(out.missing)]; if(out.missing.length) return out;
- const prev=ixPrev(t), indexed=fixed!=null?fixed:r2(base*inew/ib), redu=type===IDX_RED&&Number.isFinite(red)?red:0, nr=r2(indexed-redu);
+ const prev=ixPrev(t), fl=v=>Math.floor(v+1e-9), indexed=fl(fixed!=null?fixed:base*inew/ib), redu=type===IDX_RED&&Number.isFinite(red)?red:0, nr=fl(indexed-redu);
  Object.assign(out,{charges:chgSumOf(t.id),base,bm,ib,nm,inew,prev,indexed,reduction:type===IDX_RED?redu:null,newRent:nr,diff:r2(nr-prev)});
- if(/Renforcement de Caution/.test(type)){ const mo=Number(t.deposit_amount)>0&&Number(t.rent_amount)>0?Math.round(Number(t.deposit_amount)/Number(t.rent_amount)):0; out.depMonths=mo; out.depTop=mo&&out.diff>0?r2(mo*out.diff):0; }
- if(/Effet Rétroactif/.test(type)){ const td=isoToday(), m=(+td.slice(0,4)-+a.slice(0,4))*12+(+td.slice(5,7)-+a.slice(5,7)); out.retroMonths=Math.max(0,Math.min(3,m)); out.retro=out.diff>0?r2(out.retroMonths*out.diff):0; }
+ if(/Renforcement de Caution/.test(type)){ const mo=Number(t.deposit_amount)>0&&Number(t.rent_amount)>0?Math.round(Number(t.deposit_amount)/Number(t.rent_amount)):0; out.depMonths=mo; out.depTop=mo&&out.diff>0?fl(mo*out.diff):0; }
+ if(/Effet Rétroactif/.test(type)){ const td=isoToday(), m=(+td.slice(0,4)-+a.slice(0,4))*12+(+td.slice(5,7)-+a.slice(5,7)); out.retroMonths=Math.max(0,Math.min(3,m)); out.retro=out.diff>0?fl(out.retroMonths*out.diff):0; }
  return out; }
 const ixTasks=()=>(data.locataires||[]).map(t=>({t,a:ixDue(t)})).filter(x=>x.a).sort((x,y)=>x.a.localeCompare(y.a));
 const unitCodeOf=t=>((data.unites||[]).find(u=>u.id===t.unit_id)||{}).unit_code||'—';
@@ -2024,7 +2024,7 @@ function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('
  else { const ch=c.charges, eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(ch))+' € = '+esc(moneyIn(r2(v+ch)))+' €';
   h='<div class="ixR ixH"><span></span><b>Hors charges + Charges = Avec charges</b></div>'+row('Loyer de Base',eq(c.base))+row('Indice de Départ ('+ymLabel(c.bm)+')',esc(c.ib.toFixed(2).replace('.',',')))+row('Nouvel Indice ('+ymLabel(c.nm)+')',esc(c.inew.toFixed(2).replace('.',',')))+row('Loyer Indexé',eq(c.indexed));
   h+=row('Réduction',c.reduction!=null?'− '+esc(moneyIn(c.reduction))+' €':'—');
-  h+=row('Nouveau Loyer',eq(c.newRent),'tot')+row('Loyer actuel (hors charges)',esc(moneyIn(c.prev))+' € ('+(c.diff>=0?'+':'−')+' '+esc(moneyIn(Math.abs(c.diff)))+' € / mois)');
+  h+=row('Nouveau Loyer',eq(c.newRent),'tot');
   if(c.depTop!=null) h+=row('Renforcement de la caution ('+c.depMonths+' mois)',esc(moneyIn(c.depTop))+' €');
   if(c.retroMonths!=null) h+=row('Rappel rétroactif ('+c.retroMonths+' mois, 3 maximum)',esc(moneyIn(c.retro))+' €'); }
  $('ixCalc').innerHTML=h+(c.notes.length?'<ul class="ixN">'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');
