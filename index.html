@@ -414,7 +414,7 @@ function tenComplete(r){
  const regNo=u&&['Commerce','Hall','Garage'].includes(u.unit_type);
  const cs=(data.tenCharges||[]).filter(x=>x.tenant_id===r.id);
  if(cs.length?cs.some(x=>!(x.monthly_amount>0)):!r.charges_not_applicable) miss.push('charges');
- if(r.lease_type!=='Non Applicable'&&(!r.lease_file||(!regNo&&!r.registration_file)||!(r.lease_type&&r.move_in_date&&r.move_out_date&&r.move_out_date>r.move_in_date&&r.rent_amount>0&&r.rent_due_day&&(r.deposit_amount>0||r.no_deposit)))) miss.push('bail');
+ if(r.lease_type!=='Non Applicable'&&(!r.lease_file||(!regNo&&!r.registration_file)||!(r.lease_type&&r.move_in_date&&r.move_out_date&&r.move_out_date>r.move_in_date&&r.rent_amount>0&&r.rent_due_day&&(r.deposit_amount>0||r.no_deposit)&&r.inspection_expert_id))) miss.push('bail');
  const ph=(data.tenPhotos||[]).some(x=>x.tenant_id===r.id&&x.kind==='entry'&&x.n>0);
  if(!(ph||r.entry_no_photos)||TEN_DOCS.filter(d=>d.blk==='edl').some(d=>!r[d.col]&&!(d.na&&r[d.na]))) miss.push('état des lieux d’entrée');
  return miss;
@@ -1539,6 +1539,7 @@ function finErr(){
   finSign:val('finSign').trim()&&!v.lease_signed_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 15/08/2026).':'',
   finEdlDate:val('finEdlDate').trim()&&!v.inspection_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
   finRent:Number.isNaN(v.rent_amount)?'Montant invalide (ex. 850 ou 850,00).':'',
+  finExp:$('finExp')&&!v.inspection_expert_id&&v.lease_type&&v.lease_type!=='Non Applicable'?'Choisissez l’expert de l’état des lieux (ou ajoutez-le à la liste).':'',
   finMonths:$('finMonths')&&!val('finMonths')&&v.lease_type&&v.lease_type!=='Non Applicable'?'Choisissez le montant de la caution, ou « Pas de caution ».':val('finMonths')&&val('finMonths')!=='0'&&!(v.rent_amount>0)?'Indiquez d’abord le montant du loyer : la caution en est un multiple.':'',
   finOgm:v.rent_reference&&!ogmOk(v.rent_reference)?(v.rent_reference.length!==12?'La communication structurée compte 12 chiffres ('+v.rent_reference.length+' saisis).':'Communication structurée invalide : les 2 derniers chiffres ne correspondent pas (cliquez sur « Générer » pour en créer une).'):
    v.rent_reference&&(data.unites||[]).some(u=>u.id!==me&&u.rent_reference===v.rent_reference)?'Cette communication structurée est déjà utilisée par une autre unité.':''};
@@ -1818,7 +1819,7 @@ function blockDone(blk){
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); if(!r.length&&mtNA) return true; return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
  if(blk.id==='chgX'){ const rows=chgRows(); return rows.length?rows.every(x=>x.monthly_amount>0):chgNA; }
- if(blk.id==='bailX'){ const v=finVals(), docs=leaseDocsOk(); if(v.lease_type==='Non Applicable') return true; return docs&&!!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&(v.deposit_amount>0||v.no_deposit); }
+ if(blk.id==='bailX'){ const v=finVals(), docs=leaseDocsOk(); if(v.lease_type==='Non Applicable') return true; return docs&&!!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&(v.deposit_amount>0||v.no_deposit)&&!!v.inspection_expert_id; }
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
  if(blk.id==='personsX') return !personsCheck(personsEarly());
