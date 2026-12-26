@@ -176,7 +176,7 @@ main.band{padding-bottom:96px}
 @media(max-width:600px){.card form{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 .okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}
-#renonX>.f,#idxX>.f{margin-top:16px;max-width:calc(50% - 7px)}#idxX>.f{margin-top:0;max-width:none}#idxX>#idxRedW{margin-top:12px;max-width:calc(50% - 7px)}#idxX>#idxRedW[hidden]{display:none}.ixFig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ixFig .ixFigT{grid-column:1/-1;font-size:14px}.ixFig .f{display:grid;gap:4px}@media(max-width:600px){.ixFig{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){#idxX>#idxRedW{max-width:none}}@media(max-width:600px){#renonX>.f,#idxX>.f{max-width:none}}
+#renonX>.f,#idxX>.f{margin-top:16px;max-width:calc(50% - 7px)}#idxX>.f{margin-top:0;max-width:none}#idxX>#idxRedW{margin-top:12px;max-width:calc(50% - 7px)}#idxX>#idxRedW[hidden]{display:none}.ixFig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ixFig .ixFigT{grid-column:1/-1;font-size:14px}.ixFig .f{display:grid;grid-template-rows:auto auto;align-content:start;gap:4px;min-width:0}.ixFig .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ixFigN{grid-column:1/-1;margin:-4px 0 0;font-size:12px;color:var(--muted,#6b7280)}@media(max-width:600px){.ixFig{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){#idxX>#idxRedW{max-width:none}}@media(max-width:600px){#renonX>.f,#idxX>.f{max-width:none}}
 .blk[hidden]{display:none!important}
 .bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}
 .lockBar{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f1f3f6;border:1px solid #dde2e8;border-radius:8px;padding:8px 12px;font-size:14px;color:#4b5563;margin-bottom:8px}
@@ -770,11 +770,11 @@ const chgSumOf=tid=>{ if(document.getElementById('cgList')&&mod&&mod.id==='locat
 const r2c=v=>Math.round(v*100)/100;
 function idxFigDraw(){ const box=document.getElementById('idxFig'); if(!box) return;
  const rent=moneyParse(($('finRent')||{}).value), ch=chgSumOf(idxTen), last=idxTen?(data.rentIdx||[]).filter(x=>x.tenant_id===idxTen).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]:null;
- const m=v=>v==null||!Number.isFinite(Number(v))?'':moneyIn(v), cell=(l,v)=>'<div class="f"><label>'+esc(l)+'</label><div class="amt"><input readonly tabindex="-1" value="'+esc(m(v))+'" placeholder="—"></div></div>';
- box.innerHTML='<b class="ixFigT">'+(last?'Dernière indexation validée : anniversaire du '+esc(dateIn(last.anniversary))+' ('+esc(last.indexation_type)+')':'Aucune indexation validée pour l’instant')+'</b>'+
-  cell('Loyer de Base Hors Charges',Number.isFinite(rent)?rent:null)+cell('Loyer de Base Charges Comprises',Number.isFinite(rent)?r2c(rent+ch):null)+
-  cell('Loyer Indexé',last?last.indexed_rent:null)+cell('Réduction Éventuelle',last?(last.reduction!=null?last.reduction:0):null)+
-  cell('Nouveau Loyer (Indexé) Hors Charges',last?last.new_rent:null)+cell('Nouveau Loyer Charges Comprises',last?r2c(Number(last.new_rent)+ch):null); }
+ const m=v=>v==null||!Number.isFinite(Number(v))?'':moneyIn(v), cell=(l,v,t)=>'<div class="f"><label title="'+esc(t||l)+'">'+esc(l)+'</label><div class="amt"><input readonly tabindex="-1" value="'+esc(m(v))+'" placeholder="—"></div></div>';
+ box.innerHTML='<b class="ixFigT">'+(last?'Dernière indexation validée : anniversaire du '+esc(dateIn(last.anniversary))+' ('+esc(last.indexation_type)+')':'Aucune indexation validée pour l’instant')+'</b><p class="ixFigN">HC = hors charges · CC = charges comprises</p>'+
+  cell('Loyer de base HC',Number.isFinite(rent)?rent:null,'Loyer de base hors charges')+cell('Loyer de base CC',Number.isFinite(rent)?r2c(rent+ch):null,'Loyer de base charges comprises')+
+  cell('Loyer indexé',last?last.indexed_rent:null)+cell('Réduction éventuelle',last?(last.reduction!=null?last.reduction:0):null)+
+  cell('Nouveau loyer HC',last?last.new_rent:null,'Nouveau loyer (indexé) hors charges')+cell('Nouveau loyer CC',last?r2c(Number(last.new_rent)+ch):null,'Nouveau loyer (indexé) charges comprises'); }
 const IDX_RED='Indexation avec Réduction';
 const IDX_TYPES=['Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement de Caution et Effet Rétroactif'];
 /* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
