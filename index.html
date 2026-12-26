@@ -1057,7 +1057,7 @@ const MODULES=[
   keys:['bank_name','account_type','account_number',r=>r.is_natural_person?'personne physique':entName(r.legal_entity_id)],
   more:['is_natural_person'],
   figs:rs=>[[rs.length,'comptes bancaires'],[new Set(rs.map(r=>r.bank_name)).size,'banques']]},
- {id:'immeubles', table:'public.building', title:'Immeubles', one:'immeuble', add:'Nouvel immeuble',
+ {id:'immeubles', table:'public.building', title:'Immeubles', one:'immeuble', add:'Nouvel immeuble', block:'Informations Générales',
   intro:'',
   search:'Rechercher : IP-I, entité juridique, rue, code postal ou localité',
   fields:[
@@ -1067,7 +1067,7 @@ const MODULES=[
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()},
    {k:'barrier_code',l:'Code Barrière',max:40,opt:1,hint:'Facultatif'}],
-  more:['photo_file','photo_thumb'], extra:{render:renderPhoto, after:savePhoto}, onDelete:dropPhoto,
+  more:['photo_file','photo_thumb'], extra:{render:r=>{ renderPhoto(r); $('extra').innerHTML='<section class="blk" id="notX"><h3 class="blkh">Notaire</h3><div id="notB"></div></section>'; notBld=r?.id||null; notN=0; notLoad(); }, after:savePhoto}, onDelete:dropPhoto,
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
    ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Complet',bldOkHtml,'',{key:r=>(data.unites||[]).some(u=>u.building_id===r.id)&&!bldMissing(r).length?0:1}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country',r=>entName(r.legal_entity_id)],
@@ -1184,7 +1184,7 @@ async function toJpeg(file,max,q){
 let phNew=null, phDrop=false, phCur=null, phPrev=null;
 function renderPhoto(r){
  phNew=null; phDrop=false; phCur=r&&r.photo_file?{file:r.photo_file,thumb:r.photo_thumb}:null; if(phPrev){URL.revokeObjectURL(phPrev);phPrev=null;}
- $('extra').innerHTML='<label for="phIn">Photo de l’immeuble</label><div id="phBox"></div><span class="e" id="phErr" role="alert"></span>';
+ $('fields').insertAdjacentHTML('beforeend','<div class="f w phW"><label for="phIn">Photo de l’immeuble</label><div id="phBox"></div><span class="e" id="phErr" role="alert"></span></div>');
  drawPhoto();
 }
 function drawPhoto(){
@@ -1754,6 +1754,21 @@ const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
 const docState={}; let docNA=false;
 const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!UNIT_DOCS.some(d=>docState[d.k].on)}:{};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
+/* bloc Notaire de l'immeuble : un ou plusieurs documents (PDF ou photo), enregistrés dès le dépôt */
+let notBld=null, notN=0;
+async function notLoad(){ const box=document.getElementById('notB'); if(!box) return; const bid=notBld;
+ let L=[]; if(bid){ try{ L=ok(await sb.from('building_notary_doc').select('id,file_path,file_name,created_at').eq('building_id',bid).order('created_at')); }catch(e){ L=[]; } }
+ if(document.getElementById('notB')!==box||notBld!==bid) return; notN=L.length;
+ box.innerHTML='<div class="doc"><div class="dlh"><b class="dl one">Documents du notaire <span class="s">'+(L.length?'('+L.length+')':'')+'</span></b></div>'+
+  L.map(x=>'<div class="pebf"><span class="fn" title="'+esc(x.file_name||'')+'">'+esc(x.file_name||'Document')+'</span><span class="sp"></span><button type="button" class="docV plV" data-p="'+esc(x.file_path)+'">Voir</button><button type="button" class="del notDel" data-id="'+esc(x.id)+'" data-p="'+esc(x.file_path)+'">Retirer</button></div>').join('')+
+  (bid?'<label class="drop'+(L.length?' sm':'')+'" tabindex="0" aria-label="Ajouter des documents du notaire"><input type="file" multiple accept="application/pdf,.pdf,image/jpeg,image/png" hidden><b>Déposez un ou plusieurs documents ici</b><span>ou cliquez pour les choisir (PDF ou photo, 30 Mo maximum par fichier)</span></label><span class="e" id="notE" role="alert"></span>':'<p class="s">Enregistrez d’abord l’immeuble pour déposer les documents du notaire.</p>')+'</div>';
+ const z=box.querySelector('.drop'); if(z){ z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over')); z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); notUp([...e.dataTransfer.files]); }); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); z.querySelector('input').click(); } }); z.querySelector('input').addEventListener('change',e=>{ notUp([...e.target.files]); e.target.value=''; }); }
+ if(typeof blockStatus==='function') blockStatus(); }
+async function notUp(files){ const bid=notBld, E=$('notE'); if(!bid||!files.length) return; const bad=files.filter(f=>!(/\.(pdf|jpe?g|png)$/i.test(f.name)||/^(application\/pdf|image\/(jpeg|png))$/.test(f.type))), big=files.filter(f=>f.size>30*1024*1024);
+ if(bad.length||big.length){ if(E) E.textContent=bad.length?'Seuls les PDF et les photos JPEG ou PNG sont acceptés.':'Fichier trop lourd : 30 Mo maximum.'; return; } if(E) E.textContent='';
+ let n=0; for(const f of files){ const ext=(f.name.match(/\.(pdf|jpe?g|png)$/i)||[,f.type==='application/pdf'?'pdf':'jpg'])[1].toLowerCase(), path='building/'+bid+'/notaire-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.'+ext;
+  try{ ok(await sb.storage.from(DOC_BUCKET).upload(path,f,{contentType:f.type||(ext==='pdf'?'application/pdf':'image/jpeg')})); ok(await sb.from('building_notary_doc').insert({building_id:bid,file_path:path,file_name:f.name})); n++; }catch(err){ toast('Envoi impossible : '+(err&&err.message||err)); } }
+ if(n) toast(n+' document'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+'.'); notLoad(); }
 /* bloc Plans de l'unité : un ou plusieurs plans (PDF ou photo), enregistrés dès le dépôt */
 let planUnit=null, planN=0;
 async function planLoad(){ const box=document.getElementById('planB'); if(!box) return; const uid=planUnit;
@@ -1934,6 +1949,7 @@ function blockDone(blk){
  if(blk.id==='idxX'){ const t=$('idxType').value; if(t!==IDX_RED) return !!t; const v=moneyParse($('idxRed').value); return Number.isFinite(v)&&v>0; }
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
  if(blk.id==='planX') return planN>0;
+ if(blk.id==='notX') return notN>0;
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
@@ -1941,7 +1957,8 @@ function blockStatus(){
  for(const blk of document.querySelectorAll('.card .blk')){ const ok=blockDone(blk); blk.classList.toggle('done',ok); const t=blk.querySelector('.ckt'); if(t) t.textContent=ok?' (complet)':''; }
 }
 const blockStatusSoon=()=>setTimeout(blockStatus,0);
-$('fm').addEventListener('click',async e=>{ const pd=e.target.closest('.plDel'); if(pd){ if(!confirm('Retirer ce plan ?')) return; try{ ok(await sb.from('unit_plan').delete().eq('id',pd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([pd.dataset.p]); toast('Plan retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } planLoad(); return; }
+$('fm').addEventListener('click',async e=>{ const nd=e.target.closest('.notDel'); if(nd){ if(!confirm('Retirer ce document du notaire ?')) return; try{ ok(await sb.from('building_notary_doc').delete().eq('id',nd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([nd.dataset.p]); toast('Document retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } notLoad(); return; }
+ const pd=e.target.closest('.plDel'); if(pd){ if(!confirm('Retirer ce plan ?')) return; try{ ok(await sb.from('unit_plan').delete().eq('id',pd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([pd.dataset.p]); toast('Plan retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } planLoad(); return; }
  const dl=e.target.closest('.ixLetDel'); if(dl){ if(!confirm('Retirer ce courrier d’indexation de l’historique ?')) return; try{ ok(await sb.from('tenant_index_letter').delete().eq('id',dl.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([dl.dataset.p]); toast('Courrier retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } ixHistLoad(); return; }
  const bt=e.target.closest('#ixLetOpen,.ixLetV,.plV'); if(!bt) return; const w=window.open('','_blank');
  try{ const x=ok(await sb.storage.from(DOC_BUCKET).createSignedUrl(bt.dataset.p,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); toast('Fichier introuvable : '+(err&&err.message||err)); } });
