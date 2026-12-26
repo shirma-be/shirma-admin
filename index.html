@@ -187,7 +187,7 @@ main.band{padding-bottom:96px}
 @media(max-width:600px){.br{grid-template-columns:minmax(0,1fr)}}
 /* même hauteur pour tous les champs des fiches (blancs, grisés, listes) */
 .card input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),.card select{height:46px;box-sizing:border-box}
-.uit{position:relative}.uit .okc{font-size:13px;color:#fff}.uit .uok{position:absolute;top:50%;transform:translateY(-50%);left:var(--okx,auto);right:var(--okr,44px)}
+.uit{position:relative}.uit .ucd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.uit .ust{display:inline-block;padding:1px 8px;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}.ust-ok{background:#dcfce7;color:#166534!important}.ust-rn{background:#ffedd5;color:#9a3412!important}.ust-lb{background:#dbeafe;color:#1e40af!important}.ust-in{background:#e5e7eb;color:#4b5563!important}.uit .okc{font-size:13px;color:#fff}.uit .uok{position:absolute;top:50%;transform:translateY(-50%);left:var(--okx,auto);right:var(--okr,44px)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -363,7 +363,7 @@ const openU=new Set();
 function unitsRow(b,span){
  const us=unitsOf(b.id);
  return '<tr class="sub"><td colspan="'+span+'" class="subc" data-l=""><div class="ul">'+
-  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b>'+esc(u.unit_code)+'</b><span class="uok">'+unitOkHtml(u)+'</span><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',roomsOf(u.id).length?roomCount(u.id)+' espace'+(roomCount(u.id)>1?'s':''):'',metersOf(u.id).length?metersOf(u.id).length+' compteur'+(metersOf(u.id).length>1?'s':''):'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span><span class="pen" aria-hidden="true">✎</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
+  (us.length?us.map(u=>'<button type="button" class="uit" data-unit="'+esc(u.id)+'"><b class="ucd">'+esc(u.unit_code)+unitStatusHtml(u)+'</b><span class="uok">'+unitOkHtml(u)+'</span><span>'+esc([u.unit_type,u.peb?'PEB '+u.peb:'',roomsOf(u.id).length?roomCount(u.id)+' espace'+(roomCount(u.id)>1?'s':''):'',metersOf(u.id).length?metersOf(u.id).length+' compteur'+(metersOf(u.id).length>1?'s':''):'',docsOf(u).length?docsOf(u).length+' PDF':''].filter(Boolean).join(' · ')||'—')+'</span><span class="pen" aria-hidden="true">✎</span></button>').join(''):'<span class="s">Aucune unité pour cet immeuble.</span>')+
   '<button type="button" class="pri uadd" data-addunit="'+esc(b.id)+'">+ Ajouter une unité</button></div></td></tr>';
 }
 const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
@@ -432,6 +432,12 @@ function unitMissing(u){
 }
 function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
 const okDot=(ok,tip)=>ok?'<span class="okc yes" role="img" title="'+esc(tip)+'" aria-label="Complet">✓</span>':'<span class="okc no" role="img" title="'+esc(tip)+'" aria-label="Incomplet">✕</span>';
+/* statut d'une unité : Inactif (choisi), sinon calculé depuis ses locataires encore en place (sans PV de sortie) */
+const unitStatus=u=>{ if(u.status_override==='Inactif') return 'Inactif'; if(u.unit_type==='Commun') return '';
+ const ts=(data.locataires||[]).filter(t=>t.unit_id===u.id&&!t.exit_report_file);
+ if(!ts.length) return 'A Louer (Libre)'; return ts.some(t=>!t.notice_post_date&&!t.notice_file)?'Loué':'A Louer (Renon en Cours)'; };
+const UST_CLS={'Loué':'ok','A Louer (Renon en Cours)':'rn','A Louer (Libre)':'lb','Inactif':'in'};
+const unitStatusHtml=u=>{ const s=unitStatus(u); return s?'<span class="ust ust-'+UST_CLS[s]+'">'+esc(s)+'</span>':''; };
 const unitOkHtml=u=>{ const m=unitMissing(u); return okDot(!m.length,m.length?'À compléter : '+m.join(', '):'Unité complète'); };
 const bldOkHtml=b=>{ const n=(data.unites||[]).filter(u=>u.building_id===b.id).length, m=bldMissing(b); return okDot(n>0&&!m.length,!n?'Aucune unité':m.length?'À compléter : '+m.map(x=>x[0]+' ('+x[1].join(', ')+')').join(' ; '):'Toutes les unités sont complètes'); };
 const tenOkHtml=r=>{ const m=tenComplete(r); return m.length?'<span class="okc no" role="img" title="À compléter : '+esc(m.join(', '))+'" aria-label="Incomplet">✕</span>':'<span class="okc yes" role="img" title="Tous les blocs sont complets" aria-label="Complet">✓</span>'; };
@@ -992,7 +998,7 @@ const MODULES=[
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
    ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Complet',bldOkHtml,'',{key:r=>(data.unites||[]).some(u=>u.building_id===r.id)&&!bldMissing(r).length?0:1}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country',r=>entName(r.legal_entity_id)],
-  figs:rs=>[[rs.length,'immeubles (IP-I)'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[(data.unites||[]).filter(u=>u.unit_type!=='Commun').length,'unités (IP-U)']]},
+  figs:rs=>{ const us=(data.unites||[]).filter(u=>u.unit_type!=='Commun'), st=us.map(unitStatus); return [[rs.length,'immeubles (IP-I)'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[us.length,'unités (IP-U)'],[st.filter(x=>x==='Loué').length,'louées'],[st.filter(x=>x&&x.startsWith('A Louer')).length,'à louer'],[st.filter(x=>x==='Inactif').length,'inactives']]; }},
  {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
   intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
   search:'Rechercher : IP-U, IP-I, numéro, type ou PEB',
@@ -1003,7 +1009,8 @@ const MODULES=[
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}},
    {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
-   {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'}],
+   {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'},
+   {k:'status_override',l:'Statut',select:['Inactif'],empty:()=>{ const s=cur?unitStatus({...cur,status_override:null}):''; return 'Automatique'+(s?' : '+s:''); },opt:1,hint:'Loué / A Louer (Renon en Cours) / A Louer (Libre) : calculé d’après les locataires. Choisissez Inactif pour une unité hors location.'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
   more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable','meters_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...meterNaRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
@@ -1769,7 +1776,7 @@ async function dropDocs(r){ const f=UNIT_DOCS.map(d=>r&&r[d.k+'_file']).filter(B
 function buildForm(m){
  $('fields').innerHTML=m.fields.map(f=>'<div class="f'+(f.w?' w':'')+'"><label for="f_'+f.k+'">'+esc(f.l)+(f.req?' *':'')+'</label>'+
   (f.opts?'<select id="f_'+f.k+'" name="'+f.k+'"><option value="">'+esc(f.none||'Aucune')+'</option>'+f.opts().map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select>':
-  f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">Choisir…</option>'+f.select.map(o=>'<option value="'+esc(o)+'">'+esc((f.labels&&f.labels[o])||o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
+  f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">'+esc(typeof f.empty==='function'?f.empty():f.empty||'Choisir…')+'</option>'+f.select.map(o=>'<option value="'+esc(o)+'">'+esc((f.labels&&f.labels[o])||o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
    (f.other?'<input id="f_'+f.k+'_o" placeholder="'+esc(f.otherPh||'Nom de la banque')+'" hidden style="margin-top:6px">':''):
   '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+(f.ro?' readonly':'')+'>')+
   (f.list?'<datalist id="dl_'+f.k+'">'+f.list.map(o=>'<option>'+esc(o)+'</option>').join('')+'</datalist>':'')+
