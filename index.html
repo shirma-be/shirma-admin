@@ -131,7 +131,7 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .drop b{color:var(--ink);font-weight:600}.drop.over,.drop:hover,.drop:focus-visible{border-color:var(--sky);background:var(--soft);outline:none}
 .rmAddW{position:relative;display:inline-block}
 .pick{position:absolute;left:0;bottom:calc(100% + 4px);z-index:8;width:min(320px,80vw);max-height:min(360px,60vh);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 34 58/.2);padding:4px;display:flex;flex-direction:column}
-.pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
+.pick.down{bottom:auto;top:calc(100% + 4px)}.pick[hidden]{display:none}.pick button{border:0;border-radius:6px;text-align:left;min-height:40px;font-weight:400}.pick button:hover,.pick button:focus-visible{background:var(--soft);outline:none}.pick .s{padding:10px;color:var(--mute);font-size:14px}
 .amt{position:relative}.amt.mo::after{content:'mois'}.amt.mo input{padding-right:52px}.amt input{padding-right:34px}.amt::after{content:'€';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .dep{display:flex;gap:8px}.dep select,.dep .amt{flex:1 1 50%;min-width:0}
 .expNew{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;gap:6px}.expNew[hidden]{display:none}.expNew b{font-size:15px}.expNew label{margin-top:4px}.expBtns{display:flex;gap:8px;margin-top:8px}
@@ -1289,7 +1289,7 @@ function renderRooms(r){
   if(!pick.hidden){ closePick(); return; }
   const used=new Set(roomRows().map(x=>x.room_type)), free=ROOM_TYPES.filter(t=>!used.has(t));
   pick.innerHTML=free.length?free.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join(''):'<span class="s">Tous les espaces sont déjà dans la liste.</span>';
-  pick.hidden=false; $('rmAdd').setAttribute('aria-expanded','true'); const f=pick.querySelector('button'); if(f) f.focus();
+  pick.hidden=false; $('rmAdd').setAttribute('aria-expanded','true'); placePick(pick); const f=pick.querySelector('button'); if(f) f.focus();
  });
  pick.addEventListener('click',e=>{ const b=e.target.closest('[data-type]'); if(!b) return;
   $('rmList').insertAdjacentHTML('beforeend',roomRow({room_type:b.dataset.type,quantity:1})); closePick(); roomErr();
@@ -1343,6 +1343,15 @@ let metersOrig=[], mtNA=false;
 const mtN=()=>document.querySelectorAll('#mtList .mt').length;
 function mtDraw(){ const n=mtN(); if(n) mtNA=false; $('mtNA').hidden=!mtNA; }
 const meterNaRow=()=>$('mtList')?{meters_not_applicable:mtNA&&!mtN()}:{};
+/* ouvre la liste « + Ajouter… » vers le haut ou vers le bas, là où il y a le plus de place, sans dépasser la zone visible de la fiche */
+function placePick(pick){
+ const btn=pick.parentElement, b=btn.getBoundingClientRect(); let top=0, bottom=window.innerHeight;
+ for(let el=btn.parentElement; el&&el!==document.body; el=el.parentElement){ const st=getComputedStyle(el); if(/(auto|scroll)/.test(st.overflowY)){ const r=el.getBoundingClientRect(); top=Math.max(top,r.top); bottom=Math.min(bottom,r.bottom); break; } }
+ const up=b.top-top-12, down=bottom-b.bottom-12, goDown=down>=up||down>=pick.scrollHeight;
+ pick.classList.toggle('down',goDown); pick.style.maxHeight=Math.max(120,Math.min(360,goDown?down:up))+'px';
+ /* si même ainsi la liste ne tient pas, on fait défiler la fiche pour la montrer entière */
+ requestAnimationFrame(()=>pick.scrollIntoView({block:'nearest'}));
+}
 function renderMeters(r){
  metersOrig=r?metersOf(r.id):[]; mtNA=!!(r&&r.meters_not_applicable);
  $('metersX').innerHTML='<h3 class="blkh">Compteurs</h3><div class="pebf" id="mtNA" hidden><span class="fn">Non Applicable</span><span class="sp"></span><button type="button" class="del" id="mtNAx">Retirer</button></div><div id="mtList"></div><div class="rmAddW"><button type="button" id="mtAdd" aria-expanded="false" aria-controls="mtPick">+ Ajouter un compteur</button><div id="mtPick" class="pick" role="listbox" aria-label="Choisir le type de compteur" hidden></div></div><span class="e" id="mtErr" role="alert"></span>';
@@ -1352,7 +1361,7 @@ function renderMeters(r){
  $('mtAdd').addEventListener('click',()=>{
   if(!pick.hidden){ closePick(); return; }
   pick.innerHTML=(!mtN()&&!mtNA?'<button type="button" role="option" data-type="__na">Non Applicable</button>':'')+METER_TYPES.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join('');
-  pick.hidden=false; $('mtAdd').setAttribute('aria-expanded','true'); pick.querySelector('button').focus();
+  pick.hidden=false; $('mtAdd').setAttribute('aria-expanded','true'); placePick(pick); pick.querySelector('button').focus();
  });
  pick.addEventListener('click',e=>{ const b=e.target.closest('[data-type]'); if(!b) return;
   if(b.dataset.type==='__na'){ closePick(); mtNA=true; mtDraw(); meterErr(); blockStatusSoon(); $('mtAdd').focus(); return; }
@@ -1605,7 +1614,7 @@ function renderCharges(r){
   if(!pick.hidden){ closePick(); return; }
   const used=new Set(chgRows().map(x=>x.charge_type)), free=CHARGE_TYPES.filter(t=>!used.has(t)), none=!used.size&&!chgNA;
   pick.innerHTML=free.length?(none?'<button type="button" role="option" data-type="__na">Non Applicable</button>':'')+free.map(t=>'<button type="button" role="option" data-type="'+esc(t)+'">'+esc(t)+'</button>').join(''):'<span class="s">Toutes les charges sont déjà dans la liste.</span>';
-  pick.hidden=false; $('cgAdd').setAttribute('aria-expanded','true'); const f=pick.querySelector('button'); if(f) f.focus();
+  pick.hidden=false; $('cgAdd').setAttribute('aria-expanded','true'); placePick(pick); const f=pick.querySelector('button'); if(f) f.focus();
  });
  pick.addEventListener('click',e=>{ const b=e.target.closest('[data-type]'); if(!b) return; closePick();
   if(b.dataset.type==='__na'){ chgNA=true; chgDraw(); chgErr(); blockStatusSoon(); $('cgAdd').focus(); return; }
@@ -1653,7 +1662,7 @@ function renderDocs(r){
   if(!pick.hidden){ closePick(); return; }
   const free=UNIT_DOCS.filter(d=>!docState[d.k].on), none=free.length===UNIT_DOCS.length&&!docNA;
   pick.innerHTML=free.length?(none?'<button type="button" role="option" data-doc="na">Non Applicable</button>':'')+free.map(d=>'<button type="button" role="option" data-doc="'+d.k+'">'+esc(d.l)+'</button>').join(''):'<span class="s">Tous les documents sont déjà dans la liste.</span>';
-  pick.hidden=false; $('docAdd').setAttribute('aria-expanded','true'); const f=pick.querySelector('button'); if(f) f.focus();
+  pick.hidden=false; $('docAdd').setAttribute('aria-expanded','true'); placePick(pick); const f=pick.querySelector('button'); if(f) f.focus();
  });
  pick.addEventListener('click',e=>{ const b=e.target.closest('[data-doc]'); if(!b) return; if(b.dataset.doc==='na'){ docNA=true; closePick(); drawDocList(); docErr(); blockStatusSoon(); $('docAdd').focus(); return; } docNA=false; docState[b.dataset.doc].on=true; closePick(); drawDocList(); docErr(); blockStatusSoon();
   const z=$('dz_'+b.dataset.doc); if(z) z.focus(); });
