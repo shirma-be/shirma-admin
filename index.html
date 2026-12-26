@@ -2116,7 +2116,13 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); }, vtx=(v,...r)=>{ if(prev) doc.setTextColor(...VR); doc.text(v,...r); ink(); };
  doc.setProperties({title:'Indexation du loyer – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
  const head=()=>{ if(logo) doc.addImage(logo,'JPEG',M,14,11*LOGO_R[lk],11); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
-  let yy=logo?34:22; for(const l of [L.entName,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } mut();
+  let yy=logo?34:22;
+  if(!logo){ /* personne physique : pas de logo, nom en grand puis coordonnées */ const e=L.ent;
+   doc.setFontSize(16); vc(1,ink); doc.text(L.entName,M,yy+2); yy+=9; doc.setFontSize(10);
+   const ad=[[e.street,[e.street_number,e.box].filter(Boolean).join('/')].filter(Boolean).join(', '),((e.country||'BE')==='BE'&&e.postal_code?'B-':'')+[e.postal_code,e.city].filter(Boolean).join(' ')].filter(x=>x&&x!=='B-');
+   const R=[...ad.map(x=>['',x]),...(L.entTel?[['Mobile : ',L.entTel]]:[]),...(L.entMail?[['E-mail : ',L.entMail]]:[])];
+   for(const [k,v] of R){ ink(); doc.text(k,M,yy); vc(1,ink); doc.text(v,M+doc.getTextWidth(k),yy); yy+=4.8; } ink(); }
+  else { for(const l of [L.entName,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } } mut();
   doc.setDrawColor(20,28,40); doc.setLineWidth(.3); doc.line(M,yy-1.6,M+70,yy-1.6); ink(); return yy+4; };
  const newPage=()=>{ doc.addPage(); y=20; };
  const need=hh=>{ if(y+hh>B) newPage(); };
