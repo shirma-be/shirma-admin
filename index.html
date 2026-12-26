@@ -2043,41 +2043,43 @@ function ixLetterData(t,a,type,c){
 function ixLetterParas(L){
  const {c,type,t,a}=L, ch=c.charges||0, hasCh=ch>0, cc=v=>lEur(r2(v+ch));
  const P=[], p=(...runs)=>P.push({runs}), bl=(...runs)=>P.push({runs,b:true}), h=x=>P.push({runs:[[x,1]],h:true}), sep=()=>P.push({sep:true});
+ const V=(x,bd=1)=>[x,bd,1]; /* variable intégrée (en rouge dans l'aperçu) */
  const red=type===IDX_RED, dep=/Renforcement de Caution/.test(type), retro=/Effet Rétroactif/.test(type)&&c.retroMonths>0&&c.retro>0, depOk=dep&&c.depTop>0;
  const who=L.names.length?L.names.join(', '):'le locataire', ref=who+' – '+L.addr;
- p(['Je vous contacte dans le cadre du bail signé le '],[dateIn(t.lease_signed_date)||'…',1],[', entré en vigueur le '],[dateIn(t.move_in_date)||'…',1],[', pour la location '+L.unitWhat+' '],[L.addr,1],['.']);
+ const chg=(v,tail)=>hasCh?[[' + '],V(lEur(ch)),[' de charges, soit '],V(cc(v)),[' charges comprises',1],['.']]:[[tail]];
+ p(['Je vous contacte dans le cadre du bail signé le '],V(dateIn(t.lease_signed_date)||'…'),[', entré en vigueur le '],V(dateIn(t.move_in_date)||'…'),[', pour la location '],V(L.unitWhat,0),[' '],V(L.addr),['.']);
  sep();
  p(['Conformément à la clause d’indexation prévue au bail et à la législation en vigueur, une révision du loyer est désormais applicable. Voici le détail :']);
- bl(['Le loyer mensuel de base, hors charges, était fixé à '],[lEur(c.base),1],...(hasCh?[[' + '],[lEur(ch),1],[' de charges, soit '],[cc(c.base)+' charges comprises',1],['.']]:[['.']]));
- bl(['Le montant légalement indexé est désormais de '],[lEur(c.indexed),1],...(hasCh?[[' + '],[lEur(ch),1],[' de charges, soit '],[cc(c.indexed)+' charges comprises',1],['.']]:[[' hors charges.']]));
- bl(['Conformément à mes droits, cette indexation prend effet à partir du '],[lDate(a),1],['.']);
- const pay=(when)=>{ p(['Je vous remercie de bien vouloir adapter votre ordre de virement permanent à ce nouveau montant '+when+(L.rentIban?' sur le compte suivant : ':'.')],...(L.rentIban?[[lIban(L.rentIban),1],['.']]:[]));
-  if(L.u.rent_reference) p(['En veillant à conserver la communication structurée suivante : '],[lOgm(L.u.rent_reference),1]); };
+ bl(['Le loyer mensuel de base, hors charges, était fixé à '],V(lEur(c.base)),...chg(c.base,'.'));
+ bl(['Le montant légalement indexé est désormais de '],V(lEur(c.indexed)),...chg(c.indexed,' hors charges.'));
+ bl(['Conformément à mes droits, cette indexation prend effet à partir du '],V(lDate(a)),['.']);
+ const pay=(...when)=>{ p(['Je vous remercie de bien vouloir adapter votre ordre de virement permanent à ce nouveau montant '],...when,...(L.rentIban?[[' sur le compte suivant : '],V(lIban(L.rentIban)),['.']]:[['.']]));
+  if(L.u.rent_reference) p(['En veillant à conserver la communication structurée suivante : '],V(lOgm(L.u.rent_reference))); };
  if(red){
   sep();
-  p(['Toutefois, conscient du poids que peut représenter une telle indexation dans le contexte économique actuel, et dans un souci de modération, je consens, à titre exceptionnel, à limiter le loyer mensuel à '],[lEur(c.newRent)+(hasCh?' + '+lEur(ch)+' de charges, soit '+cc(c.newRent)+' charges comprises':' hors charges'),1],[', soit une '],['réduction volontaire de '+lEur(c.reduction)+' par mois',1],[' ('+lEur(r2(c.reduction*12))+' par an).']);
+  p(['Toutefois, conscient du poids que peut représenter une telle indexation dans le contexte économique actuel, et dans un souci de modération, je consens, à titre exceptionnel, à limiter le loyer mensuel à '],V(lEur(c.newRent)),...(hasCh?[[' + ',1],V(lEur(ch)),[' de charges, soit ',1],V(cc(c.newRent)),[' charges comprises',1]]:[[' hors charges',1]]),[', soit une '],['réduction volontaire de ',1],V(lEur(c.reduction)),[' par mois',1],[' ('],V(lEur(r2(c.reduction*12)),0),[' par an).']);
   p(['Cette réduction constitue un geste commercial ponctuel, qui ne remet en aucun cas en question le montant légalement dû. Elle ne crée aucun droit acquis pour l’avenir et pourra être révoquée à tout moment, notamment en cas de non-respect des obligations prévues au bail.']);
-  pay('à partir du '+lDate(a));
- } else pay('à compter de cette date');
+  pay(['à partir du '],V(lDate(a),0));
+ } else pay(['à compter de cette date']);
  if(retro){
   sep(); h('Indexation rétroactive');
   bl(['Cette indexation étant restée inexercée jusqu’à présent, je me réserve le droit d’en réclamer l’application rétroactive sur une période maximale de trois mois, conformément à la législation en vigueur.']);
-  bl(['L’ancien loyer étant de '],[lEur(c.prev)+' hors charges',1],[' et le loyer indexé étant désormais de '],[lEur(c.newRent)+' hors charges',1],[', l’augmentation mensuelle est de '],[lEur(c.diff),1],['.']);
-  bl(['En conséquence, vous êtes redevable de '+lEur(c.diff)+' × '+c.retroMonths+' mois = '],[lEur(c.retro),1],[' au titre de l’indexation rétroactive pour les '+(c.retroMonths>1?c.retroMonths+' derniers mois':'dernier mois')+'.']);
+  bl(['L’ancien loyer étant de '],V(lEur(c.prev)),[' hors charges',1],[' et le loyer indexé étant désormais de '],V(lEur(c.newRent)),[' hors charges',1],[', l’augmentation mensuelle est de '],V(lEur(c.diff)),['.']);
+  bl(['En conséquence, vous êtes redevable de '],V(lEur(c.diff),0),[' × '],V(String(c.retroMonths),0),[' mois = '],V(lEur(c.retro)),[' au titre de l’indexation rétroactive pour les '],...(c.retroMonths>1?[V(String(c.retroMonths),0),[' derniers mois.']]:[['dernier mois.']]));
   p(['Je vous invite à verser ce montant sur le compte suivant :']);
-  if(L.rentIban) p(['Compte : ',1],[lIban(L.rentIban)]);
-  if(L.ent.name) p(['Titulaire : ',1],[L.ent.name]);
-  p(['Communication : ',1],['Indexation rétroactive – '+ref]);
+  if(L.rentIban) p(['Compte : ',1],V(lIban(L.rentIban),0));
+  if(L.ent.name) p(['Titulaire : ',1],V(L.ent.name,0));
+  p(['Communication : ',1],['Indexation rétroactive – '],V(ref,0));
  }
  if(depOk){
   sep(); h('Mise à jour de la garantie locative');
-  p(['En vertu des dispositions légales en Région wallonne, la '],['garantie locative doit correspondre à '+c.depMonths+' mois de loyer',1],['.']);
-  p(['Compte tenu du nouveau loyer indexé ('],[lEur(c.newRent),1],['), le montant ajusté de la garantie locative est désormais de '],[lEur(c.depNew),1],['.']);
-  p(['La garantie actuellement constituée étant de '],[lEur(c.depCur),1],[', il convient donc de régulariser la '],['différence de '+lEur(c.depTop),1],['.']);
+  p(['En vertu des dispositions légales en Région wallonne, la '],['garantie locative doit correspondre à ',1],V(String(c.depMonths)),[' mois de loyer',1],['.']);
+  p(['Compte tenu du nouveau loyer indexé ('],V(lEur(c.newRent)),['), le montant ajusté de la garantie locative est désormais de '],V(lEur(c.depNew)),['.']);
+  p(['La garantie actuellement constituée étant de '],V(lEur(c.depCur)),[', il convient donc de régulariser la '],['différence de ',1],V(lEur(c.depTop)),['.']);
   p(['Je vous invite à verser ce complément sur le compte rubriqué de la garantie locative suivant :']);
-  if(L.u.deposit_iban) p(['Compte de la garantie : ',1],[lIban(L.u.deposit_iban)]);
-  if(L.depEnt.name) p(['Titulaire : ',1],[L.depEnt.name]);
-  p(['Communication : ',1],['Complément garantie locative – '+ref]);
+  if(L.u.deposit_iban) p(['Compte de la garantie : ',1],V(lIban(L.u.deposit_iban),0));
+  if(L.depEnt.name) p(['Titulaire : ',1],V(L.depEnt.name,0));
+  p(['Communication : ',1],['Complément garantie locative – '],V(ref,0));
   p(['Merci de bien vouloir procéder à ce versement.']);
  }
  sep();
@@ -2089,48 +2091,48 @@ function ixLetterParas(L){
 }
 function ixLetterObj(L){ const t=L.type, dep=/Renforcement de Caution/.test(t)&&L.c.depTop>0, retro=/Effet Rétroactif/.test(t)&&L.c.retroMonths>0&&L.c.retro>0;
  return 'Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – '+(L.u.unit_code||''); }
-async function ixLetterPdf(t,a,type,c){
+async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intégrées en rouge */
  const [J,logo]=await Promise.all([jsPdfLib(),logoData()]), L=ixLetterData(t,a,type,c), doc=new J({unit:'mm',format:'a4'});
  const W=210, M=20, X1=W-M, LH=5.1, FS=10.5, B=272; let y=0;
  const ap=v=>typeof v==='string'?v.replace(/[’‘]/g,"'"):v, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(v,...r)=>T0(ap(v),...r); const wc={}; doc.getTextWidth=v=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const ch of String(ap(v))){ const kk=k+ch; w+=wc[kk]??(wc[kk]=G0(ch)); } return w; }; /* largeur sans crénage (le texte imprimé n'en a pas) ; apostrophe typographique remplacée */
- const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110);
+ const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); }, vtx=(v,...r)=>{ if(prev) doc.setTextColor(...VR); doc.text(v,...r); ink(); };
  doc.setProperties({title:'Indexation du loyer – '+(L.u.unit_code||''),author:L.ent.name||'',creator:'AppStraps Admin'});
  const head=()=>{ if(logo) doc.addImage(logo,'JPEG',M,14,62,62*83/466); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
-  let yy=34; for(const l of [L.ent.name,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ doc.text(l,M,yy); yy+=4.4; }
+  let yy=34; for(const l of [L.ent.name,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } mut();
   doc.setDrawColor(20,28,40); doc.setLineWidth(.3); doc.line(M,yy-1.6,M+70,yy-1.6); ink(); return yy+4; };
  const newPage=()=>{ doc.addPage(); y=20; };
  const need=hh=>{ if(y+hh>B) newPage(); };
  /* texte riche avec retour à la ligne : segments [texte, gras] */
- const rich=(runs,x0,maxW,fs)=>{ doc.setFontSize(fs); const words=[]; for(const [txt,bd] of runs){ const parts=String(txt).split(/(\s+)/); for(const w of parts) if(w) words.push([w,!!bd]); }
-  let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd] of line){ doc.setFont('helvetica',bd?'bold':'normal'); if(!/^\s+$/.test(w)) doc.text(w,x,y); x+=doc.getTextWidth(w); } y+=LH; line=[]; lw=0; };
-  for(const [w,bd] of words){ doc.setFont('helvetica',bd?'bold':'normal'); const ww=doc.getTextWidth(w); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd]); lw+=ww; }
+ const rich=(runs,x0,maxW,fs)=>{ doc.setFontSize(fs); const words=[]; const cur=doc.getTextColor(); for(const [txt,bd,v] of runs){ const parts=String(txt).split(/(\s+)/); for(const w of parts) if(w) words.push([w,!!bd,!!v]); }
+  let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd,v] of line){ doc.setFont('helvetica',bd?'bold':'normal'); vc(v,()=>doc.setTextColor(cur)); if(!/^\s+$/.test(w)) doc.text(w,x,y); x+=doc.getTextWidth(w); } doc.setTextColor(cur); y+=LH; line=[]; lw=0; };
+  for(const [w,bd,v] of words){ doc.setFont('helvetica',bd?'bold':'normal'); const ww=doc.getTextWidth(w); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,v]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,v]); lw+=ww; }
   if(line.length) flush(); };
  y=head();
  /* date et destinataire */
- doc.setFont('helvetica','normal'); doc.setFontSize(FS); doc.text((L.ent.city||'Engis')+', le '+lDate(L.today),X1,22,{align:'right'});
- let ry=44; doc.setFont('helvetica','bold'); for(const n of (L.names.length?L.names:['Locataire'])){ doc.text(n,118,ry); ry+=5; }
- doc.setFont('helvetica','normal'); const ra=[[L.b.street,[L.b.street_number,L.u.unit_number].filter(Boolean).join('/')].filter(Boolean).join(' '),[L.b.postal_code,L.b.city].filter(Boolean).join(' ')].filter(Boolean); for(const l of ra){ doc.text(l,118,ry); ry+=5; }
+ doc.setFont('helvetica','normal'); doc.setFontSize(FS); vtx((L.ent.city||'Engis')+', le '+lDate(L.today),X1,22,{align:'right'});
+ let ry=44; doc.setFont('helvetica','bold'); for(const n of (L.names.length?L.names:['Locataire'])){ vtx(n,118,ry); ry+=5; }
+ doc.setFont('helvetica','normal'); const ra=[[L.b.street,[L.b.street_number,L.u.unit_number].filter(Boolean).join('/')].filter(Boolean).join(' '),[L.b.postal_code,L.b.city].filter(Boolean).join(' ')].filter(Boolean); for(const l of ra){ vtx(l,118,ry); ry+=5; }
  y=Math.max(y,ry)+8;
- rich([[ixLetterObj(L),1]],M,X1-M,11); y+=3;
+ { const o=ixLetterObj(L), k=o.lastIndexOf(' – '); rich([[o.slice(0,k+3),1],[o.slice(k+3),1,1]],M,X1-M,11); } y+=3;
  rich([['Madame, Monsieur,']],M,X1-M,FS); y+=2;
  for(const q of ixLetterParas(L)){
   if(q.sep){ need(6); doc.setDrawColor(200,205,212); doc.setLineWidth(.25); doc.line(M,y-1.5,X1,y-1.5); y+=3; continue; }
   if(q.h){ need(14); y+=1; rich(q.runs,M,X1-M,11); y+=1.5; continue; }
   if(q.b){ need(LH); doc.setFont('helvetica','bold'); doc.setFontSize(FS); doc.setTextColor(30,110,190); doc.text('•',M+1,y); ink(); rich(q.runs,M+6,X1-M-6,FS); y+=1.2; continue; }
   rich(q.runs,M,X1-M,FS); y+=2.4; }
- need(30); y+=2; rich([['Bien à vous,',1]],M,X1-M,FS); y+=10; rich([[L.signer]],M,X1-M,FS); rich([['Administrateur']],M,X1-M,FS);
+ need(30); y+=2; rich([['Bien à vous,',1]],M,X1-M,FS); y+=10; rich([[L.signer,0,1]],M,X1-M,FS); rich([['Administrateur']],M,X1-M,FS);
  /* dernière page : détail du calcul */
  doc.addPage(); y=head(); rich([['Annexe – Détail du calcul d’indexation du loyer',1]],M,X1-M,13); y+=2;
- mut(); rich([[(L.u.unit_code||'')+' · '+(L.names.join(', ')||'')+' · '+L.addr]],M,X1-M,9.5); ink(); y+=4;
+ mut(); rich([[(L.u.unit_code||'')+' · '+(L.names.join(', ')||'')+' · '+L.addr,0,1]],M,X1-M,9.5); ink(); y+=4;
  const rows=[['Loyer fixé à la signature du contrat de bail',lEur(Number(t.rent_amount))],['Date de la signature du contrat',dateIn(t.lease_signed_date)||'— (date d’entrée utilisée)'],['Date d’entrée en vigueur du contrat',dateIn(t.move_in_date)],['Année pour laquelle l’indexation est demandée',a.slice(0,4)],['Résidence principale','Région wallonne'],['Performance énergétique des bâtiments (PEB)',L.u.peb||'—'],['Type de bail',t.lease_type||'—']];
- doc.setFontSize(10); for(const [k,v] of rows){ need(9); doc.setFillColor(243,246,250); doc.rect(M,y-5,X1-M,8,'F'); doc.setFont('helvetica','normal'); mut(); doc.text(k,M+3,y); ink(); doc.setFont('helvetica','bold'); doc.text(String(v),X1-3,y,{align:'right'}); y+=9.5; }
+ doc.setFontSize(10); for(const [k,v] of rows){ need(9); doc.setFillColor(243,246,250); doc.rect(M,y-5,X1-M,8,'F'); doc.setFont('helvetica','normal'); mut(); doc.text(k,M+3,y); ink(); doc.setFont('helvetica','bold'); if(v==='Région wallonne') doc.text(v,X1-3,y,{align:'right'}); else vtx(String(v),X1-3,y,{align:'right'}); y+=9.5; }
  y+=4; rich([['Résultat du calcul',1]],M,X1-M,12); y+=1;
- rich([['Formule utilisée : loyer de base × ( indice santé [2013] de '+ymLabel(c.nm)+' ÷ indice santé [2013] de '+ymLabel(c.bm)+' )']],M,X1-M,10); y+=1;
+ rich([['Formule utilisée : loyer de base × ( indice santé [2013] de '],[ymLabel(c.nm),0,1],[' ÷ indice santé [2013] de '],[ymLabel(c.bm),0,1],[' )']],M,X1-M,10); y+=1;
  const exact=r2(c.base*c.inew/c.ib);
- rich([['Calcul effectué : '],[lEur(c.base)+' × ( '+c.inew.toFixed(2).replace('.',',')+' ÷ '+c.ib.toFixed(2).replace('.',',')+' ) = '+lEur(exact),1]],M,X1-M,10); y+=1;
- rich([['Loyer indexé, arrondi à l’euro inférieur : '],[lEur(c.indexed),1]],M,X1-M,10);
- if(c.reduction) rich([['Réduction volontaire : '],['− '+lEur(c.reduction),1],[' → nouveau loyer : '],[lEur(c.newRent),1]],M,X1-M,10);
- rich([['Ce nouveau loyer est valable à partir de '],[MOIS_N[+a.slice(5,7)-1]+' '+a.slice(0,4),1],['.']],M,X1-M,10);
+ rich([['Calcul effectué : '],[lEur(c.base),1,1],[' × ( ',1],[c.inew.toFixed(2).replace('.',','),1,1],[' ÷ ',1],[c.ib.toFixed(2).replace('.',','),1,1],[' ) = ',1],[lEur(exact),1,1]],M,X1-M,10); y+=1;
+ rich([['Loyer indexé, arrondi à l’euro inférieur : '],[lEur(c.indexed),1,1]],M,X1-M,10);
+ if(c.reduction) rich([['Réduction volontaire : '],['− ',1],[lEur(c.reduction),1,1],[' → nouveau loyer : '],[lEur(c.newRent),1,1]],M,X1-M,10);
+ rich([['Ce nouveau loyer est valable à partir de '],[MOIS_N[+a.slice(5,7)-1]+' '+a.slice(0,4),1,1],['.']],M,X1-M,10);
  if(c.notes&&c.notes.length){ y+=3; mut(); for(const n of c.notes) rich([[n]],M,X1-M,9.5); ink(); }
  y+=4; mut(); rich([['Indices santé (base 2013 = 100) publiés mensuellement par Statbel. L’indice de départ est celui du mois qui précède la signature du bail ; le nouvel indice celui du mois qui précède l’anniversaire de l’entrée en vigueur. Méthode identique à celle du calculateur de loyer de Statbel.']],M,X1-M,8.5); ink();
  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
@@ -2163,7 +2165,7 @@ function ixOpen(t,a){ ixCur={t,a};
 $('ixRows').addEventListener('click',e=>{ const b=e.target.closest('.ixGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) ixOpen(t,b.dataset.a); });
 $('ixC').addEventListener('click',()=>$('ixDlg').close());
 $('ixPrev').addEventListener('click',async()=>{ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const w=window.open('','_blank'); $('ixPrev').disabled=true;
- try{ const L=await ixLetterPdf(t,a,type,c), u=URL.createObjectURL(L.blob); if(w) w.location=u; else dlBlob(L.blob,L.name); setTimeout(()=>URL.revokeObjectURL(u),60000); }
+ try{ const L=await ixLetterPdf(t,a,type,c,true), u=URL.createObjectURL(L.blob); if(w) w.location=u; else dlBlob(L.blob,L.name); setTimeout(()=>URL.revokeObjectURL(u),60000); }
  catch(err){ if(w) w.close(); $('ixE').textContent='Aperçu impossible : '+(err&&err.message||err); } finally{ $('ixPrev').disabled=false; } });
 $('ixV').addEventListener('click',async()=>{ const {t,a,c}=ixCur, type=$('ixType').value; if(!c||c.missing.length||!type) return; $('ixV').disabled=true; $('ixE').textContent='';
  try{ const iso=k=>k+'-01';
