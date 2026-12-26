@@ -2022,7 +2022,8 @@ async function hiSync(manual){ hiSynced=true; const S=$('hiUs'); if(S) S.textCon
 /* ---------- Courrier d'indexation (PDF, généré dans le navigateur avec jsPDF) ---------- */
 let jsPdfLoad=null, logoLoad=null;
 function jsPdfLib(){ return jsPdfLoad||(jsPdfLoad=new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='vendor/jspdf/jspdf.umd.min.js'; sc.onload=()=>window.jspdf&&window.jspdf.jsPDF?res(window.jspdf.jsPDF):rej(new Error('jspdf')); sc.onerror=()=>{ jsPdfLoad=null; rej(new Error('jspdf')); }; document.head.appendChild(sc); })); }
-function logoData(){ return logoLoad||(logoLoad=fetch('img/shirma-logo.jpg').then(r=>{ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(b=>new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); })).catch(e=>{ logoLoad=null; return null; })); }
+const LOGO_R={shirma:933/165,straps:895/165}, logoKey=e=>/shirma/i.test((e&&e.name)||'')?'shirma':'straps'; /* logo selon l'entité : Shirma SRL → SHIRMA, sinon (Straps SRL, Mathieu) → STRAPS */
+function logoData(k){ logoLoad=logoLoad||{}; return logoLoad[k]||(logoLoad[k]=fetch('img/'+k+'-logo.jpg').then(r=>{ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(b=>new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); })).catch(e=>{ logoLoad[k]=null; return null; })); }
 const lEur=v=>moneyIn(v)+' €';
 const lDate=iso=>{ if(!iso) return '…'; const d=+iso.slice(8,10); return (d===1?'1er':String(d))+' '+MOIS_N[+iso.slice(5,7)-1]+' '+iso.slice(0,4); };
 const lIban=s=>String(s||'').replace(/\s+/g,'').toUpperCase().replace(/(.{4})/g,'$1 ').trim();
@@ -2037,7 +2038,7 @@ function ixLetterData(t,a,type,c){
  const pers=tenPersonsOf(t.id), names=pers.map(pName).filter(Boolean);
  return {t,a,type,c,u,b,ent,depEnt,rentIban,addr,names,unitWhat:(UNIT_ART[u.unit_type]||'du bien situé'),today:isoToday(),
   entAddr:[[ent.street,ent.street_number].filter(Boolean).join(' ')+(ent.box?' / '+ent.box:''),[ent.postal_code,ent.city].filter(Boolean).join(' ')].filter(Boolean),
-  entTel:ent.mobile_phone||ent.phone||'', entMail:ent.email||'', signer:ent.admin_name||'Mathieu Straps'};
+  entName:(/physique/i.test(ent.legal_form||'')&&ent.admin_name)||ent.name||'', entTel:ent.mobile_phone||ent.phone||'', entMail:ent.email||'', signer:ent.admin_name||'Mathieu Straps'};
 }
 /* Paragraphes : chaque paragraphe est une liste de segments [texte, gras] ; {b:true} = puce, {h:true} = intertitre, {sep:true} = filet */
 function ixLetterParas(L){
@@ -2068,7 +2069,7 @@ function ixLetterParas(L){
   bl(['En conséquence, vous êtes redevable de '],V(lEur(c.diff),0),[' × '],V(String(c.retroMonths),0),[' mois = '],V(lEur(c.retro)),[' au titre de l’indexation rétroactive pour les '],...(c.retroMonths>1?[V(String(c.retroMonths),0),[' derniers mois.']]:[['dernier mois.']]));
   p(['Je vous invite à verser ce montant sur le compte suivant :']);
   if(L.rentIban) p(['Compte : ',1],V(lIban(L.rentIban),0));
-  if(L.ent.name) p(['Titulaire : ',1],V(L.ent.name,0));
+  if(L.entName) p(['Titulaire : ',1],V(L.entName,0));
   p(['Communication : ',1],['Indexation rétroactive – '],V(ref,0));
  }
  if(depOk){
@@ -2078,7 +2079,7 @@ function ixLetterParas(L){
   p(['La garantie actuellement constituée étant de '],V(lEur(c.depCur)),[', il convient donc de régulariser la '],['différence de ',1],V(lEur(c.depTop)),['.']);
   p(['Je vous invite à verser ce complément sur le compte rubriqué de la garantie locative suivant :']);
   if(L.u.deposit_iban) p(['Compte de la garantie : ',1],V(lIban(L.u.deposit_iban),0));
-  if(L.depEnt.name) p(['Titulaire : ',1],V(L.depEnt.name,0));
+  { const dn=(/physique/i.test(L.depEnt.legal_form||'')&&L.depEnt.admin_name)||L.depEnt.name; if(dn) p(['Titulaire : ',1],V(dn,0)); }
   p(['Communication : ',1],['Complément garantie locative – '],V(ref,0));
   p(['Merci de bien vouloir procéder à ce versement.']);
  }
@@ -2092,13 +2093,13 @@ function ixLetterParas(L){
 function ixLetterObj(L){ const t=L.type, dep=/Renforcement de Caution/.test(t)&&L.c.depTop>0, retro=/Effet Rétroactif/.test(t)&&L.c.retroMonths>0&&L.c.retro>0;
  return 'Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – '+(L.u.unit_code||''); }
 async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intégrées en rouge */
- const [J,logo]=await Promise.all([jsPdfLib(),logoData()]), L=ixLetterData(t,a,type,c), doc=new J({unit:'mm',format:'a4'});
+ const L=ixLetterData(t,a,type,c), lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),logoData(lk)]), doc=new J({unit:'mm',format:'a4'});
  const W=210, M=20, X1=W-M, LH=5.1, FS=10.5, B=272; let y=0;
  const ap=v=>typeof v==='string'?v.replace(/[’‘]/g,"'"):v, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(v,...r)=>T0(ap(v),...r); const wc={}; doc.getTextWidth=v=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const ch of String(ap(v))){ const kk=k+ch; w+=wc[kk]??(wc[kk]=G0(ch)); } return w; }; /* largeur sans crénage (le texte imprimé n'en a pas) ; apostrophe typographique remplacée */
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); }, vtx=(v,...r)=>{ if(prev) doc.setTextColor(...VR); doc.text(v,...r); ink(); };
- doc.setProperties({title:'Indexation du loyer – '+(L.u.unit_code||''),author:L.ent.name||'',creator:'AppStraps Admin'});
- const head=()=>{ if(logo) doc.addImage(logo,'JPEG',M,14,62,62*83/466); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
-  let yy=34; for(const l of [L.ent.name,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } mut();
+ doc.setProperties({title:'Indexation du loyer – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
+ const head=()=>{ if(logo) doc.addImage(logo,'JPEG',M,14,11*LOGO_R[lk],11); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
+  let yy=34; for(const l of [L.entName,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } mut();
   doc.setDrawColor(20,28,40); doc.setLineWidth(.3); doc.line(M,yy-1.6,M+70,yy-1.6); ink(); return yy+4; };
  const newPage=()=>{ doc.addPage(); y=20; };
  const need=hh=>{ if(y+hh>B) newPage(); };
