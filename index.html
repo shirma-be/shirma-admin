@@ -199,7 +199,7 @@ main.band{padding-bottom:96px}
 <nav class="nav" aria-label="Navigation principale" id="nav">
  <a class="brand" href="#accueil">AppStraps Admin</a>
  <a class="l" href="#accueil" data-v="accueil">Accueil</a>
- <a class="l" href="#tableau-de-bord" data-v="dash">Tableau de bord</a>
+ <a class="l" href="#tableau-de-bord" data-v="dash">Dashboard</a>
  <span class="nu" id="navUser" hidden><span id="who"></span><button type="button" id="logout">Déconnexion</button></span>
 </nav>
 
@@ -221,7 +221,7 @@ main.band{padding-bottom:96px}
 <div class="view" id="v-dash" hidden>
 <section class="band top">
  <div class="wrap">
-  <h1>Tableau de bord</h1>
+  <h1>Dashboard</h1>
   <p>Les tâches à effectuer. Chaque indexation de loyer doit être validée manuellement.</p>
   <div class="figs" id="dFigs"></div>
  </div>
@@ -1237,7 +1237,7 @@ $('lbP').addEventListener('click',e=>{ e.stopPropagation(); lbStep(-1); }); $('l
 /* ---------- Home ---------- */
 function renderHome(){
  const nT=data.rentIdx?ixTasks().length:null;
- $('tiles').innerHTML='<a class="tile" href="#tableau-de-bord"><h2>Tableau de bord</h2><span class="big">'+(nT==null?'–':nT)+'</span><span>'+(nT==null?'Chargement…':nT===1?'tâche à effectuer':'tâches à effectuer')+'</span><span class="row"><span class="dsub">Indexations des loyers à valider</span></span></a>'+MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?rs.length:null;
+ $('tiles').innerHTML='<a class="tile" href="#tableau-de-bord"><h2>Dashboard</h2><span class="big">'+(nT==null?'–':nT)+'</span><span>'+(nT==null?'Chargement…':nT===1?'tâche à effectuer':'tâches à effectuer')+'</span><span class="row"><span class="dsub">Indexations des loyers à valider</span></span></a>'+MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?rs.length:null;
   return '<a class="tile" href="#'+m.id+'"><h2>'+esc(m.title)+'</h2><span class="big">'+(n==null?'–':n)+'</span><span>'+
    esc(errs[m.id]?errs[m.id]:n==null?'Chargement…':(n===1?m.one:m.title.toLowerCase())+(n===1?(m.fem?' enregistrée':' enregistré'):(m.fem?' enregistrées':' enregistrés')))+
    '</span><span class="row"><button type="button" class="pri" data-add="'+m.id+'">'+esc(m.add)+'</button></span></a>';}).join('')+
@@ -2020,7 +2020,7 @@ let ixCur=null;
 function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('ixRed').value), c=ixCalc(t,a,type,red); $('ixRedW').hidden=type!==IDX_RED;
  const row=(l,v,cls)=>'<div class="ixR'+(cls?' '+cls:'')+'"><span>'+esc(l)+'</span><b>'+v+'</b></div>';
  let h='';
- if(c.missing.length) h='<p class="note err">Indice santé manquant pour '+esc(c.missing.map(ymLabel).join(' et '))+'. Ajoutez-le dans « Indices santé » en bas du tableau de bord.</p>';
+ if(c.missing.length) h='<p class="note err">Indice santé manquant pour '+esc(c.missing.map(ymLabel).join(' et '))+'. Ajoutez-le dans « Indices santé » en bas du Dashboard.</p>';
  else { const ch=c.charges, eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(ch))+' € = '+esc(moneyIn(r2(v+ch)))+' €';
   h='<div class="ixR ixH"><span></span><b>Hors charges + Charges = Avec charges</b></div>'+row('Loyer de Base',eq(c.base))+row('Indice de Départ ('+ymLabel(c.bm)+')',esc(c.ib.toFixed(2).replace('.',',')))+row('Nouvel Indice ('+ymLabel(c.nm)+')',esc(c.inew.toFixed(2).replace('.',',')))+row('Loyer Indexé',eq(c.indexed));
   h+=row('Réduction',c.reduction!=null?'− '+esc(moneyIn(c.reduction))+' €':'—');
