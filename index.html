@@ -174,6 +174,7 @@ main.band{padding-bottom:96px}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 .okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}
 #renonX>.f{margin-top:16px;max-width:calc(50% - 7px)}
+.blk[hidden]{display:none!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -406,10 +407,11 @@ function tenComplete(r){
 function unitMissing(u){
  const m=[], rs=(data.pieces||[]).filter(x=>x.unit_id===u.id), ms=(data.compteurs||[]).filter(x=>x.unit_id===u.id), cs=(data.charges||[]).filter(x=>x.unit_id===u.id);
  if(!u.building_id||!u.unit_number||!u.unit_type||!u.peb||(u.peb!=='NA'&&!u.peb_date)) m.push('informations générales');
- if(!rs.length||rs.some(x=>!x.room_type||!(x.quantity>=1&&x.quantity<=99))) m.push('composition');
+ const co=u.unit_type==='Commun';
+ if(!co&&(!rs.length||rs.some(x=>!x.room_type||!(x.quantity>=1&&x.quantity<=99)))) m.push('composition');
  if(!ms.length||ms.some(x=>!x.meter_number||!x.company||(EAN_TYPES.has(x.meter_type)&&!(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))))) m.push('compteurs');
- if(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference)) m.push('finance');
- if(u.lease_type!=='Non Applicable'&&!(u.lease_type&&u.move_in_date&&u.move_out_date&&u.move_out_date>u.move_in_date&&u.rent_amount>0&&u.rent_due_day&&u.deposit_amount>0)) m.push('bail');
+ if(!co&&(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference))) m.push('finance');
+ if(!co&&u.lease_type!=='Non Applicable'&&!(u.lease_type&&u.move_in_date&&u.move_out_date&&u.move_out_date>u.move_in_date&&u.rent_amount>0&&u.rent_due_day&&u.deposit_amount>0)) m.push('bail');
  if(cs.length?cs.some(x=>!(x.monthly_amount>0)):!u.charges_not_applicable) m.push('charges');
  if(!UNIT_DOCS.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents');
  return m;
@@ -962,7 +964,7 @@ const MODULES=[
    {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
    {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...chgErr(),...docErr()}), vdep:['building_id','unit_number'],
-  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...chgRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk blkg" id="bailX"></section><section class="blk" id="chgX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderCharges(r); renderDocs(r);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveCharges(id); await saveDocs(id);}}, onDelete:dropDocs,
+  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...chgRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk blkg" id="bailX"></section><section class="blk" id="chgX"></section><section class="blk" id="docsX"></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderCharges(r); renderDocs(r); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveCharges(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
@@ -1268,8 +1270,11 @@ function roomRow(x){
   '<input type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Quantité" value="'+esc(x.quantity)+'"><button type="button" class="del rmDel" aria-label="Retirer cet espace">Retirer</button></div>';
 }
 function roomRows(){ return [...document.querySelectorAll('#rmList .rm')].map(el=>({id:el.dataset.room||null, room_type:el.querySelector('select').value, quantity:Number(el.querySelector('input').value)})); }
+/* unité commune : pas de composition, de finance ni de bail */
+const isCommunForm=()=>$('f_unit_type')?.value==='Commun';
+function communHide(){ const c=isCommunForm(); for(const id of ['roomsX','finX','bailX']) if($(id)) $(id).hidden=c; }
 function roomErr(){
- if(!$('rmList')) return {};
+ if(!$('rmList')||isCommunForm()) return {};
  const rows=roomRows(), seen=new Set(); let err='';
  for(const x of rows){ if(!x.room_type){err='Choisissez l’espace de chaque ligne (ou retirez la ligne).';break;}
   if(!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>99){err='La quantité de « '+x.room_type+' » doit être un nombre entier entre 1 et 99.';break;}
@@ -1455,7 +1460,7 @@ function renderFin(r){
 }
 function finVals(){ return {lease_signed_date:dateIso($('finSign').value), lease_signed_place:$('finSignAt').value.trim().replace(/\s+/g,' ')||null, inspection_expert_id:$('finExp').value||null, inspection_date:dateIso($('finEdlDate').value), inspection_time:$('finEdlTime').value||null, rent_due_day:Number($('finDue').value)||null, notice_months:Number($('finNotice').value)||null, lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_amount:moneyParse($('finRent').value), deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })(), rent_reference:$('finOgm').value.replace(/\D/g,'')||null}; }
 function finErr(){
- if(!$('finX')) return {};
+ if(!$('finX')||isCommunForm()) return {};
  const v=finVals(), me=cur&&cur.id, e={
   finIban:v.deposit_iban&&!ibanOk(v.deposit_iban)?'IBAN invalide : vérifiez les chiffres (un IBAN belge compte 16 caractères).':'',
   finDate:$('finDate').value.trim()&&!v.move_in_date?'Date invalide : utilisez JJ/MM/AAAA (ex. 01/09/2026).':'',
