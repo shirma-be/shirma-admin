@@ -191,7 +191,7 @@ main.band{padding-bottom:96px}
 #ixDlg{border:1px solid var(--line);border-radius:12px;padding:0;width:min(620px,94vw);max-height:90vh}#ixDlg::backdrop{background:rgba(15,23,42,.45)}#ixF{padding:20px 22px;display:grid;gap:12px}#ixF h2{font:600 19px Outfit,sans-serif;margin:0}#ixF footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}#ixF footer .sp{flex:1}#ixF .f{display:grid;gap:4px}#ixF [hidden]{display:none}
 .ixCalc{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}.ixR{display:flex;justify-content:space-between;gap:12px;font-size:14px}.ixR b{white-space:nowrap}.ixR.tot{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:15px}.ixN{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mut,#55606e)}
 .dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}
-.hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
+.hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -237,7 +237,7 @@ main.band{padding-bottom:96px}
  <details class="hidx" id="hidx"><summary>Indices santé (base 2013 = 100)</summary>
   <p class="dsub">Publiés chaque mois par Statbel. L’indice de départ est celui du mois qui précède la signature du bail ; le nouvel indice celui du mois qui précède l’anniversaire de l’entrée.</p>
   <div class="hiF"><label>Mois<input id="hiM" inputmode="numeric" autocomplete="off" placeholder="MM/AAAA" maxlength="7"></label><label>Indice santé<input id="hiV" inputmode="decimal" autocomplete="off" placeholder="ex. 141,91"></label><button type="button" class="pri" id="hiS">Enregistrer l’indice</button><span class="e" id="hiE" role="alert"></span></div>
-  <div class="hiL" id="hiL"></div>
+  <div class="hiSync"><button type="button" id="hiU">Mettre à jour depuis Statbel</button><span class="dsub" id="hiUs"></span></div><div id="hiMiss"></div><div class="hiL" id="hiL"></div>
  </details>
 </div></main>
 </div>
@@ -1988,8 +1988,25 @@ function renderDash(){
    return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(a))+(a<=td?' <span class="ixLate">échue</span>':'')+'</td><td>'+esc(moneyIn(ixPrev(t)))+' €</td><td>'+(c.missing.length?'<span class="ixMiss" title="Indice santé manquant : '+esc(c.missing.map(ymLabel).join(', '))+'">Indice manquant</span>':esc(moneyIn(c.newRent))+' €')+'</td><td><button type="button" class="pri ixGo" data-t="'+esc(t.id)+'" data-a="'+a+'">Valider</button></td></tr>'; }).join('')
   :'<tr><td colspan="6" class="ixNone">Aucune indexation à valider pour le moment.</td></tr>';
  const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
+ const miss=[...new Set(T.flatMap(({t,a})=>ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction)).missing))].sort();
+ $('hiMiss').innerHTML=miss.length?'<p class="note err">Indices manquants pour calculer les indexations : '+esc(miss.map(ymLabel).join(', '))+'. Vous les trouvez sur le site de Statbel (indice santé, base 2013).</p>':'';
+ if(miss.length) $('hidx').open=true;
+ if(!hiSynced) hiSync(false);
  $('hiL').innerHTML=H.length?'<ul>'+H.map(h=>'<li><span>'+esc(ymLabel(String(h.month).slice(0,7)))+'</span><b>'+esc(Number(h.value).toFixed(2).replace('.',','))+'</b></li>').join('')+'</ul>':'<p class="dsub">Aucun indice enregistré.</p>';
 }
+/* indices des 13 derniers mois, lus directement chez Statbel (be.STAT) ; les plus anciens se saisissent à la main */
+const BESTAT_HI='https://bestat.statbel.fgov.be/bestat/api/views/e8fad1c0-5270-4d62-9118-0999ee8cb323/result/CSV';
+const EN_M=['january','february','march','april','may','june','july','august','september','october','november','december'];
+let hiSynced=false;
+async function hiSync(manual){ hiSynced=true; const S=$('hiUs'); if(S) S.textContent='Mise à jour…';
+ try{ const r=await fetch(BESTAT_HI); if(!r.ok) throw new Error('HTTP '+r.status); const lines=(await r.text()).replace(/^\uFEFF/,'').trim().split(/\r?\n/).map(l=>(l.match(/("([^"]*)"|[^,]+)/g)||[]).map(x=>x.replace(/^"|"$/g,'')));
+  const h=lines[0], bi=h.indexOf('Base year'), mi=h.indexOf('Month'), vi=h.length-1; if(bi<0||mi<0) throw new Error('format');
+  const rows=lines.slice(1).filter(x=>x[bi]==='2013 = 100').map(x=>{ const [mn,y]=String(x[mi]).toLowerCase().split(' '), m=EN_M.indexOf(mn), v=Number(x[vi]); return m>=0&&+y>2000&&v>0?{month:y+'-'+String(m+1).padStart(2,'0')+'-01',value:v}:null; }).filter(Boolean);
+  const have=new Map((data.healthIdx||[]).map(x=>[String(x.month).slice(0,10),Number(x.value)])), ch=rows.filter(x=>have.get(x.month)!==x.value);
+  if(ch.length){ ok(await sb.from('health_index').upsert(ch.map(x=>({...x,updated_at:new Date().toISOString()})))); await loadIdx(); }
+  if(S) S.textContent=ch.length?ch.length+' indice'+(ch.length>1?'s':'')+' mis à jour depuis Statbel.':'Indices à jour (Statbel, '+ymLabel(rows[rows.length-1].month.slice(0,7))+').';
+  if(ch.length) renderDash();
+ }catch(e){ if(S) S.textContent='Statbel injoignable pour le moment'+(manual?' ('+(e&&e.message||e)+')':'')+'. Les indices peuvent être saisis à la main.'; } }
 let ixCur=null;
 function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('ixRed').value), c=ixCalc(t,a,type,red); $('ixRedW').hidden=type!==IDX_RED;
  const row=(l,v,cls)=>'<div class="ixR'+(cls?' '+cls:'')+'"><span>'+esc(l)+'</span><b>'+v+'</b></div>';
@@ -2019,6 +2036,7 @@ $('ixV').addEventListener('click',async()=>{ const {t,a,c}=ixCur, type=$('ixType
   const red=type===IDX_RED?c.reduction:null; if(type!==t.indexation_type||(red??null)!==(t.indexation_reduction!=null?Number(t.indexation_reduction):null)){ ok(await sb.from('tenant').update({indexation_type:type,indexation_reduction:red}).eq('id',t.id)); t.indexation_type=type; t.indexation_reduction=red; }
   await loadIdx(); $('ixDlg').close(); renderDash(); toast('Indexation validée : nouveau loyer '+moneyIn(c.newRent)+' €');
  }catch(err){ $('ixE').textContent='Échec de la validation : '+(err&&err.message||err); $('ixV').disabled=false; } });
+$('hiU').addEventListener('click',()=>hiSync(true));
 $('hiM').addEventListener('input',e=>{ const d=e.target.value.replace(/\D/g,'').slice(0,6); e.target.value=d.length>2?d.slice(0,2)+'/'+d.slice(2):d; });
 $('hiS').addEventListener('click',async()=>{ const d=$('hiM').value.replace(/\D/g,''), M=+d.slice(0,2), Y=+d.slice(2), v=moneyParse($('hiV').value);
  if(d.length!==6||M<1||M>12||Y<2000||Y>2100){ $('hiE').textContent='Mois invalide : utilisez MM/AAAA.'; return; } if(!(Number.isFinite(v)&&v>50&&v<500)){ $('hiE').textContent='Indice invalide (ex. 141,91).'; return; }
