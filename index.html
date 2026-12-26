@@ -473,13 +473,13 @@ const ID_BUCKET='id-cards', idPend={};
 function idSlot(k,side,path){ const pe=(idPend[k]||{})[side], nm=side==='front'?'Recto':'Verso';
  const inner=pe&&pe.blob?(pe.pdf?'<span class="idB"><span>📄 '+esc(pe.name)+'</span><span class="s">Nouveau PDF (envoyé à l’enregistrement)</span><button type="button" class="lnk idRm">Retirer</button></span>':'<img class="idImg" alt="'+nm+' (nouvelle photo)" src="'+pe.url+'"><span class="idB"><span class="s">Nouvelle photo (envoyée à l’enregistrement)</span><button type="button" class="lnk idRm">Retirer</button></span>')
   :path&&!(pe&&pe.drop)?'<span class="idB"><span>'+(/\.pdf$/i.test(path)?'PDF enregistré':'Photo enregistrée')+'</span><button type="button" class="lnk idV">Voir</button><button type="button" class="lnk idRm">Retirer</button></span>'
-  :'<label class="drop idD"><input type="file" class="idIn sr" accept="image/*,application/pdf,.pdf"><b>Glissez la photo ou le PDF</b><span>ou cliquez pour le choisir</span></label>';
+  :'<label class="drop idD"><input type="file" class="idIn sr" accept="image/*,.heic,.heif,application/pdf,.pdf"><b>Glissez la photo ou le PDF</b><span>ou cliquez pour le choisir</span></label>';
  return '<div class="idS" data-side="'+side+'"><span class="idL">'+nm+'</span>'+inner+'<span class="e idE" role="alert"></span></div>'; }
 function idRedraw(c,side){ const sl=c.querySelector('.idS[data-side="'+side+'"]'); sl.outerHTML=idSlot(c.dataset.k,side,c.dataset[side==='front'?'icf':'icb']); }
 async function idTake(c,side,file){ const sl=c.querySelector('.idS[data-side="'+side+'"]'), er=sl.querySelector('.idE');
  if(!file) return; const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
  if(pdf){ if(file.size>10*1024*1024){ er.textContent='PDF trop lourd (10 Mo maximum).'; return; } const P=idPend[c.dataset.k]=idPend[c.dataset.k]||{}; if(P[side]&&P[side].url) URL.revokeObjectURL(P[side].url); P[side]={blob:file,pdf:true,name:file.name}; idRedraw(c,side); return; }
- if(!/^image\//.test(file.type)){ er.textContent='Choisissez une photo (JPEG, PNG, HEIC…) ou un PDF.'; return; } if(file.size>30*1024*1024){ er.textContent='Photo trop lourde (30 Mo maximum).'; return; }
+ if(!isImgFile(file)){ er.textContent='Choisissez une photo (JPEG, PNG, HEIC…) ou un PDF.'; return; } if(file.size>30*1024*1024){ er.textContent='Photo trop lourde (30 Mo maximum).'; return; }
  er.textContent='Préparation de la photo…';
  try{ const blob=await toJpeg(file,1800,.85), P=idPend[c.dataset.k]=idPend[c.dataset.k]||{}; if(P[side]&&P[side].url) URL.revokeObjectURL(P[side].url); P[side]={blob,url:URL.createObjectURL(blob)}; idRedraw(c,side); }
  catch(e){ er.textContent='Cette photo n’a pas pu être lue. Essayez en JPEG ou PNG.'; } }
@@ -493,12 +493,12 @@ const psKept=el=>{ const P=psPend[el.dataset.k]; return psList(el).filter(f=>!(P
 function psBox(k,list){ const P=psPend[k]||{add:[],del:new Set()}, cur=list.filter(f=>!P.del.has(f.path));
  const rows=cur.map(f=>'<li><span>'+(/\.pdf$/i.test(f.path)?'📄 ':'🖼 ')+esc(f.name||'Fiche de paie')+'</span><button type="button" class="lnk psV" data-p="'+esc(f.path)+'">Voir</button><button type="button" class="lnk psRm" data-p="'+esc(f.path)+'">Retirer</button></li>').join('')+
   P.add.map((f,i)=>'<li><span>'+(f.pdf?'📄 ':'🖼 ')+esc(f.name)+' <span class="s">(nouveau, envoyé à l’enregistrement)</span></span><button type="button" class="lnk psRm" data-i="'+i+'">Retirer</button></li>').join('');
- return (rows?'<ul class="psL">'+rows+'</ul>':'')+'<label class="drop psD"><input type="file" class="psIn sr" multiple accept="image/*,application/pdf,.pdf"><b>Glissez une ou plusieurs fiches de paie</b><span>ou cliquez pour les choisir (PDF ou photo, 10 Mo maximum chacune)</span></label><span class="e psE" role="alert"></span>'; }
+ return (rows?'<ul class="psL">'+rows+'</ul>':'')+'<label class="drop psD"><input type="file" class="psIn sr" multiple accept="image/*,.heic,.heif,application/pdf,.pdf"><b>Glissez une ou plusieurs fiches de paie</b><span>ou cliquez pour les choisir (PDF ou photo, 10 Mo maximum chacune)</span></label><span class="e psE" role="alert"></span>'; }
 function psRedraw(c){ c.querySelector('.psZ').innerHTML=psBox(c.dataset.k,psList(c)); }
-async function psTake(c,files){ const P=psP(c.dataset.k), bad=[]; c.querySelector('.psE').textContent=[...files].some(f=>!/pdf/.test(f.type)&&/^image\//.test(f.type))?'Préparation des photos…':'';
+async function psTake(c,files){ const P=psP(c.dataset.k), bad=[]; c.querySelector('.psE').textContent=[...files].some(f=>!/pdf/.test(f.type)&&isImgFile(f))?'Préparation des photos…':'';
  for(const f of files){ const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
   if(pdf){ if(f.size>10*1024*1024){ bad.push(f.name+' (trop lourd)'); continue; } P.add.push({blob:f,name:f.name,pdf:true}); continue; }
-  if(!/^image\//.test(f.type)||f.size>30*1024*1024){ bad.push(f.name); continue; }
+  if(!isImgFile(f)||f.size>30*1024*1024){ bad.push(f.name); continue; }
   try{ const blob=await toJpeg(f,2000,.85); P.add.push({blob,name:f.name.replace(/\.[^.]+$/,'')+'.jpg',pdf:false}); }catch(e){ bad.push(f.name); } }
  psRedraw(c); if(bad.length) c.querySelector('.psE').textContent='Non ajouté'+(bad.length>1?'s':'')+' : '+bad.join(', ')+'. Choisissez des PDF ou des photos.'; }
 /* Code postal belge : la localité se remplit seule (ou une liste de choix s'il y en a plusieurs) */
@@ -777,7 +777,7 @@ function drawTenDoc(k){
  $('docB_'+k).innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
    '<span class="sp"></span>'+(!st.new?'<button type="button" class="docV">Voir</button>':'')+'<button type="button" class="del docR">Retirer</button></div>':
    (st.drop?'<p class="s">Le document sera retiré à l’enregistrement. <button type="button" class="lnk docU">Annuler</button></p>':''))+
-  '<label class="drop'+(has?' sm':'')+'" tabindex="0" aria-label="'+(has?'Remplacer ':'Ajouter ')+esc(d.what)+'"><input type="file" accept="application/pdf,.pdf'+(d.img?',image/*':'')+'" hidden>'+
+  '<label class="drop'+(has?' sm':'')+'" tabindex="0" aria-label="'+(has?'Remplacer ':'Ajouter ')+esc(d.what)+'"><input type="file" accept="application/pdf,.pdf'+(d.img?',image/*,.heic,.heif':'')+'" hidden>'+
   '<b>'+(has?(d.img?'Remplacer le document':'Remplacer le PDF'):'Déposez '+esc(d.what)+' ici')+'</b><span>ou cliquez pour le choisir ('+(d.img?'photo ou PDF':'PDF')+', 10 Mo maximum)</span></label>';
  const B=$('docB_'+k), z=B.querySelector('.drop'), inp=z.querySelector('input'), take=async f=>{ if(!f) return; const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name), isImg=d.img&&(/^image\//.test(f.type)||IMG_RE.test(f.name));
   const err=!(isPdf||isImg)?(d.img?'Choisissez une photo ou un PDF.':'Seuls les fichiers PDF sont acceptés.'):isPdf&&f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':isImg&&f.size>30*1024*1024?'Photo trop lourde (30 Mo maximum).':'';
@@ -815,7 +815,7 @@ const edlNew=()=>({cur:[],add:[],del:new Set(),busy:0,ready:false});
 let edlSt={in:edlNew(),out:edlNew()};
 const eid=(k,b)=>b+EDLS[k].sfx, edlBusy=()=>edlSt.in.busy+edlSt.out.busy;
 function edlHtml(k){ const s=EDLS[k].sfx; return '<div class="doc"><div class="dlh phH"><b class="dl">Photos <span class="s" id="phN'+s+'"></span></b> <button type="button" class="lnk" id="phAll'+s+'" hidden>Retirer toutes les photos</button><progress class="edlBar" id="edlBar'+s+'" max="1" value="0" hidden></progress>'+naBox(EDLS[k].kind+'_no_photos','Pas de photos')+'</div><div id="edlPh'+s+'" class="phg"></div>'+
-  '<label class="drop" id="edlZ'+s+'" tabindex="0" aria-label="Ajouter des photos"><input type="file" id="edlI'+s+'" multiple accept="image/*,.zip,application/zip" hidden><b>Déposez les photos ici</b><span>plusieurs à la fois, ou un dossier compressé (ZIP), ou cliquez pour les choisir</span></label>'+
+  '<label class="drop" id="edlZ'+s+'" tabindex="0" aria-label="Ajouter des photos"><input type="file" id="edlI'+s+'" multiple accept="image/*,.heic,.heif,.zip,application/zip" hidden><b>Déposez les photos ici</b><span>plusieurs à la fois, ou un dossier compressé (ZIP), ou cliquez pour les choisir</span></label>'+
   '<span class="s" id="edlS'+s+'" role="status"></span><span class="e" id="edlE'+s+'" role="alert"></span></div>'; }
 async function unzipImages(file){
  const rd=async(o,n)=>{ const u=new Uint8Array(await file.slice(o,o+n).arrayBuffer()); return {u,dv:new DataView(u.buffer)}; };
@@ -1100,8 +1100,13 @@ async function loadThumbs(){
  try{ const d=ok(await sb.storage.from(PH_BUCKET).createSignedUrls(need,3600)); for(const x of d) if(x.signedUrl&&x.path) thumbUrl[x.path]=x.signedUrl; if(mod&&mod.id==='immeubles') renderMod(); }catch(e){}
 }
 // photos are resized in the browser to a JPEG (max 1600 px) and a thumbnail (max 320 px)
+/* Photos HEIC/HEIF (iPhone) : Chrome et Edge ne savent pas les lire, on les convertit d’abord avec heic-to (chargé à la demande) */
+let heicLoad=null;
+const isHeic=f=>/\.(heic|heif)$/i.test(f.name||'')||/hei[cf]/i.test(f.type||'');
+const isImgFile=f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name||'');
+function heicLib(){ return heicLoad||(heicLoad=new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='vendor/heic-to/heic-to.js'; sc.onload=()=>window.HeicTo?ok(window.HeicTo):ko(new Error('heic')); sc.onerror=()=>{ heicLoad=null; ko(new Error('heic')); }; document.head.appendChild(sc); })); }
 async function toJpeg(file,max,q){
- const bmp=await createImageBitmap(file); const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+ let bmp; try{ bmp=await createImageBitmap(file); }catch(e){ if(!isHeic(file)) throw e; const H=await heicLib(); bmp=await createImageBitmap(await (H.heicTo||H)({blob:file,type:'image/jpeg',quality:.92})); } const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
  const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); bmp.close&&bmp.close();
  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('conversion')),'image/jpeg',q));
@@ -1117,7 +1122,7 @@ function drawPhoto(){
  $('phBox').innerHTML=(has?'<div class="pebf"><span class="thumb big">'+(src?'<img src="'+esc(src)+'" alt="Photo de l’immeuble">':'')+'</span>'+(phNew?' <span class="s">Nouvelle photo (envoyée à l’enregistrement)</span>':'')+
    '<span class="sp"></span>'+(!phNew?'<button type="button" id="phView">Agrandir</button>':'')+'<button type="button" class="del" id="phRm">Retirer</button></div>':
    (phDrop?'<p class="s">La photo sera retirée à l’enregistrement. <button type="button" class="lnk" id="phUndo">Annuler</button></p>':''))+
-  '<label class="drop" id="phZone" tabindex="0"><input type="file" id="phIn" accept="image/*" hidden>'+
+  '<label class="drop" id="phZone" tabindex="0"><input type="file" id="phIn" accept="image/*,.heic,.heif" hidden>'+
   '<b>'+(has?'Remplacer la photo':'Déposez une photo de l’immeuble ici')+'</b><span>Glissez une image (JPEG, PNG, WebP…) ou cliquez pour la choisir</span></label>';
  const z=$('phZone'), take=async f=>{ if(!f) return; $('phErr').textContent='';
   if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name)){ $('phErr').textContent='Ce fichier n’est pas une image.'; return; }
