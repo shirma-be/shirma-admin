@@ -773,7 +773,7 @@ function idxFigDraw(){ const box=document.getElementById('idxFig'); if(!box) ret
  const m=v=>v==null||!Number.isFinite(Number(v))?'':moneyIn(v), cell=(l,v,t)=>'<div class="f"><label title="'+esc(t||l)+'">'+esc(l)+'</label><div class="amt"><input readonly tabindex="-1" value="'+esc(m(v))+'" placeholder="—"></div></div>';
  box.innerHTML='<b class="ixFigT">'+(last?'Dernière indexation validée : anniversaire du '+esc(dateIn(last.anniversary))+' ('+esc(last.indexation_type)+')':'Aucune indexation validée pour l’instant')+'</b><p class="ixFigN">HC = hors charges · CC = charges comprises</p>'+
   cell('Loyer de base HC',Number.isFinite(rent)?rent:null,'Loyer de base hors charges')+cell('Loyer de base CC',Number.isFinite(rent)?r2c(rent+ch):null,'Loyer de base charges comprises')+
-  cell('Loyer indexé',last?last.indexed_rent:null)+cell('Réduction éventuelle',last?(last.reduction!=null?last.reduction:0):null)+
+  cell('Loyer indexé HC',last?last.indexed_rent:null,'Loyer indexé hors charges')+cell('Réduction éventuelle',last?(last.reduction!=null?last.reduction:0):null)+
   cell('Nouveau loyer HC',last?last.new_rent:null,'Nouveau loyer (indexé) hors charges')+cell('Nouveau loyer CC',last?r2c(Number(last.new_rent)+ch):null,'Nouveau loyer (indexé) charges comprises'); }
 const IDX_RED='Indexation avec Réduction';
 const IDX_TYPES=['Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement de Caution et Effet Rétroactif'];
