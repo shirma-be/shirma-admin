@@ -2093,7 +2093,8 @@ function ixLetterParas(L){
 function ixLetterObj(L){ const t=L.type, dep=/Renforcement de Caution/.test(t)&&L.c.depTop>0, retro=/Effet Rétroactif/.test(t)&&L.c.retroMonths>0&&L.c.retro>0;
  return 'Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – '+(L.u.unit_code||''); }
 async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intégrées en rouge */
- const L=ixLetterData(t,a,type,c), lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),logoData(lk)]), doc=new J({unit:'mm',format:'a4'});
+ const L=ixLetterData(t,a,type,c), lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),logoData(lk)]), PS=ixLetterParas(L); let doc, orph=false;
+ const build=brk=>{ doc=new J({unit:'mm',format:'a4'}); orph=false; /* brk : index du paragraphe à reporter en page suivante (évite une signature seule) */
  const W=210, M=20, X1=W-M, LH=5.1, FS=10.5, B=272; let y=0;
  const ap=v=>typeof v==='string'?v.replace(/[’‘]/g,"'"):v, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(v,...r)=>T0(ap(v),...r); const wc={}; doc.getTextWidth=v=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const ch of String(ap(v))){ const kk=k+ch; w+=wc[kk]??(wc[kk]=G0(ch)); } return w; }; /* largeur sans crénage (le texte imprimé n'en a pas) ; apostrophe typographique remplacée */
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); }, vtx=(v,...r)=>{ if(prev) doc.setTextColor(...VR); doc.text(v,...r); ink(); };
@@ -2116,12 +2117,12 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
  y=Math.max(y,ry)+8;
  { const o=ixLetterObj(L), k=o.lastIndexOf(' – '); rich([[o.slice(0,k+3),1],[o.slice(k+3),1,1]],M,X1-M,11); } y+=3;
  rich([['Madame, Monsieur,']],M,X1-M,FS); y+=2;
- for(const q of ixLetterParas(L)){
+ for(let qi=0;qi<PS.length;qi++){ const q=PS[qi]; if(qi===brk) newPage();
   if(q.sep){ need(6); doc.setDrawColor(200,205,212); doc.setLineWidth(.25); doc.line(M,y-1.5,X1,y-1.5); y+=3; continue; }
   if(q.h){ need(14); y+=1; rich(q.runs,M,X1-M,11); y+=1.5; continue; }
   if(q.b){ need(LH); doc.setFont('helvetica','bold'); doc.setFontSize(FS); doc.setTextColor(30,110,190); doc.text('•',M+1,y); ink(); rich(q.runs,M+6,X1-M-6,FS); y+=1.2; continue; }
   rich(q.runs,M,X1-M,FS); y+=2.4; }
- need(30); y+=2; rich([['Bien à vous,',1]],M,X1-M,FS); y+=10; rich([[L.signer,0,1]],M,X1-M,FS); rich([['Administrateur']],M,X1-M,FS);
+ { const pg=doc.getNumberOfPages(); need(30); if(doc.getNumberOfPages()>pg) orph=true; } y+=2; rich([['Bien à vous,',1]],M,X1-M,FS); y+=10; rich([[L.signer,0,1]],M,X1-M,FS); rich([['Administrateur']],M,X1-M,FS);
  /* dernière page : détail du calcul */
  doc.addPage(); y=head(); rich([['Annexe – Détail du calcul d’indexation du loyer',1]],M,X1-M,13); y+=2;
  mut(); rich([[(L.u.unit_code||'')+' · '+(L.names.join(', ')||'')+' · '+L.addr,0,1]],M,X1-M,9.5); ink(); y+=4;
@@ -2137,6 +2138,8 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
  if(c.notes&&c.notes.length){ y+=3; mut(); for(const n of c.notes) rich([[n]],M,X1-M,9.5); ink(); }
  y+=4; mut(); rich([['Indices santé (base 2013 = 100) publiés mensuellement par Statbel. L’indice de départ est celui du mois qui précède la signature du bail ; le nouvel indice celui du mois qui précède l’anniversaire de l’entrée en vigueur. Méthode identique à celle du calculateur de loyer de Statbel.']],M,X1-M,8.5); ink();
  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
+ };
+ build(-1); if(orph) build(Math.max(0,PS.length-2));
  const fname='Indexation_'+(L.u.unit_code||'loyer').replace(/[^\w.-]+/g,'_')+'_'+a+'.pdf';
  return {blob:doc.output('blob'),name:fname};
 }
