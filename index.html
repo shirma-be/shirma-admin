@@ -860,7 +860,7 @@ function tenDocName(d,file){ const [ty,dk,desc]=TEN_DOC_NM[d.k]||[d.pre], lt=$('
   type=ty||(lt==='Convention Garage'?'CONVENTION_OCCUPATION_PRECAIRE_GARAGE':lt==='Convention Hall'?'CONVENTION_OCCUPATION_PRECAIRE_HALL':'BAIL_DEFINITIF'),
   dv={sign:$('finSign')?.value,edl:$('finEdlDate')?.value,post:$('renonDate')?.value}[dk]||'', u=(data.unites||[]).find(x=>x.id===$('f_unit_id')?.value);
  let ps=[]; try{ ps=$('cpList')?cpRows():[]; }catch(e){}
- return docName({date:dateIso(dv.trim())||'',type,code:u&&u.unit_code,names:nmNames(ps),desc,ext:file.type==='image/jpeg'?'jpg':'pdf'}); }
+ return docName({date:dateIso(dv.trim())||'',type,code:u&&u.unit_code,names:nmNames(['lease','reg'].includes(d.k)?ps.slice(0,1):ps),desc,ext:file.type==='image/jpeg'?'jpg':'pdf'}); }
 const drawLease=()=>drawTenDoc('lease');
 /* pas d'enregistrement myMinFin pour un commerce, un hall ou un garage */
 const regNeeded=()=>{ const u=(data.unites||[]).find(x=>x.id===$('f_unit_id')?.value); return !(u&&['Commerce','Hall','Garage'].includes(u.unit_type)); };
@@ -2387,7 +2387,7 @@ async function leasePdf(prev){
  doc.setFont('helvetica','normal'); vc(1,ink); doc.text(L.signer||L.entName||'',M,sy+5); let py=sy+5; for(const x of ps){ vc(1,ink); doc.text(pName(x)||'',118,py); py+=5; } ink();
  mut(); doc.setFontSize(8.5); doc.text('Signature précédée de la mention « Lu et approuvé »',M,sy+30); ink();
  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
- return {blob:doc.output('blob'),name:docName({date:L.v.lease_signed_date||isoToday(),type:leaseDocType(L.v.lease_type),code:L.u.unit_code,names:nmNames(L.persons)})};
+ return {blob:doc.output('blob'),name:docName({date:L.v.lease_signed_date||isoToday(),type:leaseDocType(L.v.lease_type),code:L.u.unit_code,names:nmNames((L.persons||[]).slice(0,1))})};
 }
 const lgHtml=()=>'<div class="f w" id="lgW"><label>Modèle de bail</label><div class="lgBtns"><button type="button" id="lgPrev">Aperçu du bail</button><button type="button" id="lgDl">Télécharger le bail (PDF)</button></div><small id="lgH"></small><span class="e" id="lgE" role="alert"></span></div>';
 function lgSync(){ if(!$('lgW')) return; const t=$('finLease').value, okT=!!LEASE_TPL[t]; $('lgPrev').disabled=$('lgDl').disabled=!okT;
