@@ -1963,9 +1963,19 @@ function blockDone(blk){
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
-/* blocs facultatifs (ne comptent pas pour « Complet ») : bleus quand ils ne sont pas remplis ; les autres sont rouges tant qu'ils ne sont pas complets */
+/* blocs facultatifs (ne comptent pas pour « Complet ») : bleus tant qu'ils sont vides ; un bloc facultatif commencé mais incomplet
+   passe en rouge, comme les blocs obligatoires incomplets */
 const BLK_OPT={locataires:['idxX','renonX','edlOX','ocrX'],unites:['planX'],immeubles:['notX','arcX','envX'],candidats:['visitX','chgX','bailX','ocrX']};
-const blockReq=blk=>!(BLK_OPT[mod&&mod.id]||[]).includes(blk.id);
+const docOn=k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); };
+function blockStarted(blk){ try{
+ if(blk.id==='renonX') return !!$('renonDate').value.trim()||['renon','renonEnv'].some(docOn);
+ if(blk.id==='edlOX') return edlCount('out')>0||!!naSt[EDLS.out.kind+'_no_photos']||TEN_DOCS.filter(d=>d.blk===EDLS.out.blk).some(d=>docOn(d.k)||(d.na&&naSt[d.na]));
+ if(blk.id==='idxX') return !!$('idxType').value;
+ if(blk.id==='visitX') return !!($('f_visit_date').value.trim()||$('f_visit_time').value||$('f_visit_agent_id').value);
+ if(blk.id==='chgX') return chgRows().length>0;
+ if(blk.id==='bailX'){ const v=finVals(); return !!(v.lease_type||v.move_in_date||v.move_out_date||v.rent_amount>0||v.lease_signed_date); }
+ }catch(e){} return false; }
+const blockReq=blk=>!(BLK_OPT[mod&&mod.id]||[]).includes(blk.id)||blockStarted(blk);
 function blockStatus(){
  for(const blk of document.querySelectorAll('.card .blk')){ const ok=blockDone(blk); blk.classList.toggle('done',ok); blk.classList.toggle('req',blockReq(blk)); const t=blk.querySelector('.ckt'); if(t) t.textContent=ok?' (complet)':''; }
 }
