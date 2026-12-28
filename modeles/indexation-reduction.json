@@ -1,0 +1,53 @@
+{
+"kind": "letter",
+"title": "Courrier – Indexation avec Réduction",
+"source": "Modèles 02 à 05 INDEXATION SHIRMA (fournis le 26.12.2026)",
+"paras": [
+{
+"r": "Je vous contacte dans le cadre du bail signé le **{{leaseSigned}}**, entré en vigueur le **{{moveIn}}**, pour la location {{unitWhat}} **{{addr}}**."
+},
+{
+"sep": 1
+},
+{
+"r": "Conformément à la clause d’indexation prévue au bail et à la législation en vigueur, une révision du loyer est désormais applicable. Voici le détail :"
+},
+{
+"k": "ixBase"
+},
+{
+"k": "ixIndexed"
+},
+{
+"b": 1,
+"r": "Conformément à mes droits, cette indexation prend effet à partir du **{{effDate}}**."
+},
+{
+"sep": 1
+},
+{
+"k": "ixReduction"
+},
+{
+"r": "Cette réduction constitue un geste commercial ponctuel, qui ne remet en aucun cas en question le montant légalement dû. Elle ne crée aucun droit acquis pour l’avenir et pourra être révoquée à tout moment, notamment en cas de non-respect des obligations prévues au bail."
+},
+{
+"k": "ixPayFrom"
+},
+{
+"sep": 1
+},
+{
+"r": "Vous trouverez en annexe le **détail du calcul d’indexation**, effectué selon la formule légale (indice santé publié par Statbel), en tenant compte des caractéristiques du logement, notamment de son certificat de performance énergétique (PEB), conformément à la réglementation applicable."
+},
+{
+"r": "Je me permets également de vous rappeler que, conformément à vos obligations en tant que locataire, vous êtes tenu(e) de souscrire et de maintenir en vigueur une **assurance couvrant votre responsabilité civile locative**, ainsi que les risques liés au bien occupé (incendie, dégâts des eaux, etc.)."
+},
+{
+"r": "Je vous remercie de veiller à ce que cette assurance reste active durant toute la durée de votre occupation et de bien vouloir m’en transmettre une attestation."
+},
+{
+"r": "Je reste à votre disposition pour toute question ou précision complémentaire."
+}
+]
+}
