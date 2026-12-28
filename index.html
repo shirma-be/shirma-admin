@@ -1104,6 +1104,8 @@ const MODULES=[
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
    {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}},
    {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
+   {k:'peb_reference',l:'Référence PEB',max:60,opt:1},
+   {k:'peb_number',l:'Numéro PEB',max:60,opt:1},
    {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'},
    {k:'status_override',l:'Statut',select:['Inactif'],empty:()=>{ const s=cur?unitStatus({...cur,status_override:null}):''; return 'Automatique'+(s?' : '+s:''); },opt:1,hint:'Loué / A Louer (Renon) / A Louer (Libre) : calculé d’après les locataires. Choisissez Inactif pour une unité hors location.'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
