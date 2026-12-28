@@ -2270,8 +2270,16 @@ async function ixLetterParas(L){
  const who=L.names.length?L.names.join(', '):'le locataire', ref=who+' – '+L.addr;
  const val={leaseSigned:dateIn(t.lease_signed_date)||'…',moveIn:dateIn(t.move_in_date)||'…',unitWhat:L.unitWhat,addr:L.addr,effDate:lDate(a),base:lEur(c.base),indexed:lEur(c.indexed),newRent:lEur(c.newRent),
   reduction:lEur(c.reduction||0),prev:lEur(c.prev||0),diff:lEur(c.diff||0),retroMonths:String(c.retroMonths||0),retro:lEur(c.retro||0),depMonths:String(c.depMonths||0),depNew:lEur(c.depNew||0),depCur:lEur(c.depCur||0),depTop:lEur(c.depTop||0),
-  charges:lEur(ch),iban:L.rentIban?lIban(L.rentIban):'…',ogm:L.u.rent_reference?lOgm(L.u.rent_reference):'…',entName:L.entName||'…',ref};
- const runs=txt=>{ const out=[]; let bold=0; for(const part of String(txt).split(/(\*\*|\{\{\w+\}\})/)){ if(!part) continue; if(part==='**'){ bold^=1; continue; } const m=/^\{\{(\w+)\}\}$/.exec(part); out.push(m?[val[m[1]]??'…',bold,1]:[part,bold]); } return out; };
+  charges:lEur(ch),iban:L.rentIban?lIban(L.rentIban):null,ogm:L.u.rent_reference?lOgm(L.u.rent_reference):null,entName:L.entName||null,ref};
+ /* données composées (segments) : charges, compte du loyer, période du rappel ; null = paragraphe omis (donnée absente) */
+ const chR=v=>[[' + '],V(lEur(ch)),[' de charges, soit '],V(cc(v)),[' charges comprises',1]];
+ Object.assign(val,{baseCharges:hasCh?chR(c.base):[],indexedCharges:hasCh?chR(c.indexed):[[' hors charges']],
+  newRentCharges:hasCh?[[' + ',1],V(lEur(ch)),[' de charges, soit ',1],V(cc(c.newRent)),[' charges comprises',1]]:[[' hors charges',1]],
+  rentAccount:L.rentIban?[[' sur le compte suivant : '],V(lIban(L.rentIban))]:[],reductionYear:lEur(r2((c.reduction||0)*12)),
+  retroPeriod:c.retroMonths>1?[V(String(c.retroMonths),0),[' derniers mois']]:[['dernier mois']],
+  depIban:L.u.deposit_iban?lIban(L.u.deposit_iban):null,depName:(/physique/i.test(L.depEnt.legal_form||'')&&L.depEnt.admin_name)||L.depEnt.name||null});
+ const SKIP={}, runs=txt=>{ const out=[]; let bold=0; for(const part of String(txt).split(/(\*\*|\{\{\w+\}\})/)){ if(!part) continue; if(part==='**'){ bold^=1; continue; } const m=/^\{\{(\w+)\}\}$/.exec(part); if(!m){ out.push([part,bold]); continue; }
+  const v=val[m[1]]; if(v===null) throw SKIP; if(Array.isArray(v)) out.push(...v); else out.push([v??'…',bold,1]); } return out; };
  const chg=(v,tail)=>hasCh?[[' + '],V(lEur(ch)),[' de charges, soit '],V(cc(v)),[' charges comprises',1],['.']]:[[tail]];
  const pay=(...when)=>[{runs:[['Je vous remercie de bien vouloir adapter votre ordre de virement permanent à ce nouveau montant '],...when,...(L.rentIban?[[' sur le compte suivant : '],V(lIban(L.rentIban)),['.']]:[['.']])]},
   ...(L.u.rent_reference?[{runs:[['En veillant à conserver la communication structurée suivante : '],V(lOgm(L.u.rent_reference))]}]:[])];
@@ -2285,7 +2293,7 @@ async function ixLetterParas(L){
   ixRetroAccount:()=>[...(L.rentIban?[{runs:[['Compte : ',1],V(lIban(L.rentIban),0)]}]:[]),...(L.entName?[{runs:[['Titulaire : ',1],V(L.entName,0)]}]:[]),{runs:[['Communication : ',1],['Indexation rétroactive – '],V(ref,0)]}],
   ixDepAccount:()=>{ const dn=(/physique/i.test(L.depEnt.legal_form||'')&&L.depEnt.admin_name)||L.depEnt.name; return [...(L.u.deposit_iban?[{runs:[['Compte de la garantie : ',1],V(lIban(L.u.deposit_iban),0)]}]:[]),...(dn?[{runs:[['Titulaire : ',1],V(dn,0)]}]:[]),{runs:[['Communication : ',1],['Complément garantie locative – '],V(ref,0)]}]; }};
  for(const q of D.paras){ if(q.if==='retro'&&!retro||q.if==='dep'&&!depOk) continue;
-  if(q.sep) P.push({sep:true}); else if(q.k){ if(blocks[q.k]) P.push(...blocks[q.k]()); } else if(q.h) P.push({runs:runs(q.r).map(([x,_,v])=>[x,1,v]),h:true}); else P.push({runs:runs(q.r),b:!!q.b}); }
+  try{ if(q.sep) P.push({sep:true}); else if(q.k){ if(blocks[q.k]) P.push(...blocks[q.k]()); } else if(q.h) P.push({runs:runs(q.r).map(([x,_,v])=>[x,1,v]),h:true}); else P.push({runs:runs(q.r),b:!!q.b}); }catch(e){ if(e!==SKIP) throw e; } }
  return P;
 }
 function ixLetterObj(L){ const t=L.type, dep=/Renforcement de Caution/.test(t)&&L.c.depTop>0, retro=/Effet Rétroactif/.test(t)&&L.c.retroMonths>0&&L.c.retro>0;
@@ -2423,7 +2431,7 @@ const LEASE_TPL={'Convention Garage':leaseLong,'Bail Longue Durée (9 Ans)':leas
 /* ---------- Page Modèles : modèles de baux éditables dans Word (.docx) ---------- */
 const TPL_PH={addr:'adresse du bien',unit:'code de l’unité',box:'emplacement (garage)',rooms:'pièces de l’unité',pebDate:'date du certificat PEB',pebNum:'numéro PEB',pebClass:'classe PEB',start:'date d’entrée',end:'date de fin du bail',rent:'loyer mensuel',due:'jour de paiement du loyer',iban:'compte pour les loyers',notice:'préavis (ex. « de deux mois »)',place:'lieu de signature',signDate:'date de signature'};
 const TPL_BLK={ogm:'communication structurée du loyer',meters:'liste des compteurs',charges:'détail des charges',deposit:'garantie locative',depositHall:'garantie locative',expertHall:'expert pour l’état des lieux',expert:'expert pour l’état des lieux',garageRent:'redevance mensuelle et charges',garagePay:'modalités de paiement',ogmGarage:'communication structurée',garageDeposit:'garantie'};
-const IX_PH={leaseSigned:'date de signature du bail',moveIn:'date d’entrée en vigueur',unitWhat:'« de l’appartement situé », « du garage situé »…',addr:'adresse du bien',effDate:'date de prise d’effet de l’indexation',base:'loyer de base',indexed:'loyer indexé',newRent:'nouveau loyer',reduction:'réduction mensuelle',charges:'charges mensuelles',prev:'ancien loyer',diff:'augmentation mensuelle',retroMonths:'nombre de mois de rappel',retro:'montant du rappel',depMonths:'mois de loyer de la garantie',depNew:'nouvelle garantie',depCur:'garantie actuelle',depTop:'complément de garantie',iban:'compte pour les loyers',ogm:'communication structurée',entName:'nom du bailleur',ref:'référence (locataires – adresse)'};
+const IX_PH={leaseSigned:'date de signature du bail',moveIn:'date d’entrée en vigueur',unitWhat:'« de l’appartement situé », « du garage situé »…',addr:'adresse du bien',effDate:'date de prise d’effet de l’indexation',base:'loyer de base',indexed:'loyer indexé',newRent:'nouveau loyer',reduction:'réduction mensuelle',charges:'charges mensuelles',baseCharges:'« + charges, soit … charges comprises » après le loyer de base (vide sans charges)',indexedCharges:'idem après le loyer indexé (« hors charges » sans charges)',newRentCharges:'idem après le nouveau loyer',reductionYear:'réduction annuelle',rentAccount:'« sur le compte suivant : … » (vide sans compte)',retroPeriod:'« 3 derniers mois » ou « dernier mois »',depIban:'compte de la garantie',depName:'titulaire du compte de la garantie',prev:'ancien loyer',diff:'augmentation mensuelle',retroMonths:'nombre de mois de rappel',retro:'montant du rappel',depMonths:'mois de loyer de la garantie',depNew:'nouvelle garantie',depCur:'garantie actuelle',depTop:'complément de garantie',iban:'compte pour les loyers',ogm:'communication structurée',entName:'nom du bailleur',ref:'référence (locataires – adresse)'};
 const IX_BLK={ixBase:'loyer de base (et charges)',ixIndexed:'loyer indexé (et charges)',ixPay:'virement à compter de cette date',ixPayFrom:'virement à partir de la date d’effet',ixReduction:'réduction volontaire (montants)',ixRetroCalc:'calcul du rappel rétroactif',ixRetroAccount:'compte, titulaire et communication du rappel',ixDepAccount:'compte, titulaire et communication de la garantie'};
 const IX_IF={retro:'rétroactif',dep:'garantie'};
 let tplRows=null;
@@ -2448,9 +2456,9 @@ function tplDocx(D,label){ if(D.kind==='letter') return ixDocx(D,label); const x
    if(q.gap) B.push(par('')); } });
  if(D.closing){ B.push(par(run('[[SIGNATURE]]',{b:1,red:1})+run('  formule finale avant les signatures',{i:1,red:1}))); B.push(par(txt(D.closing))); }
  return tplDocxPack(B); }
-function tplDocxPack(B){ const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+function tplDocxPack(B,o={}){ const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
  const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+W+'><w:body>'+B.join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
- const sty='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles '+W+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="fr-BE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults>'+
+ const sty='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles '+W+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="'+(o.font||'Calibri')+'" w:hAnsi="'+(o.font||'Calibri')+'" w:cs="'+(o.font||'Calibri')+'"/><w:sz w:val="'+(o.sz||22)+'"/><w:lang w:val="fr-BE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults>'+
   '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'+
   '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>'+
   '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style></w:styles>';
@@ -2458,17 +2466,41 @@ function tplDocxPack(B){ const W='xmlns:w="http://schemas.openxmlformats.org/wor
   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
   ['word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
   ['word/document.xml',doc],['word/styles.xml',sty]]); }
+/* modèle Word d'un courrier : mis en page comme le courrier réel ; seul le texte entre « Madame, Monsieur, » et « Bien à vous, » est repris à l'import.
+   Fond jaune = paragraphe repris seulement s'il y a un rappel rétroactif ; fond bleu = seulement s'il y a un complément de garantie. */
+const IX_FILL={retro:'FFF2CC',dep:'DDEBF7'};
 function ixDocx(D,label){ const x=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
- const run=(t,o={})=>'<w:r><w:rPr>'+(o.b?'<w:b/>':'')+(o.i?'<w:i/>':'')+(o.red?'<w:color w:val="C00000"/>':'')+(o.grey?'<w:color w:val="666666"/><w:sz w:val="18"/>':'')+'</w:rPr><w:t xml:space="preserve">'+x(t)+'</w:t></w:r>';
+ const run=(t,o={})=>'<w:r><w:rPr>'+(o.b?'<w:b/>':'')+(o.i?'<w:i/>':'')+(o.red?'<w:color w:val="C00000"/>':o.blue?'<w:color w:val="1E6EBE"/>':o.grey?'<w:color w:val="5A626E"/>':'')+(o.sz?'<w:sz w:val="'+o.sz+'"/>':'')+'</w:rPr>'+(o.tab?'<w:tab/>':'<w:t xml:space="preserve">'+x(t)+'</w:t>')+'</w:r>';
  const txt=t=>{ let b=0, o=''; for(const z of String(t).split(/(\*\*|\{\{\w+\}\})/)){ if(!z) continue; if(z==='**'){ b^=1; continue; } o+=run(z,{b,red:/^\{\{\w+\}\}$/.test(z)}); } return o; };
- const par=(inner,st)=>'<w:p>'+(st?'<w:pPr><w:pStyle w:val="'+st+'"/></w:pPr>':'')+inner+'</w:p>', mk=t=>par(run(t,{b:1,red:1}));
- const B=[par(run(D.title),'Title'),par(run('Modèle « '+label+' » — corps du courrier, entre « Madame, Monsieur, » et la signature. Les textes en rouge sont remplacés par les données ; les lignes [[…]] sont des repères. Ce paragraphe est ignoré à l’import.',{i:1,grey:1}))];
- let cur=null;
- for(const q of D.paras){ const w=q.if||null; if(w!==cur){ if(cur) B.push(mk('[[FIN SI]]')); if(w) B.push(mk('[[SI : '+(IX_IF[w]||w)+']]')); cur=w; }
-  if(q.sep) B.push(mk('[[SÉPARATEUR]]')); else if(q.k) B.push(par(run('[[BLOC : '+q.k+']]',{b:1,red:1})+run('  '+(IX_BLK[q.k]||'texte automatique'),{i:1,red:1})));
-  else if(q.h) B.push(par(txt(q.r),'Heading1')); else B.push(par((q.b?run('• '):'')+txt(q.r))); }
- if(cur) B.push(mk('[[FIN SI]]'));
- return tplDocxPack(B); }
+ const par=(inner,pp='')=>'<w:p>'+(pp?'<w:pPr>'+pp+'</w:pPr>':'')+inner+'</w:p>';
+ const sp=(a,b2)=>'<w:spacing w:before="'+(a||0)+'" w:after="'+(b2||0)+'"/>', jl='<w:jc w:val="left"/>', jr='<w:jc w:val="right"/>';
+ const cell=(w,inner)=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/></w:tcPr>'+inner+'</w:tc>';
+ const table=rows=>'<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="5500"/><w:gridCol w:w="4138"/></w:tblGrid>'+rows.map(r=>'<w:tr>'+cell(5500,r[0])+cell(4138,r[1])+'</w:tr>').join('')+'</w:tbl>';
+ const red=(t,o={})=>run(t,{red:1,...o}), small=(inner,pp='')=>par(inner,sp(0,0)+jl+pp);
+ const conds=[...new Set(D.paras.map(q=>q.if).filter(Boolean))];
+ const dep=/Caution/.test(label), retro=/Rétroactif/.test(label);
+ const B=[par(run('Modèle « '+label+' ». Vous pouvez modifier tout le texte entre « Madame, Monsieur, » et « Bien à vous, » : c’est la partie reprise à l’import. L’en-tête, la signature et l’annexe sont remplis automatiquement. Les textes en rouge sont remplacés par les données de la fiche.'+(conds.includes('retro')?' Les paragraphes sur fond jaune n’apparaissent que s’il y a un rappel rétroactif.':'')+(conds.includes('dep')?' Les paragraphes sur fond bleu n’apparaissent que s’il y a un complément de garantie.':''),{i:1,grey:1,sz:16}),sp(0,240)+jl),
+  table([[par(run('LOGO DE L’IDENTITÉ JURIDIQUE',{red:1,b:1,sz:28}),sp(0,360)+jl)+[ 'Nom de l’identité juridique','Rue et numéro / boîte','Code postal et ville','Téléphone','E-mail'].map((t,i,A)=>small(red(t,{sz:19}),i===A.length-1?'<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="141C28"/></w:pBdr>':'')).join(''),
+   par(red('Ville, le date du jour'),sp(0,840)+jr)+small(red('NOM Prénom des locataires (un par ligne)',{b:1}),'<w:ind w:left="600"/>')+small(red('Adresse du bien loué'),'<w:ind w:left="600"/>')+small(red('Code postal et ville'),'<w:ind w:left="600"/>')]]),
+  par(run('Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – ',{b:1,sz:22})+red('code de l’unité',{b:1,sz:22}),sp(360,120)+jl),
+  par(run('Madame, Monsieur,'),sp(0,120))];
+ for(const q of D.paras){ const sh=q.if&&IX_FILL[q.if]?'<w:shd w:val="clear" w:color="auto" w:fill="'+IX_FILL[q.if]+'"/>':'';
+  if(q.sep) B.push(par('','<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="C8CDD4"/></w:pBdr>'+sh+sp(0,120)));
+  else if(q.k) B.push(par(run('[[BLOC : '+q.k+']]',{b:1,red:1})+run('  '+(IX_BLK[q.k]||'texte automatique'),{i:1,red:1}),sh));
+  else if(q.h) B.push(par(txt(q.r),'<w:pStyle w:val="Heading1"/>'+sh));
+  else if(q.b) B.push(par(run('•',{blue:1})+run('',{tab:1})+txt(q.r),'<w:tabs><w:tab w:val="left" w:pos="340"/></w:tabs>'+sh+'<w:ind w:left="340" w:hanging="340"/>'));
+  else B.push(par(txt(q.r),sh)); }
+ B.push(par(run('Bien à vous,',{b:1}),sp(240,480)),small(red('Nom de l’administrateur')),small(run('Administrateur')));
+ B.push(par('<w:r><w:br w:type="page"/></w:r>'),par(red('LOGO ET COORDONNÉES DE L’IDENTITÉ JURIDIQUE',{b:1,sz:20}),sp(0,240)+jl),
+  par(run('Annexe – Détail du calcul d’indexation du loyer',{b:1,sz:26}),sp(0,60)+jl),par(red('code de l’unité · locataires · adresse du bien',{sz:19}),sp(0,200)+jl));
+ const rows=[['Loyer fixé à la signature du contrat de bail','loyer du bail'],['Date de la signature du contrat','date de signature'],['Date d’entrée en vigueur du contrat','date d’entrée'],['Année pour laquelle l’indexation est demandée','année'],['Résidence principale','Région wallonne'],['Performance énergétique des bâtiments (PEB)','classe PEB'],['Type de bail','type de bail']];
+ B.push('<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblBorders><w:insideH w:val="single" w:sz="12" w:color="FFFFFF"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="6400"/><w:gridCol w:w="3238"/></w:tblGrid>'+rows.map(([k,v])=>'<w:tr>'+['<w:tc><w:tcPr><w:tcW w:w="6400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F3F6FA"/></w:tcPr>'+small(run(k,{grey:1,sz:20}))+'</w:tc>','<w:tc><w:tcPr><w:tcW w:w="3238" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F3F6FA"/></w:tcPr>'+small(v==='Région wallonne'?run(v,{b:1,sz:20}):red(v,{b:1,sz:20}),jr)+'</w:tc>'].join('')+'</w:tr>').join('')+'</w:tbl>');
+ B.push(par(run('Résultat du calcul',{b:1,sz:24}),sp(240,60)+jl),
+  par(run('Formule utilisée : loyer de base × ( indice santé [2013] du ')+red('nouveau mois')+run(' ÷ indice santé [2013] du ')+red('mois de départ')+run(' )'),jl),
+  par(run('Calcul effectué : ')+red('loyer de base × ( nouvel indice ÷ indice de départ ) = loyer exact',{b:1}),jl),
+  par(run('Loyer indexé, arrondi à l’euro inférieur : ')+red('loyer indexé',{b:1}),jl),
+  par(run('Cette page est produite automatiquement par le calcul et n’est pas modifiable dans ce modèle.',{i:1,grey:1,sz:16}),sp(240,0)+jl));
+ return tplDocxPack(B,{font:'Arial',sz:21}); }
 async function zipText(file,want){ const buf=new Uint8Array(await file.arrayBuffer()), dv=new DataView(buf.buffer), dec=new TextDecoder(), out={}; let e=-1;
  for(let i=buf.length-22;i>=Math.max(0,buf.length-66000);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
  if(e<0) throw new Error('ce fichier n’est pas un document Word (.docx)');
@@ -2524,10 +2556,14 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
  const plain=t=>t.replace(/\*\*/g,'').trim();
  const body=doc.getElementsByTagNameNS(W,'body')[0], paras=[...body.getElementsByTagNameNS(W,'p')].filter(pp=>!pp.parentNode||pp.parentNode.localName!=='txbxContent');
  const D={kind:'letter',title:'',paras:[]}, warn=[]; let cond=null, started=false;
- for(const pp of paras){ let t=ptext(pp); const pt=plain(t); if(!pt) continue;
+ const i0=paras.findIndex(pp=>/^Madame,?\s*Monsieur,?$/i.test(plain(ptext(pp)))), i1=paras.findIndex((pp,i)=>i>i0&&/^Bien à vous/i.test(plain(ptext(pp))));
+ const framed=i0>=0; if(framed&&i1<0) throw new Error('la ligne « Bien à vous, » est introuvable : le texte du courrier doit se trouver entre « Madame, Monsieur, » et « Bien à vous, »');
+ const fillOf=pPr=>{ const sh=pPr&&[...pPr.childNodes].find(c=>c.localName==='shd'), f=(sh?.getAttributeNS(W,'fill')||'').toUpperCase(); return Object.keys(IX_FILL).find(k=>IX_FILL[k]===f)||null; };
+ for(const [pi,pp] of paras.entries()){ if(framed&&(pi<=i0||pi>=i1)) continue; let t=ptext(pp); const pt=plain(t);
   const pPr=[...pp.childNodes].find(c=>c.localName==='pPr'), sid=(pPr&&[...pPr.childNodes].find(c=>c.localName==='pStyle')?.getAttributeNS(W,'val')||'').toLowerCase(), ol=pPr&&[...pPr.getElementsByTagNameNS(W,'outlineLvl')][0]?.getAttributeNS(W,'val');
-  if(titles.has(sid)&&!D.title&&!started){ D.title=pt; continue; }
-  if(!started&&/^Modèle « /.test(pt)) continue;
+  const fill=framed?fillOf(pPr):null;
+  if(!pt){ if(framed&&pPr&&[...pPr.childNodes].some(c=>c.localName==='pBdr'&&[...c.childNodes].some(d=>d.localName==='bottom'&&!/^(nil|none)$/.test(d.getAttributeNS(W,'val')||'')))){ const q={sep:1}; if(fill||cond) q.if=cond||fill; D.paras.push(q); } continue; }
+  if(!framed){ if(titles.has(sid)&&!D.title&&!started){ D.title=pt; continue; } if(!started&&/^Modèle « /.test(pt)) continue; }
   started=true;
   const si=/^\[\[\s*SI\s*:\s*(.+?)\s*\]\]/i.exec(pt);
   if(si){ const k=si[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(), w=/retro/.test(k)?'retro':/garantie|caution/.test(k)?'dep':null; if(!w) throw new Error('condition inconnue : [[SI : '+si[1]+']] (utilisez « rétroactif » ou « garantie »)'); if(cond) throw new Error('[[SI : '+si[1]+']] ouvert avant le [[FIN SI]] précédent'); cond=w; continue; }
@@ -2539,7 +2575,7 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
    else if(/^\[\[/.test(pt)) throw new Error('repère inconnu : '+pt.slice(0,40));
    else if(heads.has(sid)||ol==='0') { q.h=1; q.r=pt; }
    else { if(/^\**\s*[•·▪◦\-–]\s+/.test(t)){ q.b=1; t=t.replace(/^(\**)\s*[•·▪◦\-–]\s+/,'$1').replace(/^\*\*\*\*/,''); } q.r=t.trim(); } }
-  if(cond) q.if=cond; D.paras.push(q); }
+  if(cond||fill) q.if=cond||fill; D.paras.push(q); }
  if(cond) throw new Error('[[SI : '+IX_IF[cond]+']] sans [[FIN SI]]');
  if(!D.title) D.title=orig.title; if(!D.paras.length) throw new Error('le courrier est vide');
  const bad=new Set(); for(const q of D.paras) for(const m of String(q.r||'').matchAll(/\{\{\s*(\w+)\s*\}\}/g)) if(!IX_PH[m[1]]) bad.add(m[1]);
@@ -2552,7 +2588,7 @@ async function renderTpl(){ if(!$('tplList')) return;
  for(const h of document.querySelectorAll('#v-tpl .blkh')) if(!h.querySelector('.blkt')){ const blk=h.closest('.blk'), t=h.textContent;
   h.innerHTML='<button type="button" class="blkt" aria-expanded="false"><span>'+esc(t)+'</span><span class="tg">Déplier</span></button>'; blk.classList.add('shut');
   h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut'))); }
- const phL=o=>'<ul class="tplPhL">'+Object.entries(o).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>'; $('tplPh').innerHTML=phL(TPL_PH); $('ixPh').innerHTML=phL(IX_PH);
+ const phL=o=>'<ul class="tplPhL">'+Object.entries(o).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>'; $('tplPh').innerHTML=phL(TPL_PH); $('ixPh').innerHTML=phL(IX_PH)+'<p class="s">Un paragraphe qui contient le compte, la communication structurée ou un titulaire est omis quand cette donnée manque dans la fiche.</p>';
  const boxes=[$('tplList'),$('ixTplList')]; if(!tplRows){ for(const x of boxes) x.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ for(const x of boxes) x.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
  tplGroup(LEASE_JSON,$('tplList')); tplGroup(IX_JSON,$('ixTplList')); }
 function tplGroup(map,box){
@@ -2561,7 +2597,7 @@ function tplGroup(map,box){
    '<div class="tplA"><button type="button" class="tplDl">Télécharger (Word)</button>'+(o?'<button type="button" class="del tplRs">Revenir au modèle d’origine</button>':'')+'</div>'+
    '<label class="drop sm" tabindex="0" aria-label="Déposer le modèle modifié : '+esc(lab)+'"><input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden><b>Déposez le modèle modifié (.docx)</b><span>ou cliquez pour le choisir</span></label><span class="e" role="alert"></span><span class="s tplW"></span></div>'; }).join('');
  for(const row of box.querySelectorAll('.tplR')){ const f=row.dataset.f, lab=Object.keys(map).find(k=>map[k]===f), E=row.querySelector('.e'), Wn=row.querySelector('.tplW'), z=row.querySelector('.drop'), inp=z.querySelector('input');
-  row.querySelector('.tplDl').addEventListener('click',async()=>{ E.textContent=''; try{ const D=await tplGet(f); const a=document.createElement('a'); a.href=URL.createObjectURL(tplDocx(D,lab)); a.download='MODELE_'+lab.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').toUpperCase()+'.docx'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(e){ E.textContent='Téléchargement impossible : '+(e.message||e); } });
+  row.querySelector('.tplDl').addEventListener('click',async()=>{ E.textContent=''; try{ const D=await tplGet(f); const a=document.createElement('a'); a.href=URL.createObjectURL(await tplDocx(D,lab)); a.download='MODELE_'+lab.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').toUpperCase()+'.docx'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(e){ E.textContent='Téléchargement impossible : '+(e.message||e); } });
   const take=async file=>{ E.textContent=''; Wn.textContent=''; if(!file) return; if(!/\.docx$/i.test(file.name)){ E.textContent='Déposez un fichier Word .docx (pas .doc ni PDF).'; return; }
    z.classList.add('busy'); try{ const orig=await tplOrig(f), {D,warn}=await tplFromDocx(file,orig);
     ok(await sb.from('lease_template').upsert({file:f,content:D,file_name:file.name,updated_at:new Date().toISOString()}));

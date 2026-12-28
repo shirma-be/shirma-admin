@@ -13,17 +13,22 @@
 "r": "Conformément à la clause d’indexation prévue au bail et à la législation en vigueur, une révision du loyer est désormais applicable. Voici le détail :"
 },
 {
-"k": "ixBase"
+"b": 1,
+"r": "Le loyer mensuel de base, hors charges, était fixé à **{{base}}**{{baseCharges}}."
 },
 {
-"k": "ixIndexed"
+"b": 1,
+"r": "Le montant légalement indexé est désormais de **{{indexed}}**{{indexedCharges}}."
 },
 {
 "b": 1,
 "r": "Conformément à mes droits, cette indexation prend effet à partir du **{{effDate}}**."
 },
 {
-"k": "ixPay"
+"r": "Je vous remercie de bien vouloir adapter votre ordre de virement permanent à ce nouveau montant à compter de cette date{{rentAccount}}."
+},
+{
+"r": "En veillant à conserver la communication structurée suivante : **{{ogm}}**"
 },
 {
 "sep": 1,
@@ -45,7 +50,8 @@
 "if": "retro"
 },
 {
-"k": "ixRetroCalc",
+"b": 1,
+"r": "En conséquence, vous êtes redevable de {{diff}} × {{retroMonths}} mois = **{{retro}}** au titre de l’indexation rétroactive pour les {{retroPeriod}}.",
 "if": "retro"
 },
 {
@@ -53,7 +59,15 @@
 "if": "retro"
 },
 {
-"k": "ixRetroAccount",
+"r": "**Compte : **{{iban}}",
+"if": "retro"
+},
+{
+"r": "**Titulaire : **{{entName}}",
+"if": "retro"
+},
+{
+"r": "**Communication : **Indexation rétroactive – {{ref}}",
 "if": "retro"
 },
 {
@@ -82,7 +96,15 @@
 "if": "dep"
 },
 {
-"k": "ixDepAccount",
+"r": "**Compte de la garantie : **{{depIban}}",
+"if": "dep"
+},
+{
+"r": "**Titulaire : **{{depName}}",
+"if": "dep"
+},
+{
+"r": "**Communication : **Complément garantie locative – {{ref}}",
 "if": "dep"
 },
 {
