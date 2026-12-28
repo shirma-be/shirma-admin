@@ -636,6 +636,10 @@ function renderCandPersons(r){
  const mode=personsUI(r?personsOf(r.id):[],'Candidats',candEarly); renderCandLease(r);
  $('extra').insertAdjacentHTML('afterbegin','<section class="blk" id="visitX"><h3 class="blkh">Visite</h3></section>');
  for(const k of ['visit_date','visit_time','visit_agent_id']) $('visitX').append($('f_'+k).closest('.f'));
+ $('visitX').insertAdjacentHTML('beforeend','<div class="f w"><button type="button" id="visitIcs" disabled>Ajouter à Outlook</button> <span class="s" id="visitIcsH"></span></div>');
+ const icsOn=()=>{ const okv=!!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value; $('visitIcs').disabled=!okv; $('visitIcsH').textContent=okv?'Télécharge le rendez-vous : ouvrez le fichier pour l’ajouter au calendrier Outlook.':'Remplissez la date, l’heure et la personne qui fait la visite.'; };
+ for(const k of ['visit_date','visit_time','visit_agent_id']) for(const ev of ['input','change']) $('f_'+k).addEventListener(ev,icsOn); icsOn(); setTimeout(icsOn,0);
+ $('visitIcs').addEventListener('click',()=>visitIcs({id:r&&r.id,date:dateIso($('f_visit_date').value.trim()),time:$('f_visit_time').value,agent_id:$('f_visit_agent_id').value,unit_id:$('f_unit_id')?.value||(r&&r.unit_id),label:candLabel(r),phones:candPhones(r&&r.id)}));
  $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
 }
 function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
@@ -1025,6 +1029,21 @@ async function saveEdl(id,k){
  for(let i=0;i<rows.length;i+=100) ok(await sb.from('tenant_entry_photo').insert(rows.slice(i,i+100)));
  for(const x of st.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } edlSt[k]=edlNew();
 }
+/* invitation Outlook (.ics) d'une visite : même UID pour une candidature, Outlook met donc à jour le rendez-vous s'il est réimporté */
+function visitIcs(v){ const u=(data.unites||[]).find(x=>x.id===v.unit_id)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{};
+ const ag=(data.agents||[]).find(a=>a.id===v.agent_id), [h,mi]=String(v.time).split(':').map(Number), d=v.date.replace(/-/g,''), p2=n=>String(n).padStart(2,'0');
+ const end=new Date(Date.UTC(2000,0,1,h,mi+30)), st=d+'T'+p2(h)+p2(mi)+'00', en=d+'T'+p2(end.getUTCHours())+p2(end.getUTCMinutes())+'00';
+ const addr=[[b.street,[b.street_number,u.unit_number].filter(Boolean).join('/')].filter(Boolean).join(' '),[b.postal_code,b.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+ const tx=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+ const fold=l=>{ const o=[]; let x=l; while(x.length>73){ o.push(x.slice(0,73)); x=' '+x.slice(73); } o.push(x); return o.join('\r\n'); };
+ const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ const desc=['Visite de '+(u.unit_code||'l’unité'),'Candidats : '+v.label,...(v.phones&&v.phones.length?['Téléphone : '+v.phones.join(', ')]:[]),'Visite par : '+(ag?agName(ag):'—')].join('\n');
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AppStraps Admin//Visites//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+  'BEGIN:VTIMEZONE','TZID:Europe/Brussels','BEGIN:STANDARD','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU','TZOFFSETFROM:+0200','TZOFFSETTO:+0100','TZNAME:CET','END:STANDARD','BEGIN:DAYLIGHT','DTSTART:19700329T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','TZNAME:CEST','END:DAYLIGHT','END:VTIMEZONE',
+  'BEGIN:VEVENT','UID:visite-'+(v.id||now)+'@shirma-admin','DTSTAMP:'+now,'SEQUENCE:'+Math.floor(Date.now()/1000),'DTSTART;TZID=Europe/Brussels:'+st,'DTEND;TZID=Europe/Brussels:'+en,
+  'SUMMARY:'+tx('Visite '+(u.unit_code||'')+' – '+v.label),...(addr?['LOCATION:'+tx(addr)]:[]),'DESCRIPTION:'+tx(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx('Visite '+(u.unit_code||'')),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR'];
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([L.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download='VISITE_'+(u.unit_code||'UNITE').replace(/[^\w.-]+/g,'_')+'_'+v.date+'.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+const candPhones=id=>(id?personsOf(id):[]).map(x=>x.phone||'').filter(Boolean);
 function visitShow(){ const off=candNew(); for(const k of ['visit_date','visit_time','visit_agent_id']){ const f=$('f_'+k)?.closest('.f'); if(f) f.hidden=off; } if($('visitX')) $('visitX').hidden=off; }
 function visitErr(){
  if(!$('f_visit_date')||$('f_status').value!=='Visite planifiée') return {};
@@ -2200,7 +2219,11 @@ function ixCalc(t,a,type,red){
  return out; }
 const ixTasks=()=>(data.locataires||[]).map(t=>({t,a:ixDue(t)})).filter(x=>x.a).sort((x,y)=>x.a.localeCompare(y.a));
 const unitCodeOf=t=>((data.unites||[]).find(u=>u.id===t.unit_id)||{}).unit_code||'—';
-function renderDash(){
+/* blocs repliables (Dashboard, Modèles) : repliés par défaut, en-tête cliquable « Déplier / Replier » ; le contenu de l'en-tête (compteurs…) est conservé */
+function foldBlocks(sel){ for(const h of document.querySelectorAll(sel+' .blkh')) if(!h.querySelector('.blkt')){ const blk=h.closest('.blk'), b=document.createElement('button'), sp=document.createElement('span');
+  b.type='button'; b.className='blkt'; b.setAttribute('aria-expanded','false'); while(h.firstChild) sp.appendChild(h.firstChild); b.append(sp); b.insertAdjacentHTML('beforeend','<span class="tg">Déplier</span>'); h.append(b); blk.classList.add('shut');
+  b.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut'))); } }
+function renderDash(){ foldBlocks('#v-dash');
  const T=ixTasks(), td=isoToday();
  $('ixCnt').textContent=T.length; $('dFigs').innerHTML=[[T.length,'indexation'+(T.length>1?'s':'')+' à valider']].map(([n,l])=>'<div><b>'+n+'</b><span>'+esc(l)+'</span></div>').join('');
  $('ixRows').innerHTML=T.length?T.map(({t,a})=>{ const c=ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction));
@@ -2209,7 +2232,7 @@ function renderDash(){
  const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée').sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
  $('vpCnt').textContent=V.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+V.length+'</b><span>visite'+(V.length>1?'s':'')+' planifiée'+(V.length>1?'s':'')+'</span></div>');
  $('vpRows').innerHTML=V.length?V.map(r=>{ const ag=(data.agents||[]).find(a=>a.id===r.visit_agent_id);
-   return '<tr><td>'+(r.visit_date?esc(dateIn(r.visit_date))+(r.visit_date<td?' <span class="ixLate">passée</span>':r.visit_date===td?' <span class="vpToday">aujourd’hui</span>':''):'<span class="ixMiss">date à fixer</span>')+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td><button type="button" class="vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>'; }).join('')
+   return '<tr><td>'+(r.visit_date?esc(dateIn(r.visit_date))+(r.visit_date<td?' <span class="ixLate">passée</span>':r.visit_date===td?' <span class="vpToday">aujourd’hui</span>':''):'<span class="ixMiss">date à fixer</span>')+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td class="nowrap"><button type="button" class="vpGo" data-c="'+esc(r.id)+'">Ouvrir</button>'+(r.visit_date&&r.visit_time&&r.visit_agent_id?' <button type="button" class="vpIcs" data-c="'+esc(r.id)+'" title="Ajouter la visite au calendrier Outlook">Outlook</button>':'')+'</td></tr>'; }).join('')
   :'<tr><td colspan="6" class="ixNone">Aucune visite planifiée pour le moment.</td></tr>';
  const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
  const miss=[...new Set(T.flatMap(({t,a})=>ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction)).missing))].sort();
@@ -2593,9 +2616,7 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
  if(orig.source) D.source=orig.source;
  return {D,warn}; }
 async function renderTpl(){ if(!$('tplList')) return;
- for(const h of document.querySelectorAll('#v-tpl .blkh')) if(!h.querySelector('.blkt')){ const blk=h.closest('.blk'), t=h.textContent;
-  h.innerHTML='<button type="button" class="blkt" aria-expanded="false"><span>'+esc(t)+'</span><span class="tg">Déplier</span></button>'; blk.classList.add('shut');
-  h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut'))); }
+ foldBlocks('#v-tpl');
  const phL=o=>'<ul class="tplPhL">'+Object.entries(o).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>'; $('tplPh').innerHTML=phL(TPL_PH); $('ixPh').innerHTML=phL(IX_PH)+'<p class="s">Un paragraphe qui contient le compte, la communication structurée ou un titulaire est omis quand cette donnée manque dans la fiche.</p>';
  const boxes=[$('tplList'),$('ixTplList')]; if(!tplRows){ for(const x of boxes) x.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ for(const x of boxes) x.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
  tplGroup(LEASE_JSON,$('tplList')); tplGroup(IX_JSON,$('ixTplList')); }
@@ -2741,7 +2762,7 @@ function ixOpen(t,a){ ixCur={t,a};
  ixDraw(); $('ixDlg').showModal(); }
 /* nom de famille : toujours en majuscules, même tapé en minuscules */
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ln, .cp input.rln, .cp input.fn, .cp input.rfn')) return; const v=el.value, u=/fn$/.test(el.className.split(' ')[0])?v.replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr')):v.toLocaleUpperCase('fr'); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
-$('vpRows').addEventListener('click',e=>{ const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
+$('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitIcs({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('ixRows').addEventListener('click',e=>{ const b=e.target.closest('.ixGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) ixOpen(t,b.dataset.a); });
 $('ixC').addEventListener('click',()=>$('ixDlg').close());
 $('ixPrev').addEventListener('click',async()=>{ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const w=window.open('','_blank'); $('ixPrev').disabled=true;
