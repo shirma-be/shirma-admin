@@ -15,7 +15,7 @@
 "p": [
 {
 "n": 1,
-"r": "Le bien loué a fait l’objet d’un certificat de performance énergétique réalisé en date du {{pebDate}} et ayant conclu à un indice de performance énergétique {{pebClass}}."
+"r": "Le bien loué a fait l’objet d’un certificat de performance énergétique réalisé en date du {{pebDate}} (référence {{pebRef}}, numéro {{pebNum}}) et ayant conclu à un indice de performance énergétique {{pebClass}}."
 },
 {
 "n": 1,
