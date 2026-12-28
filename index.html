@@ -124,10 +124,10 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}.thumb.big{width:120px;height:90px;cursor:default}
 .nophoto{display:inline-block;width:64px;height:48px;border-radius:6px;border:1px dashed var(--line)}
 .lb{position:fixed;inset:0;z-index:30;background:rgb(6 14 26/.88);display:flex;align-items:center;justify-content:center;padding:56px 16px 24px}.lb[hidden]{display:none}
-.lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgb(0 0 0/.5)}.lb span{color:#fff}
+.lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgb(0 0 0/.5)}#lbPdf{width:min(1100px,100%);height:100%;border:0;border-radius:8px;background:#fff;box-shadow:0 20px 60px rgb(0 0 0/.5)}#lbPdf[hidden],.lb img[hidden]{display:none}.lb span{color:#fff}
 .lb #lbX{position:absolute;top:12px;right:16px;background:transparent;color:#fff;border-color:#ffffff66}
 .lb .lbNav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:72px;font-size:40px;line-height:1;padding:0;background:rgb(0 0 0/.35);color:#fff;border-color:#ffffff55;border-radius:10px}.lb .lbNav[hidden]{display:none}
-.lb #lbP{left:12px}.lb #lbN{right:12px}.lb #lbC{position:absolute;top:18px;left:16px;color:#fff;font-weight:600}.lb #lbC[hidden]{display:none}
+.lb #lbP{left:12px}.lb #lbN{right:12px}.lb #lbC{position:absolute;top:18px;left:16px;color:#fff;font-weight:600}.lb #lbC[hidden]{display:none}#lbO{position:absolute;top:18px;right:120px;color:#fff;font-weight:600}#lbO[hidden]{display:none}
 @media(min-width:700px){.lb{padding:56px 80px 24px}}
 .drop{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:18px 12px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--mute);font-size:14px;font-weight:400!important}
 .drop.sm{padding:8px 12px;flex-direction:row;justify-content:center;gap:8px}.drop.sm span{display:none}
@@ -314,7 +314,7 @@ main.band{padding-bottom:96px}
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="upd" id="upd" role="status"><span>Une nouvelle version du portail est disponible.</span><button type="button" id="updGo">Recharger</button></div>
-<div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Photo de l’immeuble" hidden><button type="button" id="lbX">Fermer</button><span id="lbC" hidden></span><button type="button" id="lbP" class="lbNav" aria-label="Photo précédente" hidden>‹</button><img id="lbImg" alt="Photo de l’immeuble"><span id="lbMsg"></span><button type="button" id="lbN" class="lbNav" aria-label="Photo suivante" hidden>›</button></div>
+<div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Photo de l’immeuble" hidden><button type="button" id="lbX">Fermer</button><span id="lbC" hidden></span><a id="lbO" target="_blank" rel="noopener" hidden>Ouvrir dans un onglet</a><button type="button" id="lbP" class="lbNav" aria-label="Photo précédente" hidden>‹</button><img id="lbImg" alt="Photo de l’immeuble"><iframe id="lbPdf" title="Document PDF" hidden></iframe><span id="lbMsg"></span><button type="button" id="lbN" class="lbNav" aria-label="Photo suivante" hidden>›</button></div>
 
 <script src="vendor/supabase.js"></script>
 <script>
@@ -1243,24 +1243,29 @@ async function showPhoto(path){
  try{ const d=ok(await sb.storage.from(PH_BUCKET).createSignedUrl(path,3600)); $('lbImg').src=d.signedUrl; $('lbMsg').textContent=''; }
  catch(e){ $('lbMsg').textContent='Impossible d’afficher la photo : '+errText(e); }
 }
-function closePhoto(){ $('lb').hidden=true; $('lbImg').removeAttribute('src'); lbList=null; }
+function closePhoto(){ $('lb').hidden=true; $('lbO').hidden=true; $('lbImg').removeAttribute('src'); $('lbPdf').removeAttribute('src'); $('lbPdf').hidden=true; $('lbImg').hidden=false; lbList=null; }
 /* ---------- Parcourir les photos d'un état des lieux ---------- */
-let lbList=null, lbI=0, lbTok=0; const lbSigned={};
+let lbList=null, lbI=0, lbTok=0, lbBlob=null; const lbSigned={};
 function lbNav(on){ for(const k of ['lbP','lbN','lbC']) $(k).hidden=!on; }
-async function lbOpen(list,i){
- lbList=list; lbI=i; const lb=$('lb'); lb.hidden=false; lb.setAttribute('aria-label','Photos de l’état des lieux'); lbNav(list.length>1); $('lbX').focus();
+async function lbOpen(list,i,bucket,label){
+ lbList=list; lbI=i; const lb=$('lb'); lb.hidden=false; lb.setAttribute('aria-label',label||'Photos de l’état des lieux'); lbNav(list.length>1); $('lbX').focus();
  const need=list.filter(x=>x.path&&!lbSigned[x.path]).map(x=>x.path);
  if(need.length){ $('lbMsg').textContent='Chargement…'; $('lbImg').removeAttribute('src');
-  try{ for(let k=0;k<need.length;k+=200){ const d=ok(await sb.storage.from(EDL_BUCKET).createSignedUrls(need.slice(k,k+200),3600)); for(const x of d) if(x.signedUrl) lbSigned[x.path]=x.signedUrl; } }
+  try{ for(let k=0;k<need.length;k+=200){ const d=ok(await sb.storage.from(bucket||EDL_BUCKET).createSignedUrls(need.slice(k,k+200),3600)); for(const x of d) if(x.signedUrl) lbSigned[x.path]=x.signedUrl; } }
   catch(e){ $('lbMsg').textContent='Impossible d’afficher les photos : '+errText(e); return; } }
  lbShow();
 }
 function lbShow(){
  if(!lbList||!lbList.length) return; const it=lbList[lbI], src=it.big||lbSigned[it.path], t=++lbTok;
- $('lbC').textContent=(lbI+1)+' / '+lbList.length; $('lbImg').alt=it.name||'Photo'; $('lbImg').removeAttribute('src');
- if(!src){ $('lbMsg').textContent='Impossible d’afficher cette photo.'; return; }
+ $('lbC').textContent=(lbI+1)+' / '+lbList.length+(it.doc&&it.name?' · '+it.name:''); $('lbImg').alt=it.name||'Photo'; $('lbImg').removeAttribute('src');
+ const pdf=!!it.pdf; $('lbO').hidden=!(it.doc&&src); if(it.doc&&src) $('lbO').href=src; $('lbImg').hidden=pdf; $('lbPdf').hidden=!pdf; if(!pdf) $('lbPdf').removeAttribute('src');
+ if(!src){ $('lbMsg').textContent='Impossible d’afficher ce fichier.'; return; }
+ if(pdf){ /* le PDF est chargé en mémoire puis affiché : pas de dépendance aux en-têtes du stockage */
+  $('lbMsg').textContent='Chargement…'; $('lbPdf').removeAttribute('src');
+  fetch(src).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.blob(); }).then(b=>{ if(t!==lbTok) return; if(lbBlob) URL.revokeObjectURL(lbBlob); lbBlob=URL.createObjectURL(new Blob([b],{type:'application/pdf'})); $('lbPdf').src=lbBlob; $('lbMsg').textContent=''; })
+   .catch(e=>{ if(t===lbTok){ $('lbPdf').hidden=true; $('lbMsg').textContent='Impossible d’afficher ce PDF : '+(e&&e.message||e); } }); return; }
  $('lbMsg').textContent='Chargement…'; $('lbImg').onload=()=>{ if(t===lbTok) $('lbMsg').textContent=''; }; $('lbImg').src=src;
- for(const d of [1,-1]){ const n=lbList[(lbI+d+lbList.length)%lbList.length], u=n&&(n.big||lbSigned[n.path]); if(u) new Image().src=u; }
+ for(const d of [1,-1]){ const n=lbList[(lbI+d+lbList.length)%lbList.length], u=n&&!n.pdf&&(n.big||lbSigned[n.path]); if(u) new Image().src=u; }
 }
 function lbStep(d){ if(!lbList||lbList.length<2) return; lbI=(lbI+d+lbList.length)%lbList.length; lbShow(); }
 $('lbP').addEventListener('click',e=>{ e.stopPropagation(); lbStep(-1); }); $('lbN').addEventListener('click',e=>{ e.stopPropagation(); lbStep(1); });
@@ -1995,7 +2000,10 @@ const blockStatusSoon=()=>setTimeout(blockStatus,0);
 $('fm').addEventListener('click',async e=>{ const nd=e.target.closest('.bdDel'); if(nd){ const k=nd.dataset.k; if(!confirm('Retirer ce document ?')) return; try{ ok(await sb.from(BLD_DOCS[k].table).delete().eq('id',nd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([nd.dataset.p]); toast('Document retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } bdLoad(k); return; }
  const pd=e.target.closest('.plDel'); if(pd){ if(!confirm('Retirer ce plan ?')) return; try{ ok(await sb.from('unit_plan').delete().eq('id',pd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([pd.dataset.p]); toast('Plan retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } planLoad(); return; }
  const dl=e.target.closest('.ixLetDel'); if(dl){ if(!confirm('Retirer ce courrier d’indexation de l’historique ?')) return; try{ ok(await sb.from('tenant_index_letter').delete().eq('id',dl.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([dl.dataset.p]); toast('Courrier retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } ixHistLoad(); return; }
- const bt=e.target.closest('#ixLetOpen,.ixLetV,.plV'); if(!bt) return; const w=window.open('','_blank');
+ const pv=e.target.closest('.plV'); if(pv){ /* plans et documents : carrousel, comme les photos (PDF affichés dans la visionneuse) */
+  const bs=[...pv.closest('.pebf').parentElement.querySelectorAll('.plV')], L=bs.map(b=>{ const f=b.closest('.pebf').querySelector('.fn'); return {path:b.dataset.p,name:f?f.textContent:'',doc:1,pdf:/\.pdf$/i.test(b.dataset.p)}; });
+  lbOpen(L,Math.max(0,bs.indexOf(pv)),DOC_BUCKET,'Documents'); return; }
+ const bt=e.target.closest('#ixLetOpen,.ixLetV'); if(!bt) return; const w=window.open('','_blank');
  try{ const x=ok(await sb.storage.from(DOC_BUCKET).createSignedUrl(bt.dataset.p,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); toast('Fichier introuvable : '+(err&&err.message||err)); } });
 $('fm').addEventListener('input',blockStatusSoon); $('fm').addEventListener('input',()=>setTimeout(idxFigDraw,0)); $('fm').addEventListener('click',()=>setTimeout(idxFigDraw,0)); $('fm').addEventListener('change',blockStatusSoon); $('fm').addEventListener('click',blockStatusSoon);
 const openErrBlocks=()=>{ for(const blk of document.querySelectorAll('.blk.shut')) if([...blk.querySelectorAll('.e')].some(e=>e.textContent.trim())) setBlock(blk,false); };
