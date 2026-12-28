@@ -2345,7 +2345,7 @@ async function leaseLong(L){
   deposit:()=>{ if(!dep) return [{n:1,r:[['Aucune garantie locative n’est demandée pour le présent bail.']]}];
    const mo=rent>0?Math.round(v.deposit_amount/rent):0;
    return [{n:1,r:[['En vue d’assurer le respect de ses obligations, le bailleur et le preneur conviennent que le preneur constitue une garantie locative de '],...(mo>0?[V((NUM_W[mo]||String(mo))+'\u00a0mois'),[' de loyer, soit la somme de ']]:[]),V(lgEur(v.deposit_amount)),['. Sans constitution de cette garantie préalable, le preneur ne pourra entrer dans les lieux.']]},
-    {n:1,r:[['Le preneur verse cette garantie sur un compte individualisé numéro '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[', bloqué à son nom. Les intérêts sont capitalisés au profit du preneur.']]},
+    {n:1,r:[['Le preneur verse cette garantie sur le compte caution numéro '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[' au nom de '],V(L.depName||'…'),['. Les intérêts sont capitalisés au profit du preneur.']]},
     {n:1,r:[['Le bailleur dispose d’un privilège sur l’actif du compte pour tout montant résultant de l’inexécution totale ou partielle des obligations du preneur.']]},
     {n:1,r:[['Il est interdit au preneur d’affecter la garantie au paiement des loyers ou des charges.']]}]; },
   expert:()=>[{r:[['Les parties désignent d’un commun accord, en qualité d’Expert pour cette mission : '],V(ex?ex.name:'…'),[', ou son représentant.'],...(ex&&ex.website?[[' Le montant des honoraires pour la réalisation de l’état des lieux dont question est disponible sur le site '],V(ex.website,0),['.']]:[])]}]};
@@ -2374,7 +2374,7 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
  if(!L.rentIban) m.push(['Entité juridique','compte bancaire pour le paiement du loyer']);
  if(!L.u.rent_reference) m.push(['Finance (unité)','communication structurée']);
  const lng=v.lease_type==='Bail Longue Durée (9 Ans)';
- if(dep&&!lng&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
+ if(dep&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
  if(lng){ if(!roomsOf(L.u.id).length) m.push(['Composition (unité)','pièces du logement']);
   if(!L.u.peb) m.push(['Unité','classe PEB']); else if(L.u.peb!=='NA'&&!L.u.peb_date) m.push(['Unité','date du certificat PEB']);
   if(!metersOf(L.u.id).length&&!L.u.meters_not_applicable) m.push(['Compteurs (unité)','numéros des compteurs']);
