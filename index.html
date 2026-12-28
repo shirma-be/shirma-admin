@@ -1061,7 +1061,7 @@ const MODULES=[
   fields:[
    {k:'name',l:'Identité Juridique',req:1,w:1},
    {k:'legal_form',l:'Statut juridique',select:['Personne physique','SRL','SA','SC','SNC','SComm','ASBL','Fondation','Entreprise individuelle','SAS','SARL'],other:1,otherL:'Autre statut…',otherPh:'Statut juridique'},
-   {k:'enterprise_number',l:'Numéro entreprise',ph:'0123.456.749',hint:'10 chiffres (BCE)',im:'numeric',
+   {k:'enterprise_number',l:'Numéro entreprise',ph:'0123.456.749',hint:'10 chiffres (BCE)',im:'numeric',skip:()=>($('f_legal_form')?.value||'')==='Personne physique',
     norm:v=>{const d=digits(v);return d.length===10&&bceOk(d)?bceFmt(d):d.length===9?d:v;},
     check:v=>{const d=digits(v);return d.length===9||bceOk(d)?'':'Numéro invalide : 10 chiffres commençant par 0 ou 1, avec un contrôle valide.';}},
    {k:'street',l:'Rue',w:1},{k:'street_number',l:'Numéro'},{k:'box',l:'Boîte'},
