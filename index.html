@@ -857,12 +857,12 @@ function renderLease(r){
  $('renonDate').addEventListener('input',e=>{ e.target.value=dateFmt(e.target.value.replace(/\D/g,'').slice(0,8)); const v=e.target.value.trim(); $('renonDateE').textContent=v&&(v.length<10||!dateIso(v))?'Date invalide : utilisez JJ/MM/AAAA.':''; renonInfo(); });
  if($('finOut')) $('finOut').addEventListener('input',renonInfo); renonInfo();
 }
-/* bail courte durée : renon au plus tard 3 mois avant la date de sortie (échéance), sinon reconduction d'un an */
+/* bail courte durée : renon au plus tard 3 mois avant la date de sortie (échéance), sinon bail de 9 ans depuis l'entrée */
 function renonInfo(){ const el=$('renonInfo'); if(!el) return; const t=$('finLease')?.value, out=dateIso($('finOut')?.value||'');
  if(t!=='Bail Courte Durée (1 An)'||!out){ el.hidden=true; return; }
- const lim=addMonths(out,-3), post=dateIso($('renonDate').value.trim()); el.hidden=false;
- el.innerHTML=!post?'Bail courte durée : le renon doit être posté au plus tard le <b>'+esc(dateIn(lim))+'</b> pour une sortie le '+esc(dateIn(out))+' ; sinon le bail est reconduit.':
-  post<=lim?'Renon dans le délai : sortie le <b>'+esc(dateIn(out))+'</b>.':'<span style="color:#b91c1c">Renon posté après le '+esc(dateIn(lim))+' (3 mois avant l’échéance) : le bail est reconduit jusqu’au '+esc(dateIn(leaseEnd(addDays(out,1),t)))+'.</span>'; }
+ const lim=addMonths(out,-3), post=dateIso($('renonDate').value.trim()), st=dateIso($('finDate')?.value||''); el.hidden=false;
+ el.innerHTML=!post?'Bail courte durée : le renon doit être posté au plus tard le <b>'+esc(dateIn(lim))+'</b> pour une sortie le '+esc(dateIn(out))+' ; sinon il devient un bail de 9 ans.':
+  post<=lim?'Renon dans le délai : sortie le <b>'+esc(dateIn(out))+'</b>.':'<span style="color:#b91c1c">Renon posté après le '+esc(dateIn(lim))+' (3 mois avant l’échéance) : le bail devient un bail de 9 ans'+(st?' à compter du '+esc(dateIn(st))+', jusqu’au '+esc(dateIn(leaseEnd(st,'Bail Longue Durée (9 Ans)'))):'')+'.</span>'; }
 /* Nom des documents déposés, selon la nomenclature STRAPS_GROUP V2 (docName) : type, date réelle connue (sinon 0000.00.00), unité, noms de famille */
 const TEN_DOC_NM={lease:['','sign'],reg:['ENREGISTREMENT_BAIL'],mission:['ORDRE_MISSION_ETAT_DES_LIEUX_ENTREE','edl'],edl:['ETAT_DES_LIEUX_ENTREE','edl'],
  energy:['REPRISE_ENERGIES_ELECTRICITE_GAZ','edl'],water:['CHANGEMENT_USAGER_EAU','edl'],renon:['RENON','post'],renonEnv:['RENON','post','ENVELOPPE'],
@@ -1608,7 +1608,7 @@ function renderFin(r){
  { const R=[['finLease'],['finDate','finOut'],['finRent','finChg'],['finTotal','finDue'],0,['finNotice','finIndem','finIndemAmt'],0,['finMonths','finDep'],0,['finExp'],['finEdlDate','finEdlTime'],0,['finSignAt','finSign']];
    const fs=R.map(x=>{ if(!x){ const d=document.createElement('div'); d.className='bsep'; return d; } const d=document.createElement('div'); d.className='br'; d.style.setProperty('--n',x.length); for(const id of x) d.append($(id).closest('.f')); return d; });
    B.append(...fs); B.insertAdjacentHTML('beforeend','<div class="bsep"></div>'+lgHtml()); lgWire();
-   fs[5].insertAdjacentHTML('afterend','<p class="s" id="finShortH" hidden style="grid-column:1/-1;margin:-4px 0 0">Bail courte durée : pas de préavis libre. Le renon (par le bailleur ou le preneur) doit être envoyé au plus tard 3 mois avant la date de sortie ; sinon le bail est reconduit automatiquement.</p>'); }
+   fs[5].insertAdjacentHTML('afterend','<p class="s" id="finShortH" hidden style="grid-column:1/-1;margin:-4px 0 0">Bail courte durée : le renon (par le bailleur ou le preneur) doit être envoyé au plus tard 3 mois avant la date de sortie ; sinon le bail devient un bail de 9 ans à compter de la date d’entrée. Le preneur peut aussi partir plus tôt, avec 3 mois de préavis et une indemnité d’un mois de loyer.</p>'); }
  let outAuto=dateIn(leaseEnd(r?.move_in_date,r?.lease_type)||'');
  const outCalc=()=>{ const o=$('finOut'), nv=dateIn(leaseEnd(dateIso($('finDate').value),$('finLease').value)||''); if(nv){ if(!o.value.trim()||o.value===outAuto) o.value=nv; outAuto=nv; } finErr(); blockStatusSoon(); };
  $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
