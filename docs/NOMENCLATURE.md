@@ -1,6 +1,6 @@
 # Nomenclature des fichiers (STRAPS_GROUP V2)
 
-Référence : *Manuel de nomenclature STRAPS_GROUP, V2 du 25.12.2026* (document complet conservé hors du dépôt, dans les fichiers du projet : le site publie ce dossier).
+Références : *Manuel de nomenclature STRAPS_GROUP, V2 du 25.12.2026* et *Fiche nomenclature STRAPS_GROUP du 25.12.2026* (résumé d'une page, repris ci-dessous) (document complet conservé hors du dépôt, dans les fichiers du projet : le site publie ce dossier).
 Tout fichier **généré par l'application** (baux, conventions, courriers…) suit cette règle,
 via `docName()` dans `index.html`. Les documents **déposés** dans la fiche d'un locataire ou d'un candidat sont renommés à l'enregistrement (`tenDocName()`) ; les fichiers déjà enregistrés gardent leur nom.
 
@@ -39,3 +39,33 @@ Autres types du manuel pour les modèles à venir : `BAIL_DEFINITIF`, `ENREGISTR
 | Reprise énergies, eau (entrée) | `REPRISE_ENERGIES_ELECTRICITE_GAZ`, `CHANGEMENT_USAGER_EAU` | état des lieux |
 | Lettre de renon, enveloppe | `RENON`, `RENON_…_ENVELOPPE` | date de la poste |
 | Documents de sortie | `…_SORTIE` | inconnue : `0000.00.00` |
+
+## Fiche nomenclature (25.12.2026)
+
+`DATE_TYPE_CODE_NOMS_DESCRIPTION.pdf` — tout en majuscules, sans accents ni espaces ; `_` sépare les éléments ; le point sépare l'immeuble de l'unité.
+
+| Code | C'est quoi |
+|---|---|
+| 180_ASTRID, 182_ASTRID | Immeubles construits, 5 appartements et 4 garages chacun |
+| 184_ASTRID | Projet, 5 appartements et 4 garages |
+| 186_188_190_ASTRID | Projet, 3 maisons mitoyennes |
+| 148_ASTRID | Maison revendue, archives |
+| 124_NOUVELLE_ROUTE | Rampe d'accès derrière les terrains Astrid |
+| 2_INDUSTRIEL, 7_STATION, 25_VIGNES, 103_TERWAGNE, 105_FONTAINE, 239_IVOZ, 308_RAMIOUL | Autres immeubles |
+| SHIRMA, STRAPS, MATHIEU | Sociétés et documents personnels |
+| .COM, .11, .G1 | Communs, appartement 11, garage 1 |
+
+| Document | Date à prendre |
+|---|---|
+| Bail | Signature |
+| Acte | Date de l'acte |
+| Facture | Date de la facture |
+| Permis | Décision |
+| Seulement l'année connue | `2019.00.00` |
+| Aucune date, après avoir cherché et demandé | `0000.00.00` |
+
+Jamais la date du scan. Les anciens fichiers gardent leur nom. Locataires : noms de famille seulement (baux : première personne seulement, à la demande de Yannick le 28.12.2026). Énergies : sortant puis entrant.
+
+Exemples : `2023.01.27_CERTIFICAT_PEB_239_IVOZ.11_CLASSE_A.pdf`, `2016.03.09_RAPPORT_PREVENTION_INCENDIE_180_182_ASTRID.pdf`,
+`2021.05.10_OCTROI_PERMIS_URBANISME_184_186_188_190_ASTRID.pdf`, `2022.10.13_ACTE_AGE_STRAPS_ADAPTATION_STATUTS.pdf`,
+`2026.10.12_DECOMPTE_NOTARIAL_2_INDUSTRIEL_STRAPS_CREDIT_05_BELFIUS.pdf`.
