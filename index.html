@@ -1147,10 +1147,7 @@ const MODULES=[
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
    ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom',tenNbCls(r)); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
    ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join(''),'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p&&(p.email||p.phone)||null; }}],
-   ['Complet',tenOkHtml,'',{key:r=>tenComplete(r).length?1:0}],
-   
-   ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement','',{key:r=>r.candidate_id?'Candidature acceptée':'Encodé directement'}],
-   ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap',{key:r=>r.created_at||null}]],
+   ['Complet',tenOkHtml,'',{key:r=>tenComplete(r).length?1:0}]],
   keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
   figs:rs=>[[rs.length,'locataires']]}
 ];
