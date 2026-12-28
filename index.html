@@ -499,6 +499,12 @@ function unitMissing(u){
  return m;
 }
 function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
+/* fiche de l'immeuble complète : informations générales (champs obligatoires) et blocs documents obligatoires (au moins un document ou « Pas de documents ») */
+function bldOwnMissing(b){ const m=[], M=MODULES.find(x=>x.id==='immeubles');
+ if(M&&M.fields.some(f=>f.req&&(b[f.k]==null||String(b[f.k]).trim()===''))) m.push('informations générales');
+ for(const [k,c] of Object.entries(BLD_DOCS)) if(c.none&&!b[c.none]&&!((data.bldDocs||{})[k]||{})[b.id]) m.push(c.t);
+ return m; }
+const bldOwnOkHtml=b=>{ const m=bldOwnMissing(b); return okDot(!m.length,m.length?'Fiche de l’immeuble à compléter : '+m.join(', '):'Fiche de l’immeuble complète'); };
 async function loadBldDocs(){ const o={}; await Promise.all(Object.entries(BLD_DOCS).map(async([k,c])=>{ const m={}; try{ for(const r of ok(await sb.from(c.table).select('building_id'))) m[r.building_id]=(m[r.building_id]||0)+1; }catch(e){} o[k]=m; })); data.bldDocs=o; }
 /* situation du locataire : pastille orange = en renon, bleue = bail signé mais pas encore entré */
 /* couleur du nom dans la liste : en renon (orange), bail signé pas encore entré (bleu), en cours (vert) ; sorti : neutre */
@@ -1128,7 +1134,7 @@ const MODULES=[
    {k:'barrier_code',l:'Code Barrière',max:40,opt:1,hint:'Facultatif'}],
   more:['photo_file','photo_thumb','architect_none','fire_none','technical_none','expertise_none','surveyor_none','permit_none','police_none'], extra:{render:r=>{ renderPhoto(r); $('extra').innerHTML=bdHtml(); bdInit(r); }, after:savePhoto}, onDelete:dropPhoto,
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
-   ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Complet',bldOkHtml,'',{key:r=>(data.unites||[]).some(u=>u.building_id===r.id)&&!bldMissing(r).length?0:1}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
+   ['IPI',r=>nb(r,r.building_code),'nowrap'],['Fiche',bldOwnOkHtml,'',{key:r=>bldOwnMissing(r).length?1:0}],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Complet',bldOkHtml,'',{key:r=>(data.unites||[]).some(u=>u.building_id===r.id)&&!bldMissing(r).length?0:1}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country',r=>entName(r.legal_entity_id)],
   figs:rs=>{ const us=(data.unites||[]).filter(u=>u.unit_type!=='Commun'), st=us.map(unitStatus); return [[rs.length,'immeubles (IP-I)'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[us.length,'unités (IP-U)'],[st.filter(x=>x==='Loué').length,'louées'],[st.filter(x=>x&&x.startsWith('A Louer')).length,'à louer'],[st.filter(x=>x==='Inactif').length,'inactives']]; }},
  {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales IP-U', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
@@ -1333,7 +1339,7 @@ function renderHome(){
 // le nom / code principal de chaque ligne est un bouton encadré qui ouvre la fiche
 const nb=(r,t,c)=>'<button type="button" class="nb'+(c?' '+c:'')+'" data-edit="'+esc(r.id)+'" title="Modifier '+esc(t||'')+'"><span class="t">'+esc(t||'—')+'</span><span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
 /* pastille d'une unité alignée verticalement sur la colonne « Complet » de l'immeuble */
-function alignUnitOk(){ for(const u of document.querySelectorAll('.uit .uok')){ const tr=u.closest('tr'), row=tr&&tr.previousElementSibling, ref=row&&row.querySelector('.okc'), it=u.closest('.uit');
+function alignUnitOk(){ for(const u of document.querySelectorAll('.uit .uok')){ const tr=u.closest('tr'), row=tr&&tr.previousElementSibling, ref=row&&[...row.querySelectorAll('.okc')].pop(), it=u.closest('.uit');
   if(!ref||!it){ u.style.removeProperty('--okx'); continue; } it.style.setProperty('--okx',(ref.getBoundingClientRect().left-it.getBoundingClientRect().left-it.clientLeft)+'px'); it.style.setProperty('--okr','auto');
   const inf=it.querySelector(':scope>span:not(.ust):not(.uok):not(.pen)'); if(inf){ inf.style.paddingRight=''; const ov=inf.getBoundingClientRect().right-ref.getBoundingClientRect().left+10; if(ov>0) inf.style.paddingRight=ov+'px'; } } }
 addEventListener('resize',()=>alignUnitOk());
