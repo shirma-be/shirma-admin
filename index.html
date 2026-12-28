@@ -194,6 +194,7 @@ main.band{padding-bottom:96px}
 .uit{position:relative}.uit>span:not(.ust):not(.uok):not(.pen){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}.uit .ust{display:block;box-sizing:border-box;width:100%;text-align:center;padding:0 6px;border:2px solid transparent;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}.uit .ust-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d!important}.uit .ust-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12!important}.uit .ust-lb{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d!important}.uit .ust-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a!important}.uit .okc{font-size:13px;color:#fff}.uit .uok{position:absolute;top:50%;transform:translateY(-50%);left:var(--okx,auto);right:var(--okr,44px)}
 #ixDlg{border:1px solid var(--line);border-radius:12px;padding:0;width:min(720px,96vw);max-height:90vh}#ixDlg::backdrop{background:rgba(15,23,42,.45)}#ixF{padding:20px 22px;display:grid;gap:12px}#ixF h2{font:600 19px Outfit,sans-serif;margin:0}#ixF footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}#ixF footer .sp{flex:1}#ixF .f{display:grid;gap:4px}#ixF [hidden]{display:none}
 .ixCalc{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}.ixR{display:flex;justify-content:space-between;gap:12px;font-size:14px}.ixR b{white-space:nowrap}.ixR.ixH{font-size:12px;color:var(--mut,#55606e)}.ixR.ixH b{font-weight:500}.ixR.tot{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:15px}.ixN{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mut,#55606e)}
+.tplR{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.tplR:first-child{border-top:0}.tplN{display:flex;flex-direction:column;gap:2px}.tplA{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tplR .drop,.tplR .e,.tplR .tplW{grid-column:1/-1}.tplR .drop.busy{opacity:.5;pointer-events:none}.tplW{color:#b45309;font-weight:600}.tplHelp{margin-top:14px}.tplHelp summary{cursor:pointer;font-weight:600}.tplPhL{columns:2;margin:8px 0 0;padding-left:18px}.tplPhL code{color:#c00000;font-weight:600}
 .dblk{margin-top:8px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}.dblk .ixT{margin:0}.dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}.vpToday{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#2563eb;border-radius:999px;padding:1px 8px;margin-left:6px}.expLinks{flex-wrap:wrap!important}.expLinks .lnk{flex:none}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 </style>
@@ -257,6 +258,21 @@ main.band{padding-bottom:96px}
 <dialog id="ixDlg" aria-labelledby="ixT"><form method="dialog" id="ixF"><h2 id="ixT">Valider l’indexation</h2><div id="ixB"></div>
  <footer><button type="button" id="ixMail" disabled title="Disponible dans une prochaine étape">Envoyer le courrier</button><button type="button" id="ixPrev">Aperçu du courrier</button><span class="sp"></span><button type="button" id="ixC">Annuler</button><button type="button" class="pri" id="ixV">Valider l’indexation</button></footer></form></dialog>
 
+<div class="view" id="v-tpl" hidden>
+<section class="band top">
+ <div class="wrap">
+  <h1>Modèles</h1>
+  <p>Les modèles utilisés pour générer les documents. Téléchargez un modèle en Word, modifiez-le, puis déposez le fichier modifié : il est enregistré et utilisé pour les prochains documents.</p>
+ </div>
+</section>
+<main class="band"><div class="wrap">
+ <section class="blk dblk"><h2 class="blkh">Modèles de Baux</h2>
+ <p class="dsub">Dans Word, les textes en rouge entre accolades, comme {{start}}, sont remplacés par les données de la fiche. Les lignes [[BLOC : …]] sont des textes automatiques (garantie, charges, compteurs…) : vous pouvez les déplacer ou les supprimer, mais pas les modifier. Gardez le style « Titre 1 » pour les titres d’articles ; un paragraphe qui commence par « § » est numéroté automatiquement, une ligne qui commence par « • » est une puce.</p>
+ <div id="tplList"></div>
+ <details class="tplHelp"><summary>Données disponibles dans les modèles</summary><div id="tplPh"></div></details>
+ </section>
+</div></main>
+</div>
 <div class="view" id="v-mod" hidden>
 <section class="band top">
  <div class="wrap">
@@ -2373,59 +2389,18 @@ function leaseData(){
   entName:(phys(ent)&&ent.admin_name)||ent.name||'', depName:depEnt?((phys(depEnt)&&depEnt.admin_name)||depEnt.name||''):'', entTel:ent.mobile_phone||ent.phone||'', entMail:ent.email||'', signer:ent.admin_name||''};
 }
 /* Convention d'occupation précaire (Garage) — d'après le modèle fourni */
-function leaseGarage(L){
- const P=[], p=(...r)=>P.push({runs:r}), h=x=>P.push({runs:[[x,1]],h:true}), bl=(...r)=>P.push({runs:r,b:true}), V=(x,bd=0)=>[x,bd,1], gap=()=>P.push({gap:true});
- const {v,u}=L, n=v.notice_months||2, rent=v.rent_amount, dep=v.deposit_amount;
- h('1. Objet de l’occupation');
- p(['Le bailleur met à disposition de l’occupant une surface de garage intérieur située '],V(L.addr||'…'),[' pour l’emplacement '],V(L.box||u.unit_code||'…'),['.']);
- p(['Ce local ne dispose d’aucune installation sanitaire et ne pourra être utilisé que comme garage. Il est strictement interdit d’y établir tout logement ou d’y exercer une activité incompatible avec sa destination.']);
- p(['Il n’existe aucun lien juridique entre la location de l’emplacement de parking intérieur et la location de l’appartement. Il s’agit d’une location distincte ; toutefois, le garage ne pourra être conservé en cas de fin de la location de l’appartement.']);
- h('2. Durée et résiliation');
- p(['La présente convention débute le '],V(lgDmy(v.move_in_date),1),['.']);
- p(['Elle prendra fin lorsque l’une ou l’autre des parties en fera la demande par lettre recommandée, moyennant un préavis '+(n===1?'d’':'de ')],V((NUM_W[n]||String(n))+'\u00a0mois'),['.']);
- p(['La convention ne pourra faire l’objet d’aucun renouvellement tacite. L’occupant s’engage, le cas échéant, à libérer les lieux et à les restituer dans leur état initial dans le délai imparti.']);
- h('3. Accès aux lieux');
- p(['L’occupant pourra accéder librement au garage à toute heure avec son véhicule par la porte sectionnelle avec 1 télécommande fournie, à la condition expresse de :']);
- bl(['ne pas occasionner de nuisances sonores, olfactives ou visuelles,']); bl(['respecter la tranquillité des occupants des appartements voisins,']); bl(['ne pas utiliser les lieux pour une activité commerciale, industrielle ou de bricolage bruyant.']); gap();
- h('4. État des lieux et propreté');
- p(['Un état des lieux sera établi contradictoirement à l’entrée et à la sortie du garage, et signé par les deux parties.']);
- p(['L’occupant s’engage à restituer les lieux propres, exempts de tout déchet, avec les huisseries et installations intactes et en parfait état.']);
- h('5. Assurance et responsabilité');
- p(['L’occupant s’engage à informer son assureur et à être couvert par une assurance responsabilité civile incluant les risques d’incendie liés à l’occupation du garage. Une preuve de cette couverture devra être fournie au bailleur sur simple demande.']);
- p(['L’occupant assume l’entière responsabilité de tout dommage causé aux tiers, aux véhicules voisins ou aux parties communes situées dans ou autour du garage.']);
- p(['Le garage étant un espace commun accessible à plusieurs utilisateurs disposant des mêmes droits d’accès, le bailleur décline toute responsabilité en cas de vol, tentative de vol, dégradation, vandalisme ou tout autre fait dommageable survenant dans le garage ou affectant les biens de l’occupant. L’occupant reconnaît utiliser les lieux sous sa seule responsabilité et s’engage à prendre toutes les mesures utiles pour assurer la protection de ses biens.']);
- h('6. Redevance');
- p(['En contrepartie du droit d’occupation précaire, l’occupant paiera anticipativement une redevance mensuelle de '],V(Number.isFinite(rent)?lgEur(rent):'…',1),...(L.ch>0?[[', à laquelle s’ajoutent '],V(lgEur(L.ch),1),[' de charges, soit '],V(lgEur(r2((rent||0)+L.ch)),1),[' par mois']]:[]),[', indexée selon les règles en vigueur.']);
- p(['Le paiement sera effectué '],...(v.rent_due_day?[['au plus tard le '],V(v.rent_due_day===1?'1er':String(v.rent_due_day)),[' de chaque mois ']]:[]),['sur le compte '],V(L.rentIban?lIban(L.rentIban):'…',1),[' du bailleur, dès la signature de la présente convention.']);
- if(u.rent_reference) p(['Communication pour le paiement du loyer : il faut utiliser la communication structurée '],V(lOgm(u.rent_reference),1),['.']);
- h('7. Consommations électriques');
- p(['Les consommations électriques sont intégralement à charge de l’occupant, via le décompteur situé dans le coffret à disjoncteurs des parties communes.']);
- p(['Le relevé sera effectué annuellement, l’index de départ étant celui constaté à la signature de la présente convention.']);
- h('8. Modifications et entretien');
- p(['Aucune modification ne pourra être apportée aux lieux sans l’accord écrit et préalable du bailleur.']);
- p(['L’occupant s’engage à utiliser le garage en bon père de famille et à signaler immédiatement toute anomalie nécessitant l’intervention d’un professionnel du bâtiment.']);
- h('9. Exclusivité');
- p(['La présente convention porte exclusivement sur la surface du garage et ne concerne en aucun cas les abords du bâtiment ou les parties non expressément visées.']);
- h('10. Sanctions en cas de manquement');
- p(['En cas de non-respect des obligations prévues par la présente convention, le bailleur pourra en demander la résiliation immédiate, sans préjudice de tous dommages et intérêts.']);
- h('11. Garantie');
- if(v.no_deposit||!(dep>0)) p(['Aucune garantie n’est demandée pour la présente convention.']);
- else { p(['En garantie de la bonne exécution de ses obligations, l’occupant remettra au bailleur une garantie de '],V(lgEur(dep),1),[', déposée sur le compte de garantie '],V(u.deposit_iban?lIban(u.deposit_iban):'…',1),[' au nom de '],V(L.depName||'…'),['.']);
-  p(['Cette garantie, capital et intérêts compris, sera restituée à la fin de l’occupation après vérification de l’état des lieux de sortie.']); }
- h('12. Protection des données et loi caméras');
- p(['Le bailleur a installé des caméras de surveillance dans les parties communes de l’immeuble afin de protéger les locataires d’éventuelles intrusions, vols ou autres. Ces caméras sont installées conformément à la loi du 21 mars 2007 réglant l’installation et l’utilisation des caméras de surveillance. Ces caméras sont déclarées aux services de police et sont signalées par l’intermédiaire de pictogrammes comme l’exige la législation.']);
- p(['En signant la présente convention, le preneur marque son accord à ce que le bailleur crée un groupe WhatsApp réunissant les locataires de l’immeuble, utilisant ce faisant des données à caractère personnel. Le preneur marque explicitement son accord et consent à l’utilisation de ses données personnelles (nom, prénom, numéro de téléphone), conformément au règlement général sur la protection des données (2016/679) et à la loi du 30 juillet 2018.']);
- return {title:'Convention d’occupation précaire (Garage)', paras:P};
-}
 /* Bail de résidence principale longue durée (9 ans) — texte du modèle dans modeles/bail-longue-duree.json,
    annexe 1 (note explicative du Gouvernement wallon) dans modeles/annexe1-bail-habitation-wallonie.json ; {{clé}} = donnée de la fiche (en rouge dans l'aperçu) */
-const tplJson={}; const tplGet=f=>tplJson[f]||(tplJson[f]=fetch(f,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('Modèle introuvable ('+f+').'); return r.json(); }).catch(e=>{ delete tplJson[f]; throw e; }));
+const tplJson={}, tplOrig=f=>fetch(f,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('Modèle introuvable ('+f+').'); return r.json(); });
+/* modèle modifié via Word (table lease_template) prioritaire sur le modèle d'origine */
+const tplGet=f=>tplJson[f]||(tplJson[f]=(Object.values(LEASE_JSON).includes(f)?sb.from('lease_template').select('content').eq('file',f).maybeSingle().then(r=>r.data&&r.data.content||null,()=>null):Promise.resolve(null)).then(c=>c||tplOrig(f)).catch(e=>{ delete tplJson[f]; throw e; }));
 const roomTxt=u=>roomsOf(u.id).map(x=>{ const q=x.quantity||1, t=String(x.room_type).replace(/^SDB/,'salle de bain').toLowerCase(); return q>1?q+' '+t.replace(/^(\S+?)(?<![sx])(\s|$)/,'$1s$2'):'1 '+t; }).join(', ');
 async function leaseLong(L){
  const D=await tplGet(LEASE_JSON[L.v.lease_type]||'modeles/bail-longue-duree.json'), {v,u}=L, P=[], dep=!v.no_deposit&&v.deposit_amount>0, rent=v.rent_amount;
  const ex=(data.experts||[]).find(x=>x.id===v.inspection_expert_id), ms=metersOf(u.id), rooms=roomTxt(u);
  const val={addr:L.addr||'…',unit:u.unit_code||'…',rooms:rooms||'…',pebDate:lgDmy(u.peb_date),pebNum:u.peb_number||'…',pebClass:u.peb==='NA'?'non applicable':u.peb||'…',start:lgDmy(v.move_in_date),end:lgDmy(v.move_out_date),
-  rent:Number.isFinite(rent)?lgEur(rent):'…',due:v.rent_due_day?(v.rent_due_day===1?'1er':String(v.rent_due_day)):'…',iban:L.rentIban?lIban(L.rentIban):'…',place:v.lease_signed_place||'…',signDate:lgDmy(v.lease_signed_date)};
+  rent:Number.isFinite(rent)?lgEur(rent):'…',due:v.rent_due_day?(v.rent_due_day===1?'1er':String(v.rent_due_day)):'…',iban:L.rentIban?lIban(L.rentIban):'…',place:v.lease_signed_place||'…',signDate:lgDmy(v.lease_signed_date),
+  box:L.box||u.unit_code||'…',notice:(n=>n===1?'d’un\u00a0mois':'de '+(NUM_W[n]||String(n))+'\u00a0mois')(v.notice_months||2)};
  const runs=t=>String(t).split(/(\{\{\w+\}\})/).filter(Boolean).map(x=>{ const m=/^\{\{(\w+)\}\}$/.exec(x); return m?[val[m[1]]??'…',1,1]:[x]; });
  const V=(x,bd=1)=>[x,bd,1];
  const blocks={
@@ -2446,15 +2421,115 @@ async function leaseLong(L){
    return [{r:[['En garantie de la bonne exécution de leurs obligations, les preneurs verseront, avant la remise des clés, une somme de '],V(lgEur(v.deposit_amount)),[' acceptée en guise de garantie locative.']]},
     {r:[['Cette garantie sera placée sur le compte caution numéro '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[' au nom de '],V(L.depName||'…'),[', capital et intérêts réservés. Elle sera restituée aux preneurs à l’expiration de la convention, après qu’ils auront justifié de la complète exécution de leurs obligations envers le bailleur.']]}]; },
   expertHall:()=>[{r:[['Les parties font dresser contradictoirement par un expert un état des lieux détaillé et à frais communs (à concurrence de 50 % pour les preneurs et 50 % pour le bailleur). Cet état des lieux est dressé à l’entrée dans les lieux, soit le premier jour d’occupation, par '],V(ex?ex.name:'…'),[', expert immobilier'],...(ex&&(ex.email||ex.phone)?[[' ('],V([ex.email,ex.phone].filter(Boolean).join(', '),0),[')']]:[]),['. Il est annexé au présent bail et est également soumis à enregistrement.']]}],
+  garageRent:()=>[{r:[['En contrepartie du droit d’occupation précaire, l’occupant paiera anticipativement une redevance mensuelle de '],V(val.rent),...(L.ch>0?[[', à laquelle s’ajoutent '],V(lgEur(L.ch)),[' de charges, soit '],V(lgEur(r2((rent||0)+L.ch))),[' par mois']]:[]),[', indexée selon les règles en vigueur.']]}],
+  garagePay:()=>[{r:[['Le paiement sera effectué '],...(v.rent_due_day?[['au plus tard le '],V(val.due,0),[' de chaque mois ']]:[]),['sur le compte '],V(val.iban),[' du bailleur, dès la signature de la présente convention.']]}],
+  ogmGarage:()=>u.rent_reference?[{r:[['Communication pour le paiement du loyer : il faut utiliser la communication structurée '],V(lOgm(u.rent_reference)),['.']]}]:[],
+  garageDeposit:()=>dep?[{r:[['En garantie de la bonne exécution de ses obligations, l’occupant remettra au bailleur une garantie de '],V(lgEur(v.deposit_amount)),[', déposée sur le compte de garantie '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[' au nom de '],V(L.depName||'…',0),['.']]},
+    {r:[['Cette garantie, capital et intérêts compris, sera restituée à la fin de l’occupation après vérification de l’état des lieux de sortie.']]}]:[{r:[['Aucune garantie n’est demandée pour la présente convention.']]}],
   expert:()=>[{r:[['Les parties désignent d’un commun accord, en qualité d’Expert pour cette mission : '],V(ex?ex.name:'…'),[', ou son représentant.'],...(ex&&ex.website?[[' Le montant des honoraires pour la réalisation de l’état des lieux dont question est disponible sur le site '],V(ex.website,0),['.']]:[])]}]};
  D.articles.forEach((a,i)=>{ P.push({runs:[[(i+1)+'. '+a.t,1]],h:true}); let k=0;
-  for(const q of a.p){ for(const x of (q.k?blocks[q.k]():[{n:q.n,r:runs(q.r)}])){ const r=x.n?[['§'+(++k)+' ',1],...x.r]:x.r; if(x.b) P.push({runs:r,b:true}); else P.push({runs:r}); }
-   if(q.k==='meters'||(q.k==='charges')) P.push({gap:true}); } });
+  for(const q of a.p){ for(const x of (q.k?(blocks[q.k]?blocks[q.k]():[]):[{n:q.n,b:q.b,r:runs(q.r)}])){ const r=x.n?[['§'+(++k)+' ',1],...x.r]:x.r; if(x.b) P.push({runs:r,b:true}); else P.push({runs:r}); }
+   if(q.k==='meters'||q.k==='charges'||q.gap) P.push({gap:true}); } });
  const an=D.annex?await tplGet(D.annex):null;
- return {title:D.title, paras:P, closing:runs(D.closing), annexList:D.annexList, annex:an};
+ return {title:D.title, paras:P, closing:D.closing?runs(D.closing):null, annexList:D.annexList, annex:an};
 }
-const LEASE_JSON={'Bail Longue Durée (9 Ans)':'modeles/bail-longue-duree.json','Bail Courte Durée (1 An)':'modeles/bail-courte-duree.json','Convention Hall':'modeles/convention-hall.json'};
-const LEASE_TPL={'Convention Garage':leaseGarage,'Bail Longue Durée (9 Ans)':leaseLong,'Bail Courte Durée (1 An)':leaseLong,'Convention Hall':leaseLong};
+const LEASE_JSON={'Convention Garage':'modeles/convention-garage.json','Bail Longue Durée (9 Ans)':'modeles/bail-longue-duree.json','Bail Courte Durée (1 An)':'modeles/bail-courte-duree.json','Convention Hall':'modeles/convention-hall.json'};
+const LEASE_TPL={'Convention Garage':leaseLong,'Bail Longue Durée (9 Ans)':leaseLong,'Bail Courte Durée (1 An)':leaseLong,'Convention Hall':leaseLong};
+/* ---------- Page Modèles : modèles de baux éditables dans Word (.docx) ---------- */
+const TPL_PH={addr:'adresse du bien',unit:'code de l’unité',box:'emplacement (garage)',rooms:'pièces de l’unité',pebDate:'date du certificat PEB',pebNum:'numéro PEB',pebClass:'classe PEB',start:'date d’entrée',end:'date de fin du bail',rent:'loyer mensuel',due:'jour de paiement du loyer',iban:'compte pour les loyers',notice:'préavis (ex. « de deux mois »)',place:'lieu de signature',signDate:'date de signature'};
+const TPL_BLK={ogm:'communication structurée du loyer',meters:'liste des compteurs',charges:'détail des charges',deposit:'garantie locative',depositHall:'garantie locative',expertHall:'expert pour l’état des lieux',expert:'expert pour l’état des lieux',garageRent:'redevance mensuelle et charges',garagePay:'modalités de paiement',ogmGarage:'communication structurée',garageDeposit:'garantie'};
+let tplRows=null;
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+const crc32=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+function zipStore(files){ const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+ for(const [name,str] of files){ const nm=enc.encode(name), d=enc.encode(str), c=crc32(d), h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint32(14,c,true); h.setUint32(18,d.length,true); h.setUint32(22,d.length,true); h.setUint16(26,nm.length,true);
+  const ch=new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint32(16,c,true); ch.setUint32(20,d.length,true); ch.setUint32(24,d.length,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,off,true);
+  parts.push(h,nm,d); cen.push(ch,nm); off+=30+nm.length+d.length; }
+ const csz=cen.reduce((a,x)=>a+x.byteLength,0), e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csz,true); e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,e],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}); }
+function tplDocx(D,label){ const x=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const run=(t,o={})=>'<w:r><w:rPr>'+(o.b?'<w:b/>':'')+(o.i?'<w:i/>':'')+(o.red?'<w:color w:val="C00000"/>':'')+(o.grey?'<w:color w:val="666666"/><w:sz w:val="18"/>':'')+'</w:rPr><w:t xml:space="preserve">'+x(t)+'</w:t></w:r>';
+ const txt=t=>String(t).split(/(\{\{\w+\}\})/).filter(Boolean).map(z=>/^\{\{\w+\}\}$/.test(z)?run(z,{b:1,red:1}):run(z)).join('');
+ const par=(inner,st)=>'<w:p>'+(st?'<w:pPr><w:pStyle w:val="'+st+'"/></w:pPr>':'')+inner+'</w:p>';
+ const B=[par(run(D.title),'Title'),
+  par(run('Modèle « '+label+' » — les textes en rouge entre accolades sont remplacés par les données de la fiche ; les lignes [[BLOC : …]] sont des textes automatiques. Ce paragraphe est ignoré à l’import.',{i:1,grey:1}))];
+ D.articles.forEach((a,i)=>{ B.push(par(run((i+1)+'. '+a.t),'Heading1')); let k=0;
+  for(const q of a.p){ if(q.k) B.push(par(run('[[BLOC : '+q.k+']]',{b:1,red:1})+run('  '+(TPL_BLK[q.k]||'texte automatique'),{i:1,red:1})));
+   else B.push(par((q.n?run('§'+(++k)+' ',{b:1}):'')+(q.b?run('• '):'')+txt(q.r)));
+   if(q.gap) B.push(par('')); } });
+ if(D.closing){ B.push(par(run('[[SIGNATURE]]',{b:1,red:1})+run('  formule finale avant les signatures',{i:1,red:1}))); B.push(par(txt(D.closing))); }
+ const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+ const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+W+'><w:body>'+B.join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
+ const sty='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles '+W+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="fr-BE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults>'+
+  '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'+
+  '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>'+
+  '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style></w:styles>';
+ return zipStore([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+  ['word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+  ['word/document.xml',doc],['word/styles.xml',sty]]); }
+async function zipText(file,want){ const buf=new Uint8Array(await file.arrayBuffer()), dv=new DataView(buf.buffer), dec=new TextDecoder(), out={}; let e=-1;
+ for(let i=buf.length-22;i>=Math.max(0,buf.length-66000);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+ if(e<0) throw new Error('ce fichier n’est pas un document Word (.docx)');
+ let p=dv.getUint32(e+16,true); const n=dv.getUint16(e+10,true);
+ for(let k=0;k<n;k++){ const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), fl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true), name=dec.decode(buf.subarray(p+46,p+46+fl));
+  if(want.includes(name)){ const d0=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true), raw=buf.subarray(d0,d0+csz);
+   out[name]=dec.decode(meth===0?raw:new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())); }
+  p+=46+fl+xl+cl; }
+ return out; }
+/* lit le .docx modifié et le retransforme en modèle ; renvoie {D, warn} ou lève une erreur lisible */
+async function tplFromDocx(file,orig){ const z=await zipText(file,['word/document.xml','word/styles.xml']); if(!z['word/document.xml']) throw new Error('document Word illisible');
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main', P=new DOMParser(), doc=P.parseFromString(z['word/document.xml'],'application/xml');
+ const heads=new Set(['heading1','titre1']), titles=new Set(['title','titre']);
+ if(z['word/styles.xml']){ const sd=P.parseFromString(z['word/styles.xml'],'application/xml');
+  for(const st of sd.getElementsByTagNameNS(W,'style')){ const id=(st.getAttributeNS(W,'styleId')||'').toLowerCase(), nm=(st.getElementsByTagNameNS(W,'name')[0]?.getAttributeNS(W,'val')||'').toLowerCase().replace(/\s/g,''), ol=st.getElementsByTagNameNS(W,'outlineLvl')[0]?.getAttributeNS(W,'val');
+   if(nm==='heading1'||nm==='titre1'||ol==='0') heads.add(id); if(nm==='title'||nm==='titre') titles.add(id); } }
+ const body=doc.getElementsByTagNameNS(W,'body')[0], paras=[...body.getElementsByTagNameNS(W,'p')].filter(pp=>!pp.parentNode||pp.parentNode.localName!=='txbxContent');
+ const D={title:'',articles:[],closing:null}, warn=[]; let cur=null, inClose=false, close=[], last=null;
+ for(const pp of paras){ let t=''; const walk=nd=>{ for(const c of nd.childNodes){ if(c.namespaceURI!==W) continue; if(c.localName==='t') t+=c.textContent; else if(c.localName==='tab') t+=' '; else if(c.localName==='br'||c.localName==='cr') t+=' '; else if(c.localName!=='pPr'&&c.localName!=='del'&&c.localName!=='rPr') walk(c); } }; walk(pp);
+  t=t.replace(/\s+/g,' ').trim();
+  const pPr=[...pp.childNodes].find(c=>c.localName==='pPr'), sid=(pPr&&[...pPr.childNodes].find(c=>c.localName==='pStyle')?.getAttributeNS(W,'val')||'').toLowerCase(), ol=pPr&&[...pPr.getElementsByTagNameNS(W,'outlineLvl')][0]?.getAttributeNS(W,'val');
+  if(!t){ if(last&&last.b) last.gap=1; last=null; continue; }
+  if(titles.has(sid)&&!D.title&&!cur){ D.title=t; continue; }
+  if(heads.has(sid)||ol==='0'){ if(inClose) throw new Error('un titre d’article se trouve après la ligne [[SIGNATURE]]'); cur={t:t.replace(/^\d+\s*[.)]\s*/,''),p:[]}; D.articles.push(cur); last=null; continue; }
+  if(/^\[\[\s*SIGNATURE\s*\]\]/i.test(t)){ inClose=true; continue; }
+  if(inClose){ close.push(t); continue; }
+  if(!cur) continue;
+  const bk=/^\[\[\s*BLOC\s*:\s*(\w+)\s*\]\]/i.exec(t);
+  if(bk){ const k=Object.keys(TPL_BLK).find(x=>x.toLowerCase()===bk[1].toLowerCase()); if(!k) throw new Error('bloc automatique inconnu : [[BLOC : '+bk[1]+']]'); last={k}; cur.p.push(last); continue; }
+  const q={}; let r=t; if(/^§\s*\d*\s*/.test(r)){ q.n=1; r=r.replace(/^§\s*\d*\s*/,''); } if(/^[•·▪◦\-–]\s+/.test(r)){ q.b=1; r=r.replace(/^[•·▪◦\-–]\s+/,''); }
+  if(!r) continue; q.r=r; cur.p.push(q); last=q; }
+ if(!D.title) D.title=orig.title; if(!D.articles.length) throw new Error('aucun titre d’article trouvé (style « Titre 1 »)');
+ if(close.length) D.closing=close.join(' '); else if(orig.closing) warn.push('ligne [[SIGNATURE]] absente : formule finale d’origine conservée'), D.closing=orig.closing;
+ const bad=new Set(); for(const s of [D.closing||'',...D.articles.flatMap(a=>a.p.map(q=>q.r||''))]) for(const m of s.matchAll(/\{\{\s*(\w+)\s*\}\}/g)) if(!TPL_PH[m[1]]) bad.add(m[1]);
+ if(bad.size) throw new Error('donnée inconnue : '+[...bad].map(x=>'{{'+x+'}}').join(', ')+' (voir « Données disponibles »)');
+ for(const a of D.articles) for(const q of a.p) if(q.r) q.r=q.r.replace(/\{\{\s*(\w+)\s*\}\}/g,'{{$1}}');
+ const ok0=new Set(orig.articles.flatMap(a=>a.p.filter(q=>q.k).map(q=>q.k))), now=new Set(D.articles.flatMap(a=>a.p.filter(q=>q.k).map(q=>q.k)));
+ const gone=[...ok0].filter(k=>!now.has(k)); if(gone.length) warn.push('bloc automatique retiré : '+gone.map(k=>TPL_BLK[k]).join(', '));
+ for(const k of ['source','annexList','annex']) if(orig[k]!=null) D[k]=orig[k];
+ return {D,warn}; }
+async function renderTpl(){ const box=$('tplList'); if(!box) return;
+ $('tplPh').innerHTML='<ul class="tplPhL">'+Object.entries(TPL_PH).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>';
+ if(!tplRows){ box.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ box.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
+ box.innerHTML=Object.entries(LEASE_JSON).map(([lab,f],i)=>{ const o=tplRows.find(x=>x.file===f);
+  return '<div class="tplR" data-f="'+esc(f)+'"><div class="tplN"><b>'+esc(lab)+'</b><span class="s">'+(o?'Modifié le '+esc(dateIn(o.updated_at.slice(0,10)))+(o.file_name?' ('+esc(o.file_name)+')':''):'Modèle d’origine')+'</span></div>'+
+   '<div class="tplA"><button type="button" class="tplDl">Télécharger (Word)</button>'+(o?'<button type="button" class="del tplRs">Revenir au modèle d’origine</button>':'')+'</div>'+
+   '<label class="drop sm" tabindex="0" aria-label="Déposer le modèle modifié : '+esc(lab)+'"><input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden><b>Déposez le modèle modifié (.docx)</b><span>ou cliquez pour le choisir</span></label><span class="e" role="alert"></span><span class="s tplW"></span></div>'; }).join('');
+ for(const row of box.querySelectorAll('.tplR')){ const f=row.dataset.f, lab=Object.keys(LEASE_JSON).find(k=>LEASE_JSON[k]===f), E=row.querySelector('.e'), Wn=row.querySelector('.tplW'), z=row.querySelector('.drop'), inp=z.querySelector('input');
+  row.querySelector('.tplDl').addEventListener('click',async()=>{ E.textContent=''; try{ const D=await tplGet(f); const a=document.createElement('a'); a.href=URL.createObjectURL(tplDocx(D,lab)); a.download='MODELE_'+lab.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').toUpperCase()+'.docx'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(e){ E.textContent='Téléchargement impossible : '+(e.message||e); } });
+  const take=async file=>{ E.textContent=''; Wn.textContent=''; if(!file) return; if(!/\.docx$/i.test(file.name)){ E.textContent='Déposez un fichier Word .docx (pas .doc ni PDF).'; return; }
+   z.classList.add('busy'); try{ const orig=await tplOrig(f), {D,warn}=await tplFromDocx(file,orig);
+    ok(await sb.from('lease_template').upsert({file:f,content:D,file_name:file.name,updated_at:new Date().toISOString()}));
+    delete tplJson[f]; tplRows=null; await renderTpl(); toast('Modèle « '+lab+' » enregistré ('+D.articles.length+' articles)');
+    if(warn.length){ const w=$('tplList').querySelector('.tplR[data-f="'+CSS.escape(f)+'"] .tplW'); if(w) w.textContent='Attention : '+warn.join(' ; ')+'.'; } }
+   catch(e){ E.textContent='Modèle non enregistré : '+(e.message||e)+'.'; } finally{ z.classList.remove('busy'); } };
+  inp.addEventListener('change',e=>{ take(e.target.files[0]); e.target.value=''; });
+  z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); inp.click(); } });
+  z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
+  z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); take(e.dataTransfer.files[0]); });
+  const rs=row.querySelector('.tplRs'); if(rs) rs.addEventListener('click',async()=>{ if(!confirm('Revenir au modèle d’origine pour « '+lab+' » ? Les modifications faites dans Word seront perdues.')) return;
+   try{ ok(await sb.from('lease_template').delete().eq('file',f)); delete tplJson[f]; tplRows=null; await renderTpl(); toast('Modèle d’origine rétabli'); }catch(e){ E.textContent='Échec : '+(e.message||e); } }); } }
 /* données manquantes pour le bail : signalées avant l'aperçu ou le téléchargement */
 function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount>0;
  if(!L.ent.id) m.push(['Immeuble','identité juridique (bailleur)']);
@@ -2602,12 +2677,12 @@ $('hiS').addEventListener('click',async()=>{ const d=$('hiM').value.replace(/\D/
  catch(err){ $('hiE').textContent='Échec : '+(err&&err.message||err); } finally{ $('hiS').disabled=false; } });
 
 /* ---------- Routing ---------- */
-$('navUser').insertAdjacentHTML('beforebegin',MODULES.filter(m=>!m.hidden).map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join(''));
+$('navUser').insertAdjacentHTML('beforebegin',MODULES.filter(m=>!m.hidden).map(m=>'<a class="l" href="#'+m.id+'" data-v="'+m.id+'">'+esc(m.title)+'</a>').join('')+'<a class="l" href="#modeles" data-v="tpl">Modèles</a>');
 function route(){
- const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, dash=!m&&h==='tableau-de-bord', v=m?m.id:dash?'dash':'accueil';
+ const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, dash=!m&&h==='tableau-de-bord', tpl=!m&&h==='modeles', v=m?m.id:dash?'dash':tpl?'tpl':'accueil';
  if(m!==mod){ if(busy) toast('Enregistrement en cours : la fiche se fermera à la fin.'); else closeCard(); $('q').value=''; }
  mod=m;
- $('v-accueil').hidden=!!m||dash; $('v-mod').hidden=!m; $('v-dash').hidden=!dash; if(dash) renderDash();
+ $('v-accueil').hidden=!!m||dash||tpl; $('v-mod').hidden=!m; $('v-dash').hidden=!dash; $('v-tpl').hidden=!tpl; if(dash) renderDash(); if(tpl) renderTpl();
  for(const a of document.querySelectorAll('.nav a.l')){ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
  if(m) renderMod();
  window.scrollTo(0,0);

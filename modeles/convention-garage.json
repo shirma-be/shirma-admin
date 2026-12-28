@@ -1,0 +1,152 @@
+{
+"title": "Convention d’occupation précaire (Garage)",
+"source": "Convention garage (modèle fourni le 28.12.2026)",
+"articles": [
+{
+"t": "Objet de l’occupation",
+"p": [
+{
+"r": "Le bailleur met à disposition de l’occupant une surface de garage intérieur située {{addr}} pour l’emplacement {{box}}."
+},
+{
+"r": "Ce local ne dispose d’aucune installation sanitaire et ne pourra être utilisé que comme garage. Il est strictement interdit d’y établir tout logement ou d’y exercer une activité incompatible avec sa destination."
+},
+{
+"r": "Il n’existe aucun lien juridique entre la location de l’emplacement de parking intérieur et la location de l’appartement. Il s’agit d’une location distincte ; toutefois, le garage ne pourra être conservé en cas de fin de la location de l’appartement."
+}
+]
+},
+{
+"t": "Durée et résiliation",
+"p": [
+{
+"r": "La présente convention débute le {{start}}."
+},
+{
+"r": "Elle prendra fin lorsque l’une ou l’autre des parties en fera la demande par lettre recommandée, moyennant un préavis {{notice}}."
+},
+{
+"r": "La convention ne pourra faire l’objet d’aucun renouvellement tacite. L’occupant s’engage, le cas échéant, à libérer les lieux et à les restituer dans leur état initial dans le délai imparti."
+}
+]
+},
+{
+"t": "Accès aux lieux",
+"p": [
+{
+"r": "L’occupant pourra accéder librement au garage à toute heure avec son véhicule par la porte sectionnelle avec 1 télécommande fournie, à la condition expresse de :"
+},
+{
+"b": 1,
+"r": "ne pas occasionner de nuisances sonores, olfactives ou visuelles,"
+},
+{
+"b": 1,
+"r": "respecter la tranquillité des occupants des appartements voisins,"
+},
+{
+"b": 1,
+"r": "ne pas utiliser les lieux pour une activité commerciale, industrielle ou de bricolage bruyant.",
+"gap": 1
+}
+]
+},
+{
+"t": "État des lieux et propreté",
+"p": [
+{
+"r": "Un état des lieux sera établi contradictoirement à l’entrée et à la sortie du garage, et signé par les deux parties."
+},
+{
+"r": "L’occupant s’engage à restituer les lieux propres, exempts de tout déchet, avec les huisseries et installations intactes et en parfait état."
+}
+]
+},
+{
+"t": "Assurance et responsabilité",
+"p": [
+{
+"r": "L’occupant s’engage à informer son assureur et à être couvert par une assurance responsabilité civile incluant les risques d’incendie liés à l’occupation du garage. Une preuve de cette couverture devra être fournie au bailleur sur simple demande."
+},
+{
+"r": "L’occupant assume l’entière responsabilité de tout dommage causé aux tiers, aux véhicules voisins ou aux parties communes situées dans ou autour du garage."
+},
+{
+"r": "Le garage étant un espace commun accessible à plusieurs utilisateurs disposant des mêmes droits d’accès, le bailleur décline toute responsabilité en cas de vol, tentative de vol, dégradation, vandalisme ou tout autre fait dommageable survenant dans le garage ou affectant les biens de l’occupant. L’occupant reconnaît utiliser les lieux sous sa seule responsabilité et s’engage à prendre toutes les mesures utiles pour assurer la protection de ses biens."
+}
+]
+},
+{
+"t": "Redevance",
+"p": [
+{
+"k": "garageRent"
+},
+{
+"k": "garagePay"
+},
+{
+"k": "ogmGarage"
+}
+]
+},
+{
+"t": "Consommations électriques",
+"p": [
+{
+"r": "Les consommations électriques sont intégralement à charge de l’occupant, via le décompteur situé dans le coffret à disjoncteurs des parties communes."
+},
+{
+"r": "Le relevé sera effectué annuellement, l’index de départ étant celui constaté à la signature de la présente convention."
+}
+]
+},
+{
+"t": "Modifications et entretien",
+"p": [
+{
+"r": "Aucune modification ne pourra être apportée aux lieux sans l’accord écrit et préalable du bailleur."
+},
+{
+"r": "L’occupant s’engage à utiliser le garage en bon père de famille et à signaler immédiatement toute anomalie nécessitant l’intervention d’un professionnel du bâtiment."
+}
+]
+},
+{
+"t": "Exclusivité",
+"p": [
+{
+"r": "La présente convention porte exclusivement sur la surface du garage et ne concerne en aucun cas les abords du bâtiment ou les parties non expressément visées."
+}
+]
+},
+{
+"t": "Sanctions en cas de manquement",
+"p": [
+{
+"r": "En cas de non-respect des obligations prévues par la présente convention, le bailleur pourra en demander la résiliation immédiate, sans préjudice de tous dommages et intérêts."
+}
+]
+},
+{
+"t": "Garantie",
+"p": [
+{
+"k": "garageDeposit"
+}
+]
+},
+{
+"t": "Protection des données et loi caméras",
+"p": [
+{
+"r": "Le bailleur a installé des caméras de surveillance dans les parties communes de l’immeuble afin de protéger les locataires d’éventuelles intrusions, vols ou autres. Ces caméras sont installées conformément à la loi du 21 mars 2007 réglant l’installation et l’utilisation des caméras de surveillance. Ces caméras sont déclarées aux services de police et sont signalées par l’intermédiaire de pictogrammes comme l’exige la législation."
+},
+{
+"r": "En signant la présente convention, le preneur marque son accord à ce que le bailleur crée un groupe WhatsApp réunissant les locataires de l’immeuble, utilisant ce faisant des données à caractère personnel. Le preneur marque explicitement son accord et consent à l’utilisation de ses données personnelles (nom, prénom, numéro de téléphone), conformément au règlement général sur la protection des données (2016/679) et à la loi du 30 juillet 2018."
+}
+]
+}
+],
+"closing": "Fait en deux exemplaires à {{place}}, le {{signDate}}."
+}
