@@ -2354,7 +2354,7 @@ function leaseGarage(L){
 const tplJson={}; const tplGet=f=>tplJson[f]||(tplJson[f]=fetch(f,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('Modèle introuvable ('+f+').'); return r.json(); }).catch(e=>{ delete tplJson[f]; throw e; }));
 const roomTxt=u=>roomsOf(u.id).map(x=>{ const q=x.quantity||1, t=String(x.room_type).replace(/^SDB/,'salle de bain').toLowerCase(); return q>1?q+' '+t.replace(/^(\S+?)(?<![sx])(\s|$)/,'$1s$2'):'1 '+t; }).join(', ');
 async function leaseLong(L){
- const D=await tplGet('modeles/bail-longue-duree.json'), {v,u}=L, P=[], dep=!v.no_deposit&&v.deposit_amount>0, rent=v.rent_amount;
+ const D=await tplGet(L.v.lease_type==='Bail Courte Durée (1 An)'?'modeles/bail-courte-duree.json':'modeles/bail-longue-duree.json'), {v,u}=L, P=[], dep=!v.no_deposit&&v.deposit_amount>0, rent=v.rent_amount;
  const ex=(data.experts||[]).find(x=>x.id===v.inspection_expert_id), ms=metersOf(u.id), rooms=roomTxt(u);
  const val={addr:L.addr||'…',unit:u.unit_code||'…',rooms:rooms||'…',pebDate:lgDmy(u.peb_date),pebRef:u.peb_reference||'…',pebNum:u.peb_number||'…',pebClass:u.peb==='NA'?'non applicable':u.peb||'…',start:lgDmy(v.move_in_date),end:lgDmy(v.move_out_date),
   rent:Number.isFinite(rent)?lgEur(rent):'…',due:v.rent_due_day?(v.rent_due_day===1?'1er':String(v.rent_due_day)):'…',iban:L.rentIban?lIban(L.rentIban):'…',place:v.lease_signed_place||'…',signDate:lgDmy(v.lease_signed_date)};
@@ -2381,7 +2381,7 @@ async function leaseLong(L){
  const an=await tplGet(D.annex);
  return {title:D.title, paras:P, closing:runs(D.closing), annexList:D.annexList, annex:an};
 }
-const LEASE_TPL={'Convention Garage':leaseGarage,'Bail Longue Durée (9 Ans)':leaseLong};
+const LEASE_TPL={'Convention Garage':leaseGarage,'Bail Longue Durée (9 Ans)':leaseLong,'Bail Courte Durée (1 An)':leaseLong};
 /* données manquantes pour le bail : signalées avant l'aperçu ou le téléchargement */
 function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount>0;
  if(!L.ent.id) m.push(['Immeuble','entité juridique (bailleur)']);
@@ -2399,7 +2399,7 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
  if(!v.lease_signed_date) m.push(['Bail','date de signature']);
  if(!L.rentIban) m.push(['Entité juridique','compte bancaire pour le paiement du loyer']);
  if(!L.u.rent_reference) m.push(['Finance (unité)','communication structurée']);
- const lng=v.lease_type==='Bail Longue Durée (9 Ans)';
+ const lng=v.lease_type==='Bail Longue Durée (9 Ans)'||v.lease_type==='Bail Courte Durée (1 An)';
  if(dep&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
  if(lng){ if(!roomsOf(L.u.id).length) m.push(['Composition (unité)','pièces du logement']);
   if(!L.u.peb) m.push(['Unité','classe PEB']); else if(L.u.peb!=='NA'){ if(!L.u.peb_date) m.push(['Unité','date du certificat PEB']); if(lng&&!L.u.peb_reference) m.push(['Unité','référence PEB']); if(lng&&!L.u.peb_number) m.push(['Unité','numéro PEB']); }
