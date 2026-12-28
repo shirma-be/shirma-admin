@@ -466,7 +466,7 @@ function unitMissing(u){
  const co=u.unit_type==='Commun';
  if(!co&&(!rs.length||rs.some(x=>!x.room_type||!(x.quantity>=1&&x.quantity<=99)))) m.push('composition');
  if(ms.length?ms.some(x=>!x.meter_number||!x.company||(EAN_TYPES.has(x.meter_type)&&!(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean)))):!u.meters_not_applicable) m.push('compteurs');
- if(!co&&(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference))) m.push('finance');
+ if(unitStatus(u)!=='Inactif'&&(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference))) m.push('finance');
  if(!UNIT_DOCS.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents');
  return m;
 }
@@ -1984,7 +1984,10 @@ function blockStarted(blk){ try{
  if(blk.id==='chgX') return chgRows().length>0;
  if(blk.id==='bailX'){ const v=finVals(); return !!(v.lease_type||v.move_in_date||v.move_out_date||v.rent_amount>0||v.lease_signed_date); }
  }catch(e){} return false; }
-const blockReq=blk=>!(BLK_OPT[mod&&mod.id]||[]).includes(blk.id)||blockStarted(blk);
+/* unité inactive (statut « Inactif » ou unité commune) : le bloc Finance n'est pas obligatoire */
+const blkMod=()=>(cardMod||mod||{}).id;
+const unitInactiveForm=()=>blkMod()==='unites'&&((($('f_status_override')||{}).value==='Inactif')||(($('f_unit_type')||{}).value==='Commun'));
+const blockReq=blk=>blk.id==='finX'&&unitInactiveForm()?false:!(BLK_OPT[blkMod()]||[]).includes(blk.id)||blockStarted(blk);
 function blockStatus(){
  for(const blk of document.querySelectorAll('.card .blk')){ const ok=blockDone(blk); blk.classList.toggle('done',ok); blk.classList.toggle('req',blockReq(blk)); const t=blk.querySelector('.ckt'); if(t) t.textContent=ok?' (complet)':''; }
 }
