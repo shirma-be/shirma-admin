@@ -190,7 +190,7 @@ main.band{padding-bottom:96px}
 .uit{position:relative}.uit>span:not(.ust):not(.uok):not(.pen){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}.uit .ust{display:block;box-sizing:border-box;width:100%;text-align:center;padding:0 6px;border:2px solid transparent;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}.uit .ust-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d!important}.uit .ust-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12!important}.uit .ust-lb{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d!important}.uit .ust-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a!important}.uit .okc{font-size:13px;color:#fff}.uit .uok{position:absolute;top:50%;transform:translateY(-50%);left:var(--okx,auto);right:var(--okr,44px)}
 #ixDlg{border:1px solid var(--line);border-radius:12px;padding:0;width:min(720px,96vw);max-height:90vh}#ixDlg::backdrop{background:rgba(15,23,42,.45)}#ixF{padding:20px 22px;display:grid;gap:12px}#ixF h2{font:600 19px Outfit,sans-serif;margin:0}#ixF footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}#ixF footer .sp{flex:1}#ixF .f{display:grid;gap:4px}#ixF [hidden]{display:none}
 .ixCalc{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}.ixR{display:flex;justify-content:space-between;gap:12px;font-size:14px}.ixR b{white-space:nowrap}.ixR.ixH{font-size:12px;color:var(--mut,#55606e)}.ixR.ixH b{font-weight:500}.ixR.tot{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:15px}.ixN{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mut,#55606e)}
-.dblk{margin-top:8px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}.dblk .ixT{margin:0}.dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}
+.dblk{margin-top:8px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}.dblk .ixT{margin:0}.dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}.vpToday{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#2563eb;border-radius:999px;padding:1px 8px;margin-left:6px}.expLinks{flex-wrap:wrap!important}.expLinks .lnk{flex:none}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -233,6 +233,13 @@ main.band{padding-bottom:96px}
  <table class="stack ixT">
   <thead><tr><th>Unité louée</th><th>Locataire</th><th>Anniversaire</th><th>Loyer actuel</th><th>Loyer indexé</th><th></th></tr></thead>
   <tbody id="ixRows"></tbody>
+ </table>
+ </section>
+ <section class="blk dblk"><h2 class="blkh">Visites Planifiées <span class="dCnt" id="vpCnt"></span></h2>
+ <p class="dsub">Candidatures au statut « Visite planifiée », de la plus proche à la plus lointaine.</p>
+ <table class="stack ixT">
+  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Visite par</th><th></th></tr></thead>
+  <tbody id="vpRows"></tbody>
  </table>
  </section>
  <details class="hidx" id="hidx" hidden><summary>Indices santé (base 2013 = 100)</summary>
@@ -2075,6 +2082,11 @@ function renderDash(){
  $('ixRows').innerHTML=T.length?T.map(({t,a})=>{ const c=ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction));
    return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(a))+(a<td?' <span class="ixLate">échue</span>':'')+'</td><td>'+esc(moneyIn(ixPrev(t)))+' €</td><td>'+(c.missing.length?'<span class="ixMiss" title="Indice santé pas encore publié par Statbel : '+esc(c.missing.map(ymLabel).join(', '))+'">Indice pas encore publié</span>':esc(moneyIn(c.newRent))+' €')+'</td><td><button type="button" class="pri ixGo" data-t="'+esc(t.id)+'" data-a="'+a+'">Valider</button></td></tr>'; }).join('')
   :'<tr><td colspan="6" class="ixNone">Aucune indexation à valider pour le moment.</td></tr>';
+ const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée').sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
+ $('vpCnt').textContent=V.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+V.length+'</b><span>visite'+(V.length>1?'s':'')+' planifiée'+(V.length>1?'s':'')+'</span></div>');
+ $('vpRows').innerHTML=V.length?V.map(r=>{ const ag=(data.agents||[]).find(a=>a.id===r.visit_agent_id);
+   return '<tr><td>'+(r.visit_date?esc(dateIn(r.visit_date))+(r.visit_date<td?' <span class="ixLate">passée</span>':r.visit_date===td?' <span class="vpToday">aujourd’hui</span>':''):'<span class="ixMiss">date à fixer</span>')+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td><button type="button" class="vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>'; }).join('')
+  :'<tr><td colspan="6" class="ixNone">Aucune visite planifiée pour le moment.</td></tr>';
  const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
  const miss=[...new Set(T.flatMap(({t,a})=>ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction)).missing))].sort();
  $('hiMiss').innerHTML=miss.length?'<p class="note err">Indices manquants pour calculer les indexations : '+esc(miss.map(ymLabel).join(', '))+'. Vous les trouvez sur le site de Statbel (indice santé, base 2013).</p>':'';
@@ -2376,6 +2388,7 @@ function ixOpen(t,a){ ixCur={t,a};
   '<div id="ixCalc" class="ixCalc"></div><span class="e" id="ixE" role="alert"></span>';
  $('ixType').addEventListener('change',ixDraw); $('ixRed').addEventListener('input',ixDraw); $('ixRed').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); });
  ixDraw(); $('ixDlg').showModal(); }
+$('vpRows').addEventListener('click',e=>{ const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('ixRows').addEventListener('click',e=>{ const b=e.target.closest('.ixGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) ixOpen(t,b.dataset.a); });
 $('ixC').addEventListener('click',()=>$('ixDlg').close());
 $('ixPrev').addEventListener('click',async()=>{ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const w=window.open('','_blank'); $('ixPrev').disabled=true;
