@@ -162,7 +162,7 @@ main.band{padding-bottom:96px}
 .blkt .tg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:500 13px/1 Inter,sans-serif;padding:7px 10px;border:1px solid var(--bline);border-radius:999px;background:var(--bg);color:var(--ink);white-space:nowrap}
 .blkt:hover .tg{border-color:var(--sky)}.blkt .tg::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(2px) rotate(-135deg);transition:transform .15s}
 .blk.shut .blkt .tg::after{transform:translateY(-2px) rotate(45deg)}
-.blk.done{--bline:light-dark(#7cc39a,#2f7a50)}.blk.done>.blkh{background:light-dark(#d7f0e1,#14402a);border-left-color:light-dark(#2e9e5b,#3fbf74)}
+.blk.req:not(.done){--bline:light-dark(#e89a9a,#8a3a3a)}.blk.req:not(.done)>.blkh{background:light-dark(#fbd9d9,#4a1c1c);border-left-color:light-dark(#dc2626,#f87171)}.blk.done{--bline:light-dark(#7cc39a,#2f7a50)}.blk.done>.blkh{background:light-dark(#d7f0e1,#14402a);border-left-color:light-dark(#2e9e5b,#3fbf74)}
 .blkt .ck{display:none;width:20px;height:20px;border-radius:50%;background:light-dark(#2e9e5b,#3fbf74);color:#fff;font-size:13px;line-height:20px;text-align:center;flex:0 0 auto}.blk.done .blkt .ck{display:inline-block}
 .blk.shut>:not(.blkh){display:none!important}.blk.shut{padding-bottom:0}.blk.shut>.blkh{margin-bottom:0!important;border-bottom:0;border-radius:10px}
 .blkg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
@@ -1963,8 +1963,11 @@ function blockDone(blk){
  if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
+/* blocs facultatifs (ne comptent pas pour « Complet ») : bleus quand ils ne sont pas remplis ; les autres sont rouges tant qu'ils ne sont pas complets */
+const BLK_OPT={locataires:['idxX','renonX','edlOX','ocrX'],unites:['planX'],immeubles:['notX','arcX','envX'],candidats:['visitX','chgX','bailX','ocrX']};
+const blockReq=blk=>!(BLK_OPT[mod&&mod.id]||[]).includes(blk.id);
 function blockStatus(){
- for(const blk of document.querySelectorAll('.card .blk')){ const ok=blockDone(blk); blk.classList.toggle('done',ok); const t=blk.querySelector('.ckt'); if(t) t.textContent=ok?' (complet)':''; }
+ for(const blk of document.querySelectorAll('.card .blk')){ const ok=blockDone(blk); blk.classList.toggle('done',ok); blk.classList.toggle('req',blockReq(blk)); const t=blk.querySelector('.ckt'); if(t) t.textContent=ok?' (complet)':''; }
 }
 const blockStatusSoon=()=>setTimeout(blockStatus,0);
 $('fm').addEventListener('click',async e=>{ const nd=e.target.closest('.bdDel'); if(nd){ const k=nd.dataset.k; if(!confirm('Retirer ce document ?')) return; try{ ok(await sb.from(BLD_DOCS[k].table).delete().eq('id',nd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([nd.dataset.p]); toast('Document retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } bdLoad(k); return; }
