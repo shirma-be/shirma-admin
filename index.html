@@ -178,7 +178,7 @@ main.band{padding-bottom:96px}
 .okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}.tsit{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}.okc{vertical-align:middle}.tsd{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:14px;font-weight:800;line-height:1}.tsd.rn{background:#ea580c}.tsd.in{background:#2563eb}
 #renonX>.f,#idxX>.f{margin-top:16px;max-width:calc(50% - 7px)}#idxX>.f{margin-top:0;max-width:none}#idxX>#idxRedW{margin-top:12px;max-width:calc(50% - 7px)}#idxX>#idxRedW[hidden]{display:none}#ixHist{margin-top:16px}#ixHist .pebf .s{margin-left:8px;white-space:nowrap}#ixHist .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ixFig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ixFig .ixFigT{grid-column:1/-1;font-size:14px}.ixFig .f{display:grid;grid-template-rows:auto auto;align-content:start;gap:4px;min-width:0}.ixLet{margin-top:2px}.ixLet .lnk{background:none;border:0;padding:0;color:var(--sky,#1d6fb8);font:600 13px Inter,sans-serif;text-decoration:underline;cursor:pointer}.ixFig .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ixFigN{grid-column:1/-1;margin:-4px 0 0;font-size:12px;color:var(--muted,#6b7280)}@media(max-width:600px){.ixFig{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){#idxX>#idxRedW{max-width:none}}@media(max-width:600px){#renonX>.f,#idxX>.f{max-width:none}}
 .blk[hidden]{display:none!important}
-.bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}.lgBtns{display:flex;flex-wrap:wrap;gap:8px}#lgW small{display:block;margin-top:4px}
+.bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}.lgBtns{display:flex;flex-wrap:wrap;gap:8px}.lgDlg{border:1px solid var(--line);border-radius:12px;padding:20px 22px;width:min(520px,94vw)}.lgDlg::backdrop{background:rgba(15,23,42,.45)}.lgDlg h2{margin:0 0 8px;font-size:18px}.lgDlg ul{margin:8px 0 16px;padding-left:20px;line-height:1.6}.lgDA{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}#lgW small{display:block;margin-top:4px}
 .lockBar{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f1f3f6;border:1px solid #dde2e8;border-radius:8px;padding:8px 12px;font-size:14px;color:#4b5563;margin-bottom:8px}
 .blk.locked .f input:disabled,.blk.locked .f select:disabled,#chgX.locked input:disabled{background:#eef1f4;color:#6b7280;cursor:not-allowed}
 .bailNote{grid-column:1/-1}
@@ -2229,13 +2229,13 @@ const lgDmy=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'…'
 /* données du bail : valeurs du formulaire ouvert (même non enregistrées) + unité, immeuble, entité, comptes */
 function leaseData(){
  const v=finVals(), uid=$('f_unit_id')?$('f_unit_id').value:'', u=(data.unites||[]).find(x=>x.id===uid)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E=data.entites||[];
- const ent=E.find(x=>x.id===b.legal_entity_id)||{}, depEnt=E.find(x=>x.id===u.deposit_account_entity_id)||ent, phys=e=>/physique/i.test((e&&e.legal_form)||'');
+ const ent=E.find(x=>x.id===b.legal_entity_id)||{}, depEnt=E.find(x=>x.id===u.deposit_account_entity_id)||null, phys=e=>/physique/i.test((e&&e.legal_form)||'');
  const acc=(data.comptes||[]).filter(x=>x.legal_entity_id===ent.id&&x.account_number), rentIban=ent.iban||(acc[0]&&acc[0].account_number)||'';
  const ch=$('cgList')?chgRows().reduce((s,x)=>s+(Number.isFinite(x.monthly_amount)?x.monthly_amount:0),0):0;
  const box=u.unit_number||'', addr=[b.street,[b.street_number,box].filter(Boolean).join('/')].filter(Boolean).join(', ')+(b.postal_code||b.city?' à '+[b.postal_code,b.city].filter(Boolean).join(' '):'');
  const entAddrLine=[[ent.street,[ent.street_number,ent.box].filter(Boolean).join('/')].filter(Boolean).join(' '),[ent.postal_code,ent.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
  return {v,u,b,ent,depEnt,rentIban,ch:r2(ch),addr,box,persons:$('cpList')?cpRows():[],entAddrLine,phys:phys(ent),
-  entName:(phys(ent)&&ent.admin_name)||ent.name||'', depName:(phys(depEnt)&&depEnt.admin_name)||depEnt.name||'', entTel:ent.mobile_phone||ent.phone||'', entMail:ent.email||'', signer:ent.admin_name||''};
+  entName:(phys(ent)&&ent.admin_name)||ent.name||'', depName:depEnt?((phys(depEnt)&&depEnt.admin_name)||depEnt.name||''):'', entTel:ent.mobile_phone||ent.phone||'', entMail:ent.email||'', signer:ent.admin_name||''};
 }
 /* Convention d'occupation précaire (Garage) — d'après le modèle fourni */
 function leaseGarage(L){
@@ -2275,7 +2275,7 @@ function leaseGarage(L){
  p(['En cas de non-respect des obligations prévues par la présente convention, le bailleur pourra en demander la résiliation immédiate, sans préjudice de tous dommages et intérêts.']);
  h('11. Garantie');
  if(v.no_deposit||!(dep>0)) p(['Aucune garantie n’est demandée pour la présente convention.']);
- else { p(['En garantie de la bonne exécution de ses obligations, l’occupant remettra au bailleur une garantie de '],V(lgEur(dep),1),...(u.deposit_iban?[[', déposée sur le compte de garantie '],V(lIban(u.deposit_iban),1)]:[]),...(L.depName?[[' au nom de '],V(L.depName)]:[]),['.']);
+ else { p(['En garantie de la bonne exécution de ses obligations, l’occupant remettra au bailleur une garantie de '],V(lgEur(dep),1),[', déposée sur le compte de garantie '],V(u.deposit_iban?lIban(u.deposit_iban):'…',1),[' au nom de '],V(L.depName||'…'),['.']);
   p(['Cette garantie, capital et intérêts compris, sera restituée à la fin de l’occupation après vérification de l’état des lieux de sortie.']); }
  h('12. Protection des données et loi caméras');
  p(['Le bailleur a installé des caméras de surveillance dans les parties communes de l’immeuble afin de protéger les locataires d’éventuelles intrusions, vols ou autres. Ces caméras sont installées conformément à la loi du 21 mars 2007 réglant l’installation et l’utilisation des caméras de surveillance. Ces caméras sont déclarées aux services de police et sont signalées par l’intermédiaire de pictogrammes comme l’exige la législation.']);
@@ -2283,6 +2283,22 @@ function leaseGarage(L){
  return {title:'Convention d’occupation précaire (Garage)', paras:P};
 }
 const LEASE_TPL={'Convention Garage':leaseGarage};
+/* données manquantes pour le bail : signalées avant l'aperçu ou le téléchargement */
+function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount>0;
+ if(!L.ent.id) m.push(['Unité','entité juridique de l’immeuble (bailleur)']);
+ if(!L.persons.some(x=>pName(x))) m.push(['Personnes','nom du preneur']);
+ if(!v.move_in_date) m.push(['Bail','date d’entrée']);
+ if(!(v.rent_amount>0)) m.push(['Bail','montant du loyer']);
+ if(!v.lease_signed_place) m.push(['Bail','lieu de signature']);
+ if(!v.lease_signed_date) m.push(['Bail','date de signature']);
+ if(!L.rentIban) m.push(['Entité juridique','compte bancaire pour le paiement du loyer']);
+ if(!L.u.rent_reference) m.push(['Finance (unité)','communication structurée']);
+ if(dep&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
+ if(dep&&!L.u.deposit_iban) m.push(['Finance (unité)','numéro du compte caution (IBAN)']);
+ return m; }
+function lgAsk(m){ return new Promise(res=>{ let d=$('lgDlg'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="lgDlg" class="lgDlg" aria-labelledby="lgDT"><h2 id="lgDT">Informations manquantes pour le bail</h2><p>Ces données ne sont pas remplies ; elles apparaîtront comme « … » dans le bail :</p><ul id="lgDL"></ul><div class="lgDA"><button type="button" id="lgDC" class="pri">Compléter d’abord</button><button type="button" id="lgDG">Continuer quand même</button></div></dialog>'); d=$('lgDlg'); }
+ $('lgDL').innerHTML=m.map(([w,t])=>'<li><b>'+esc(w)+'</b> : '+esc(t)+'</li>').join('');
+ const done=v=>{ d.close(); res(v); }; $('lgDC').onclick=()=>done(false); $('lgDG').onclick=()=>done(true); d.oncancel=e=>{ e.preventDefault(); done(false); }; d.showModal(); $('lgDC').focus(); }); }
 async function leasePdf(prev){
  const L=leaseData(), T=LEASE_TPL[L.v.lease_type]; if(!T) throw new Error('Pas encore de modèle pour ce type de bail.');
  const lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),lk?logoData(lk):null]), D=T(L), doc=new J({unit:'mm',format:'a4'});
@@ -2326,7 +2342,7 @@ const lgHtml=()=>'<div class="f w" id="lgW"><label>Modèle de bail</label><div c
 function lgSync(){ if(!$('lgW')) return; const t=$('finLease').value, okT=!!LEASE_TPL[t]; $('lgPrev').disabled=$('lgDl').disabled=!okT;
  $('lgH').textContent=okT?'Le bail est rempli avec les données de cette fiche (personnes, unité, montants, dates) ; dans l’aperçu, ces données sont en rouge.':t?'Le modèle pour « '+t+' » n’est pas encore disponible.':'Choisissez d’abord le type de bail.'; }
 function lgWire(){ if(!$('lgW')) return; lgSync(); $('finLease').addEventListener('change',lgSync);
- const go=async prev=>{ $('lgE').textContent=''; const w=prev?window.open('','_blank'):null; try{ const {blob,name}=await leasePdf(prev); if(prev){ const u=URL.createObjectURL(blob); if(w) w.location=u; else dlBlob(blob,name); setTimeout(()=>URL.revokeObjectURL(u),60000); } else dlBlob(blob,name); }catch(err){ if(w) w.close(); $('lgE').textContent='Impossible de générer le bail : '+(err&&err.message||err); } };
+ const go=async prev=>{ $('lgE').textContent=''; const m=leaseMissing(leaseData()); if(m.length&&!await lgAsk(m)) return; const w=prev?window.open('','_blank'):null; try{ const {blob,name}=await leasePdf(prev); if(prev){ const u=URL.createObjectURL(blob); if(w) w.location=u; else dlBlob(blob,name); setTimeout(()=>URL.revokeObjectURL(u),60000); } else dlBlob(blob,name); }catch(err){ if(w) w.close(); $('lgE').textContent='Impossible de générer le bail : '+(err&&err.message||err); } };
  $('lgPrev').addEventListener('click',()=>go(true)); $('lgDl').addEventListener('click',()=>go(false)); }
 function dlBlob(blob,name){ const u=URL.createObjectURL(blob), x=document.createElement('a'); x.href=u; x.download=name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
 let ixCur=null;
