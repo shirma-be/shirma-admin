@@ -79,14 +79,11 @@
 "p": [
 {
 "n": 1,
-"r": "Le bail peut être résilié à tout moment par le bailleur ou par le preneur moyennant un préavis de trois mois et une indemnité d’un mois."
+"r": "Le preneur peut mettre fin au bail à tout moment moyennant un congé de trois mois et le versement au bailleur d’une indemnité équivalente à un mois de loyer. Le bailleur ne peut pas mettre fin au bail avant son échéance."
 },
 {
 "n": 1,
 "r": "Dans le cas prévu à l’article 4, § 4 (bail de neuf ans), le preneur peut mettre fin au bail à tout moment moyennant un congé et un préavis de trois mois."
-},
-{
-"r": "Si le preneur met fin au bail au cours du premier triennat, le bailleur a droit à une indemnité. Cette indemnité est égale à trois mois, deux mois ou un mois de loyer selon que le bail prend fin au cours de la première, de la deuxième ou de la troisième année."
 }
 ]
 },
