@@ -178,7 +178,7 @@ main.band{padding-bottom:96px}
 .okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}.tsit{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}.okc{vertical-align:middle}.tsd{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:14px;font-weight:800;line-height:1}.tsd.rn{background:#ea580c}.tsd.in{background:#2563eb}
 #renonX>.f,#idxX>.f{margin-top:16px;max-width:calc(50% - 7px)}#idxX>.f{margin-top:0;max-width:none}#idxX>#idxRedW{margin-top:12px;max-width:calc(50% - 7px)}#idxX>#idxRedW[hidden]{display:none}#ixHist{margin-top:16px}#ixHist .pebf .s{margin-left:8px;white-space:nowrap}#ixHist .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ixFig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ixFig .ixFigT{grid-column:1/-1;font-size:14px}.ixFig .f{display:grid;grid-template-rows:auto auto;align-content:start;gap:4px;min-width:0}.ixLet{margin-top:2px}.ixLet .lnk{background:none;border:0;padding:0;color:var(--sky,#1d6fb8);font:600 13px Inter,sans-serif;text-decoration:underline;cursor:pointer}.ixFig .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ixFigN{grid-column:1/-1;margin:-4px 0 0;font-size:12px;color:var(--muted,#6b7280)}@media(max-width:600px){.ixFig{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){#idxX>#idxRedW{max-width:none}}@media(max-width:600px){#renonX>.f,#idxX>.f{max-width:none}}
 .blk[hidden]{display:none!important}
-.bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}
+.bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}.lgBtns{display:flex;flex-wrap:wrap;gap:8px}#lgW small{display:block;margin-top:4px}
 .lockBar{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f1f3f6;border:1px solid #dde2e8;border-radius:8px;padding:8px 12px;font-size:14px;color:#4b5563;margin-bottom:8px}
 .blk.locked .f input:disabled,.blk.locked .f select:disabled,#chgX.locked input:disabled{background:#eef1f4;color:#6b7280;cursor:not-allowed}
 .bailNote{grid-column:1/-1}
@@ -1574,7 +1574,7 @@ function renderFin(r){
  if(!B) return;
  { const R=[['finLease'],['finDate','finOut'],['finRent','finChg'],['finTotal','finDue'],0,['finNotice','finIndem','finIndemAmt'],0,['finMonths','finDep'],0,['finExp'],['finEdlDate','finEdlTime'],0,['finSignAt','finSign']];
    const fs=R.map(x=>{ if(!x){ const d=document.createElement('div'); d.className='bsep'; return d; } const d=document.createElement('div'); d.className='br'; d.style.setProperty('--n',x.length); for(const id of x) d.append($(id).closest('.f')); return d; });
-   B.append(...fs); }
+   B.append(...fs); B.insertAdjacentHTML('beforeend','<div class="bsep"></div>'+lgHtml()); lgWire(); }
  let outAuto=dateIn(leaseEnd(r?.move_in_date,r?.lease_type)||'');
  const outCalc=()=>{ const o=$('finOut'), nv=dateIn(leaseEnd(dateIso($('finDate').value),$('finLease').value)||''); if(nv){ if(!o.value.trim()||o.value===outAuto) o.value=nv; outAuto=nv; } finErr(); blockStatusSoon(); };
  $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
@@ -2222,6 +2222,112 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
  const fname='Indexation_'+(L.u.unit_code||'loyer').replace(/[^\w.-]+/g,'_')+'_'+a+'.pdf';
  return {blob:doc.output('blob'),name:fname};
 }
+/* ---------- Modèles de bail (PDF généré à partir de la fiche, selon le type de bail) ---------- */
+const NUM_W=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze'];
+const lgEur=v=>moneyIn(v)+'\u00a0€';
+const lgDmy=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'…';
+/* données du bail : valeurs du formulaire ouvert (même non enregistrées) + unité, immeuble, entité, comptes */
+function leaseData(){
+ const v=finVals(), uid=$('f_unit_id')?$('f_unit_id').value:'', u=(data.unites||[]).find(x=>x.id===uid)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E=data.entites||[];
+ const ent=E.find(x=>x.id===b.legal_entity_id)||{}, depEnt=E.find(x=>x.id===u.deposit_account_entity_id)||ent, phys=e=>/physique/i.test((e&&e.legal_form)||'');
+ const acc=(data.comptes||[]).filter(x=>x.legal_entity_id===ent.id&&x.account_number), rentIban=ent.iban||(acc[0]&&acc[0].account_number)||'';
+ const ch=$('cgList')?chgRows().reduce((s,x)=>s+(Number.isFinite(x.monthly_amount)?x.monthly_amount:0),0):0;
+ const box=u.unit_number||'', addr=[b.street,[b.street_number,box].filter(Boolean).join('/')].filter(Boolean).join(', ')+(b.postal_code||b.city?' à '+[b.postal_code,b.city].filter(Boolean).join(' '):'');
+ const entAddrLine=[[ent.street,[ent.street_number,ent.box].filter(Boolean).join('/')].filter(Boolean).join(' '),[ent.postal_code,ent.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+ return {v,u,b,ent,depEnt,rentIban,ch:r2(ch),addr,box,persons:$('cpList')?cpRows():[],entAddrLine,phys:phys(ent),
+  entName:(phys(ent)&&ent.admin_name)||ent.name||'', depName:(phys(depEnt)&&depEnt.admin_name)||depEnt.name||'', entTel:ent.mobile_phone||ent.phone||'', entMail:ent.email||'', signer:ent.admin_name||''};
+}
+/* Convention d'occupation précaire (Garage) — d'après le modèle fourni */
+function leaseGarage(L){
+ const P=[], p=(...r)=>P.push({runs:r}), h=x=>P.push({runs:[[x,1]],h:true}), bl=(...r)=>P.push({runs:r,b:true}), V=(x,bd=0)=>[x,bd,1], gap=()=>P.push({gap:true});
+ const {v,u}=L, n=v.notice_months||2, rent=v.rent_amount, dep=v.deposit_amount;
+ h('1. Objet de l’occupation');
+ p(['Le bailleur met à disposition de l’occupant une surface de garage intérieur située '],V(L.addr||'…'),[' pour l’emplacement '],V(L.box||u.unit_code||'…'),['.']);
+ p(['Ce local ne dispose d’aucune installation sanitaire et ne pourra être utilisé que comme garage. Il est strictement interdit d’y établir tout logement ou d’y exercer une activité incompatible avec sa destination.']);
+ p(['Il n’existe aucun lien juridique entre la location de l’emplacement de parking intérieur et la location de l’appartement. Il s’agit d’une location distincte ; toutefois, le garage ne pourra être conservé en cas de fin de la location de l’appartement.']);
+ h('2. Durée et résiliation');
+ p(['La présente convention débute le '],V(lgDmy(v.move_in_date),1),['.']);
+ p(['Elle prendra fin lorsque l’une ou l’autre des parties en fera la demande par lettre recommandée, moyennant un préavis '+(n===1?'d’':'de ')],V((NUM_W[n]||String(n))+'\u00a0mois'),['.']);
+ p(['La convention ne pourra faire l’objet d’aucun renouvellement tacite. L’occupant s’engage, le cas échéant, à libérer les lieux et à les restituer dans leur état initial dans le délai imparti.']);
+ h('3. Accès aux lieux');
+ p(['L’occupant pourra accéder librement au garage à toute heure avec son véhicule par la porte sectionnelle avec 1 télécommande fournie, à la condition expresse de :']);
+ bl(['ne pas occasionner de nuisances sonores, olfactives ou visuelles,']); bl(['respecter la tranquillité des occupants des appartements voisins,']); bl(['ne pas utiliser les lieux pour une activité commerciale, industrielle ou de bricolage bruyant.']); gap();
+ h('4. État des lieux et propreté');
+ p(['Un état des lieux sera établi contradictoirement à l’entrée et à la sortie du garage, et signé par les deux parties.']);
+ p(['L’occupant s’engage à restituer les lieux propres, exempts de tout déchet, avec les huisseries et installations intactes et en parfait état.']);
+ h('5. Assurance et responsabilité');
+ p(['L’occupant s’engage à informer son assureur et à être couvert par une assurance responsabilité civile incluant les risques d’incendie liés à l’occupation du garage. Une preuve de cette couverture devra être fournie au bailleur sur simple demande.']);
+ p(['L’occupant assume l’entière responsabilité de tout dommage causé aux tiers, aux véhicules voisins ou aux parties communes situées dans ou autour du garage.']);
+ p(['Le garage étant un espace commun accessible à plusieurs utilisateurs disposant des mêmes droits d’accès, le bailleur décline toute responsabilité en cas de vol, tentative de vol, dégradation, vandalisme ou tout autre fait dommageable survenant dans le garage ou affectant les biens de l’occupant. L’occupant reconnaît utiliser les lieux sous sa seule responsabilité et s’engage à prendre toutes les mesures utiles pour assurer la protection de ses biens.']);
+ h('6. Redevance');
+ p(['En contrepartie du droit d’occupation précaire, l’occupant paiera anticipativement une redevance mensuelle de '],V(Number.isFinite(rent)?lgEur(rent):'…',1),...(L.ch>0?[[', à laquelle s’ajoutent '],V(lgEur(L.ch),1),[' de charges, soit '],V(lgEur(r2((rent||0)+L.ch)),1),[' par mois']]:[]),[', indexée selon les règles en vigueur.']);
+ p(['Le paiement sera effectué '],...(v.rent_due_day?[['au plus tard le '],V(v.rent_due_day===1?'1er':String(v.rent_due_day)),[' de chaque mois ']]:[]),['sur le compte '],V(L.rentIban?lIban(L.rentIban):'…',1),[' du bailleur, dès la signature de la présente convention.']);
+ if(u.rent_reference) p(['Communication pour le paiement du loyer : il faut utiliser la communication structurée '],V(lOgm(u.rent_reference),1),['.']);
+ h('7. Consommations électriques');
+ p(['Les consommations électriques sont intégralement à charge de l’occupant, via le décompteur situé dans le coffret à disjoncteurs des parties communes.']);
+ p(['Le relevé sera effectué annuellement, l’index de départ étant celui constaté à la signature de la présente convention.']);
+ h('8. Modifications et entretien');
+ p(['Aucune modification ne pourra être apportée aux lieux sans l’accord écrit et préalable du bailleur.']);
+ p(['L’occupant s’engage à utiliser le garage en bon père de famille et à signaler immédiatement toute anomalie nécessitant l’intervention d’un professionnel du bâtiment.']);
+ h('9. Exclusivité');
+ p(['La présente convention porte exclusivement sur la surface du garage et ne concerne en aucun cas les abords du bâtiment ou les parties non expressément visées.']);
+ h('10. Sanctions en cas de manquement');
+ p(['En cas de non-respect des obligations prévues par la présente convention, le bailleur pourra en demander la résiliation immédiate, sans préjudice de tous dommages et intérêts.']);
+ h('11. Garantie');
+ if(v.no_deposit||!(dep>0)) p(['Aucune garantie n’est demandée pour la présente convention.']);
+ else { p(['En garantie de la bonne exécution de ses obligations, l’occupant remettra au bailleur une garantie de '],V(lgEur(dep),1),...(u.deposit_iban?[[', déposée sur le compte de garantie '],V(lIban(u.deposit_iban),1)]:[]),...(L.depName?[[' au nom de '],V(L.depName)]:[]),['.']);
+  p(['Cette garantie, capital et intérêts compris, sera restituée à la fin de l’occupation après vérification de l’état des lieux de sortie.']); }
+ h('12. Protection des données et loi caméras');
+ p(['Le bailleur a installé des caméras de surveillance dans les parties communes de l’immeuble afin de protéger les locataires d’éventuelles intrusions, vols ou autres. Ces caméras sont installées conformément à la loi du 21 mars 2007 réglant l’installation et l’utilisation des caméras de surveillance. Ces caméras sont déclarées aux services de police et sont signalées par l’intermédiaire de pictogrammes comme l’exige la législation.']);
+ p(['En signant la présente convention, le preneur marque son accord à ce que le bailleur crée un groupe WhatsApp réunissant les locataires de l’immeuble, utilisant ce faisant des données à caractère personnel. Le preneur marque explicitement son accord et consent à l’utilisation de ses données personnelles (nom, prénom, numéro de téléphone), conformément au règlement général sur la protection des données (2016/679) et à la loi du 30 juillet 2018.']);
+ return {title:'Convention d’occupation précaire (Garage)', paras:P};
+}
+const LEASE_TPL={'Convention Garage':leaseGarage};
+async function leasePdf(prev){
+ const L=leaseData(), T=LEASE_TPL[L.v.lease_type]; if(!T) throw new Error('Pas encore de modèle pour ce type de bail.');
+ const lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),lk?logoData(lk):null]), D=T(L), doc=new J({unit:'mm',format:'a4'});
+ const W=210, M=20, X1=W-M, LH=5, FS=10, B=272; let y=0;
+ const ap=s=>typeof s==='string'?s.replace(/[’‘]/g,"'"):s, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(s,...r)=>T0(ap(s),...r); const wc={}; doc.getTextWidth=s=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const c of String(ap(s))){ const kk=k+c; w+=wc[kk]??(wc[kk]=G0(c)); } return w; };
+ const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); };
+ doc.setProperties({title:D.title+' – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
+ const newPage=()=>{ doc.addPage(); y=20; }, need=hh=>{ if(y+hh>B) newPage(); };
+ const rich=(runs,x0,maxW,fs)=>{ doc.setFontSize(fs); const words=[]; for(const [txt,bd,vv] of runs){ for(const w of String(txt).split(/([ \t\n]+)/)) if(w) words.push([w,!!bd,!!vv]); }
+  let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd,vv] of line){ doc.setFont('helvetica',bd?'bold':'normal'); vc(vv,ink); if(!/^\s+$/.test(w)) doc.text(w.replace(/[\u00a0\u202f]/g,' '),x,y); x+=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); } ink(); y+=LH; line=[]; lw=0; };
+  for(const [w,bd,vv] of words){ doc.setFont('helvetica',bd?'bold':'normal'); const ww=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,vv]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,vv]); lw+=ww; }
+  if(line.length) flush(); };
+ /* en-tête : logo de l'entité juridique (aucun logo pour une personne physique) */
+ y=20; if(logo){ doc.addImage(logo,'JPEG',M,14,11*LOGO_R[lk],11); y=34; }
+ doc.setFont('helvetica','bold'); doc.setFontSize(14); ink(); doc.text(D.title,W/2,y+2,{align:'center'}); y+=12;
+ /* parties */
+ rich([['Entre :',1]],M,X1-M,FS); y+=1;
+ const e=L.ent, bce=e.enterprise_number?bceFmt(String(e.enterprise_number).replace(/\D/g,'')):'';
+ rich(L.phys?[['Monsieur / Madame '],[L.entName||'…',1,1],...(L.entAddrLine?[[', '],[L.entAddrLine,0,1]]:[]),[',']]:[['La société '],[L.entName||'…',1,1],...(bce?[[' '],[bce,0,1]]:[]),...(L.entAddrLine?[[', '],[L.entAddrLine,0,1]]:[]),[',']],M,X1-M,FS);
+ rich([['Ci-après dénommé(e) « le Bailleur »,']],M,X1-M,FS); y+=3;
+ const ps=L.persons.length?L.persons:[{}];
+ for(const x of ps){ const mo=x.person_type==='morale', nm=pName(x)||'…', ad=[[x.street,[x.street_number,x.box].filter(Boolean).join('/')].filter(Boolean).join(' '),[x.postal_code,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  rich([['Et : ',1],[nm,1,1],...(mo&&x.representative?[[', représentée par '],[x.representative,0,1]]:[]),...(ad?[[', '],[ad,0,1]]:[])],M,X1-M,FS);
+  rich([[mo?'N° BCE : ':'N° Nat. : '],[(mo?x.enterprise_number:x.national_number)||'…',0,1],['   Tél. : '],[x.phone||'…',0,1],['   Mail : '],[x.email||'…',0,1]],M,X1-M,FS); y+=2; }
+ rich([['Ci-après dénommé(es) « le Preneur »,']],M,X1-M,FS); y+=3;
+ rich([['Il est convenu ce qui suit :',1]],M,X1-M,FS); y+=3;
+ for(const q of D.paras){ if(q.gap){ y+=1.5; continue; }
+  if(q.h){ need(16); y+=1.5; rich(q.runs,M,X1-M,11); y+=1; continue; }
+  if(q.b){ need(LH); doc.setFont('helvetica','normal'); doc.setFontSize(FS); ink(); doc.text('–',M+2,y); rich(q.runs,M+7,X1-M-7,FS); continue; }
+  rich(q.runs,M,X1-M,FS); y+=2; }
+ /* lieu, date et signatures (gardés ensemble sur la même page) */
+ need(42); y+=4;
+ rich([['Fait en deux exemplaires à '],[L.v.lease_signed_place||'…',0,1],[', le '],[lgDmy(L.v.lease_signed_date),0,1],['.']],M,X1-M,FS); y+=8;
+ const sy=y; doc.setFont('helvetica','bold'); doc.setFontSize(FS); ink(); doc.text('Le bailleur',M,sy); doc.text(ps.length>1?'Les preneurs':'Le preneur',118,sy);
+ doc.setFont('helvetica','normal'); vc(1,ink); doc.text(L.signer||L.entName||'',M,sy+5); let py=sy+5; for(const x of ps){ vc(1,ink); doc.text(pName(x)||'',118,py); py+=5; } ink();
+ mut(); doc.setFontSize(8.5); doc.text('Signature précédée de la mention « Lu et approuvé »',M,sy+30); ink();
+ const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
+ return {blob:doc.output('blob'),name:(L.v.lease_type||'Bail').replace(/[^\w]+/g,'_')+'_'+(L.u.unit_code||'').replace(/[^\w.-]+/g,'_')+'.pdf'};
+}
+const lgHtml=()=>'<div class="f w" id="lgW"><label>Modèle de bail</label><div class="lgBtns"><button type="button" id="lgPrev">Aperçu du bail</button><button type="button" id="lgDl">Télécharger le bail (PDF)</button></div><small id="lgH"></small><span class="e" id="lgE" role="alert"></span></div>';
+function lgSync(){ if(!$('lgW')) return; const t=$('finLease').value, okT=!!LEASE_TPL[t]; $('lgPrev').disabled=$('lgDl').disabled=!okT;
+ $('lgH').textContent=okT?'Le bail est rempli avec les données de cette fiche (personnes, unité, montants, dates) ; dans l’aperçu, ces données sont en rouge.':t?'Le modèle pour « '+t+' » n’est pas encore disponible.':'Choisissez d’abord le type de bail.'; }
+function lgWire(){ if(!$('lgW')) return; lgSync(); $('finLease').addEventListener('change',lgSync);
+ const go=async prev=>{ $('lgE').textContent=''; const w=prev?window.open('','_blank'):null; try{ const {blob,name}=await leasePdf(prev); if(prev){ const u=URL.createObjectURL(blob); if(w) w.location=u; else dlBlob(blob,name); setTimeout(()=>URL.revokeObjectURL(u),60000); } else dlBlob(blob,name); }catch(err){ if(w) w.close(); $('lgE').textContent='Impossible de générer le bail : '+(err&&err.message||err); } };
+ $('lgPrev').addEventListener('click',()=>go(true)); $('lgDl').addEventListener('click',()=>go(false)); }
 function dlBlob(blob,name){ const u=URL.createObjectURL(blob), x=document.createElement('a'); x.href=u; x.download=name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
 let ixCur=null;
 function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('ixRed').value), c=ixCalc(t,a,type,red); $('ixRedW').hidden=type!==IDX_RED;
