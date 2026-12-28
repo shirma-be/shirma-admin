@@ -389,6 +389,7 @@ const leaseEnd=(iso,t)=>{ const L=LEASE_LEN[t]; if(!iso||!L) return null; const 
 const BAIL_COLS=['no_deposit','lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_amount','rent_amount'];
 const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
+const DOCS_EE=UNIT_DOCS.filter(d=>d.k!=='peb');  /* bloc Documents Énergie et Eau ; le certificat PEB a son propre bloc PEB */
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
 const cmpTxt=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{sensitivity:'base',numeric:true});
 // units: "Commun" first, then natural order of the unit number (1, 2, 10, Rez)
@@ -462,12 +463,13 @@ function tenComplete(r){
 /* unité complète : mêmes règles que les blocs verts de sa fiche */
 function unitMissing(u){
  const m=[], rs=(data.pieces||[]).filter(x=>x.unit_id===u.id), ms=(data.compteurs||[]).filter(x=>x.unit_id===u.id);
- if(!u.building_id||!u.unit_number||!u.unit_type||!u.peb||(u.peb!=='NA'&&!u.peb_date)) m.push('informations générales');
+ if(!u.building_id||!u.unit_number||!u.unit_type) m.push('informations générales');
+ if(!u.peb||(u.peb!=='NA'&&(!u.peb_date||!u.peb_file))) m.push('PEB');
  const co=u.unit_type==='Commun';
  if(!co&&(!rs.length||rs.some(x=>!x.room_type||!(x.quantity>=1&&x.quantity<=99)))) m.push('composition');
  if(ms.length?ms.some(x=>!x.meter_number||!x.company||(EAN_TYPES.has(x.meter_type)&&!(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean)))):!u.meters_not_applicable) m.push('compteurs');
  if(unitStatus(u)!=='Inactif'&&(!u.deposit_account_entity_id||!u.deposit_iban||!ibanOk(u.deposit_iban)||!u.rent_reference||!ogmOk(u.rent_reference))) m.push('finance');
- if(!UNIT_DOCS.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents');
+ if(!DOCS_EE.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents énergie et eau');
  return m;
 }
 function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
@@ -1102,14 +1104,14 @@ const MODULES=[
    {k:'building_id',l:'IP-I (immeuble)',req:1,w:1,none:'Choisir un immeuble…',opts:()=>(data.immeubles||[]).map(b=>[b.id,b.building_code+' · '+addr(b)])},
    {k:'unit_number',l:'Numéro Unité',req:1,ph:'ex. 3, 2A, Rez'},
    {k:'unit_type',l:'Type Unité',select:UNIT_TYPES},
-   {k:'peb',l:'PEB',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}},
-   {k:'peb_date',l:'Date Certificat PEB (établi le)',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
-   {k:'peb_reference',l:'Référence PEB',max:60,opt:1},
-   {k:'peb_number',l:'Numéro PEB',max:60,opt:1},
+   {k:'peb',l:'Classe PEB',blk:'peb',select:['A','B','C','D','E','F','G','NA'],labels:{NA:'Non Applicable'}},
+   {k:'peb_date',l:'Date Certificat PEB (établi le)',blk:'peb',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
+   {k:'peb_reference',l:'Référence PEB',blk:'peb',max:60,opt:1},
+   {k:'peb_number',l:'Numéro PEB',blk:'peb',max:60,opt:1},
    {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'},
    {k:'status_override',l:'Statut',select:['Inactif'],empty:()=>{ const s=cur?unitStatus({...cur,status_override:null}):''; return 'Automatique'+(s?' : '+s:''); },opt:1,hint:'Loué / A Louer (Renon) / A Louer (Libre) : calculé d’après les locataires. Choisissez Inactif pour une unité hors location.'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
-  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable','meters_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...meterNaRow()}), render:r=>{$('extra').innerHTML='<section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section><section class="blk" id="planX"><h3 class="blkh">Plans</h3><div id="planB"></div></section>'; renderRooms(r); renderMeters(r); renderFin(r); renderDocs(r); planUnit=r?.id||null; planN=0; planLoad(); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
+  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable','meters_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...meterNaRow()}), render:r=>{$('extra').innerHTML='<section class="blk blkg" id="pebX"><h3 class="blkh">PEB</h3></section><section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section><section class="blk" id="planX"><h3 class="blkh">Plans</h3><div id="planB"></div></section>'; renderRooms(r); renderMeters(r); renderFin(r); pebBlock(); renderDocs(r); planUnit=r?.id||null; planN=0; planLoad(); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
@@ -1781,7 +1783,7 @@ async function saveCharges(id){
 /* ---------- Documents PDF d'une unité (certificat PEB, réceptions gaz / électricité / eau) ---------- */
 const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
 const docState={}; let docNA=false;
-const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!UNIT_DOCS.some(d=>docState[d.k].on)}:{};
+const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!DOCS_EE.some(d=>docState[d.k].on)}:{};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 /* blocs documents de l'immeuble (Notaire, Architecte et Coordination Sécurité, Environnement Technique) : un ou plusieurs fichiers (PDF ou photo), enregistrés dès le dépôt */
 const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité'},env:{table:'building_technical_doc',pre:'technique',l:'Documents de l’environnement technique',t:'Environnement Technique'}};
@@ -1816,16 +1818,23 @@ async function planUp(files){ const uid=planUnit, E=$('planE'); if(!uid||!files.
  let n=0; for(const f of files){ const ext=(f.name.match(/\.(pdf|jpe?g|png)$/i)||[,f.type==='application/pdf'?'pdf':'jpg'])[1].toLowerCase(), path='unit/'+uid+'/plan-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.'+ext;
   try{ ok(await sb.storage.from(DOC_BUCKET).upload(path,f,{contentType:f.type||(ext==='pdf'?'application/pdf':'image/jpeg')})); ok(await sb.from('unit_plan').insert({unit_id:uid,file_path:path,file_name:f.name})); n++; }catch(err){ toast('Envoi impossible : '+(err&&err.message||err)); } }
  if(n) toast(n+' plan'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+'.'); planLoad(); }
+/* bloc PEB de l'unité : classe, date, référence, numéro et certificat (PDF) */
+function pebBlock(){ const b=$('pebX'); if(!b) return;
+ for(const k of ['peb','peb_date','peb_reference','peb_number']){ const el=$('f_'+k); if(el) b.appendChild(el.closest('.f')); }
+ b.insertAdjacentHTML('beforeend','<div class="f w doc" id="pebDoc"><div class="dlh"><b class="dl">Certificat PEB (PDF)</b><span id="dx_peb"></span></div><div id="db_peb"></div><span class="e" id="de_peb" role="alert"></span><small>La date, la référence et le numéro sont lus dans le PDF à l’envoi (champs encore vides).</small></div>');
+ $('f_peb').addEventListener('change',()=>{ pebNA(); blockStatusSoon(); });
+ for(const k of ['peb_date','peb_reference','peb_number']) $('f_'+k).addEventListener('input',blockStatusSoon); }
+function pebNA(){ const na=$('f_peb')?.value==='NA'; for(const k of ['peb_date','peb_reference','peb_number']){ const el=$('f_'+k); if(el) el.closest('.f').hidden=na; } if($('pebDoc')) $('pebDoc').hidden=na; }
 function renderDocs(r){
  docNA=!!(r&&r.docs_not_applicable);
- for(const d of UNIT_DOCS){ const cur=r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null; docState[d.k]={new:null,drop:false,cur,on:!!cur}; }
+ for(const d of UNIT_DOCS){ const cur=r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null; docState[d.k]={new:null,drop:false,cur,on:!!cur||d.k==='peb'}; }
  $('docsX').innerHTML='<h3 class="blkh">Documents Énergie et Eau</h3><p class="s" id="docNone">Aucun document. Choisissez un document ou « Non Applicable » dans « + Ajouter un document ».</p><div class="pebf" id="docNA"><span class="fn">Non Applicable</span><span class="sp"></span><button type="button" class="del" id="docNAx">Retirer</button></div><div class="docs" id="docList"></div>'+
   '<div class="rmAddW"><button type="button" id="docAdd" aria-expanded="false" aria-controls="docPick">+ Ajouter un document</button><div id="docPick" class="pick" role="listbox" aria-label="Choisir un document" hidden></div></div><span class="e" id="docErr" role="alert"></span>';
- drawDocList();
+ drawDocList(); if($('db_peb')){ drawDoc(UNIT_DOCS[0]); pebNA(); }
  const pick=$('docPick'), closePick=()=>{ pick.hidden=true; $('docAdd').setAttribute('aria-expanded','false'); };
  $('docAdd').addEventListener('click',()=>{
   if(!pick.hidden){ closePick(); return; }
-  const free=UNIT_DOCS.filter(d=>!docState[d.k].on), none=free.length===UNIT_DOCS.length&&!docNA;
+  const free=DOCS_EE.filter(d=>!docState[d.k].on), none=free.length===DOCS_EE.length&&!docNA;
   pick.innerHTML=free.length?(none?'<button type="button" role="option" data-doc="na">Non Applicable</button>':'')+free.map(d=>'<button type="button" role="option" data-doc="'+d.k+'">'+esc(d.l)+'</button>').join(''):'<span class="s">Tous les documents sont déjà dans la liste.</span>';
   pick.hidden=false; $('docAdd').setAttribute('aria-expanded','true'); placePick(pick); const f=pick.querySelector('button'); if(f) f.focus();
  });
@@ -1839,7 +1848,7 @@ function renderDocs(r){
  $('docsX').addEventListener('focusout',e=>{ if(!pick.hidden&&!e.currentTarget.querySelector('.rmAddW').contains(e.relatedTarget)) setTimeout(()=>{ if(!$('docsX')?.querySelector('.rmAddW')?.contains(document.activeElement)) closePick(); },0); });
 }
 function drawDocList(){
- const on=UNIT_DOCS.filter(d=>docState[d.k].on);
+ const on=DOCS_EE.filter(d=>docState[d.k].on);
  if(on.length) docNA=false;
  $('docNA').hidden=!docNA; $('docNone').hidden=!!on.length||docNA;
  $('docList').innerHTML=on.map(d=>'<div class="doc"><div class="dlh"><b class="dl">'+esc(d.l)+'</b><span id="dx_'+d.k+'"></span></div><div id="db_'+d.k+'"></div><span class="e" id="de_'+d.k+'" role="alert"></span></div>').join('');
@@ -1848,7 +1857,7 @@ function drawDocList(){
 const docHas=st=>!!(st.new||(st.cur&&!st.drop));
 function docErr(){
  if(!$('docList')) return {};
- const miss=UNIT_DOCS.filter(d=>{ const st=docState[d.k]; return st&&st.on&&!docHas(st)&&!st.cur; });
+ const miss=DOCS_EE.filter(d=>{ const st=docState[d.k]; return st&&st.on&&!docHas(st)&&!st.cur; });
  const err=miss.length?'Ajoutez le PDF de « '+miss[0].l+' » ou retirez-le de la liste.':'';
  $('docErr').textContent=err; return err?{__docs:err}:{};
 }
@@ -1861,7 +1870,7 @@ function drawDoc(d){
   '<b>'+(has?'Remplacer le PDF':'Déposez le PDF ici')+'</b><span>ou cliquez pour le choisir (10 Mo maximum)</span></label>';
  const z=$(id('dz')), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
   $('de_'+d.k).textContent=err; if(err) return; st.new=f; st.drop=false; drawDoc(d); docErr(); blockStatusSoon(); if(d.k==='peb') pebFill(f); };
- $('dx_'+d.k).innerHTML=!has&&!st.cur?'<button type="button" class="lnk" id="'+id('dk')+'" aria-label="Retirer '+esc(d.l)+' de la liste">Retirer de la liste</button>':'';
+ $('dx_'+d.k).innerHTML=d.k!=='peb'&&!has&&!st.cur?'<button type="button" class="lnk" id="'+id('dk')+'" aria-label="Retirer '+esc(d.l)+' de la liste">Retirer de la liste</button>':'';
  if($(id('dk'))) $(id('dk')).addEventListener('click',()=>{ st.on=false; drawDocList(); docErr(); blockStatusSoon(); $('docAdd').focus(); });
  $(id('di')).addEventListener('change',e=>take(e.target.files[0]));
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(id('di')).click();}});
@@ -1995,8 +2004,9 @@ function blockDone(blk){
  if(blk.id==='idxX'){ const t=$('idxType').value; if(t!==IDX_RED) return !!t; const v=moneyParse($('idxRed').value); return Number.isFinite(v)&&v>0; }
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
  if(blk.id==='planX') return planN>0;
+ if(blk.id==='pebX'){ const c=$('f_peb').value; if(!c) return false; if(c==='NA') return true; return !!dateIso($('f_peb_date').value.trim())&&!!docState.peb&&docHas(docState.peb); }
  if(/^(not|arc|env)X$/.test(blk.id)) return bdN[blk.id.slice(0,3)]>0;
- if(blk.id==='docsX'){ const on=UNIT_DOCS.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
+ if(blk.id==='docsX'){ const on=DOCS_EE.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
 /* blocs facultatifs (ne comptent pas pour « Complet ») : bleus tant qu'ils sont vides ; un bloc facultatif commencé mais incomplet
