@@ -1858,7 +1858,7 @@ const docState={}; let docNA=false;
 const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!DOCS_EE.some(d=>docState[d.k].on)}:{};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 /* blocs documents de l'immeuble (Notaire, Architecte et Coordination Sécurité, Environnement Technique) : un ou plusieurs fichiers (PDF ou photo), enregistrés dès le dépôt */
-const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité'},env:{table:'building_technical_doc',pre:'technique',l:'Documents de l’environnement technique',t:'Environnement Technique'},exp:{table:'building_expertise_doc',pre:'expertise',l:'Documents d’expertise',t:'Expertise',none:'expertise_none'}};
+const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité',none:'architect_none'},env:{table:'building_technical_doc',pre:'technique',l:'Documents de l’environnement technique',t:'Environnement Technique',none:'technical_none'},exp:{table:'building_expertise_doc',pre:'expertise',l:'Documents d’expertise',t:'Expertise',none:'expertise_none'}};
 let bdBld=null, bdRec=null; const bdN={};
 const bdHtml=()=>Object.entries(BLD_DOCS).map(([k,c])=>'<section class="blk" id="'+k+'X"><h3 class="blkh">'+esc(c.t)+'</h3><div id="'+k+'B"></div></section>').join('');
 function bdInit(r){ bdBld=r?.id||null; bdRec=r||null; for(const k in BLD_DOCS){ bdN[k]=0; bdLoad(k); } }
@@ -2079,14 +2079,13 @@ function blockDone(blk){
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
  if(blk.id==='planX') return planN>0;
  if(blk.id==='pebX'){ const c=$('f_peb').value; if(!c) return false; if(c==='NA') return true; return !!dateIso($('f_peb_date').value.trim())&&!!docState.peb&&docHas(docState.peb); }
- if(blk.id==='expX') return bdN.exp>0||!!document.querySelector('#expB .bdNone')?.checked;
- if(/^(not|arc|env)X$/.test(blk.id)) return bdN[blk.id.slice(0,3)]>0;
+ if(/^(not|arc|env|exp)X$/.test(blk.id)){ const k=blk.id.slice(0,3); return bdN[k]>0||!!document.querySelector('#'+k+'B .bdNone')?.checked; }
  if(blk.id==='docsX'){ const on=DOCS_EE.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
 }
 /* blocs facultatifs (ne comptent pas pour « Complet ») : bleus tant qu'ils sont vides ; un bloc facultatif commencé mais incomplet
    passe en rouge, comme les blocs obligatoires incomplets */
-const BLK_OPT={locataires:['idxX','renonX','edlOX','ocrX'],unites:['planX'],immeubles:['notX','arcX','envX'],candidats:['visitX','chgX','bailX','ocrX']};
+const BLK_OPT={locataires:['idxX','renonX','edlOX','ocrX'],unites:['planX'],immeubles:['notX'],candidats:['visitX','chgX','bailX','ocrX']};
 const docOn=k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); };
 function blockStarted(blk){ try{
  if(blk.id==='renonX') return !!$('renonDate').value.trim()||['renon','renonEnv'].some(docOn);
