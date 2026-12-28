@@ -374,12 +374,13 @@ const dateIn=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 /* préavis du locataire (Wallonie, décret du 15/03/2018 ; bail commercial : loi du 30/04/1951) ; conventions garage / hall : 1 mois par défaut */
 const NOTICE_DEF={'Bail Longue Durée (9 Ans)':3,'Bail Courte Durée (1 An)':3,'Convention Garage':1,'Convention Hall':1,'Bail Commercial':6};
 const addYears=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setFullYear(d.getFullYear()+n); return d.toISOString().slice(0,10); };
+const addDays=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
 const addMonths=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setMonth(d.getMonth()+n); return d.toISOString().slice(0,10); };
 /* indemnité de départ anticipé du locataire, en mois de loyer, à la date du jour (se met à jour avec le temps) ; null = sans objet */
 function noticeIndem(type,start,today){
  today=today||new Date().toISOString().slice(0,10);
  if(!type||type==='Non Applicable'||type==='Convention Garage'||type==='Convention Hall') return null;
- if(type==='Bail Courte Durée (1 An)') return 1;
+ if(type==='Bail Courte Durée (1 An)') return null;  /* pas de préavis libre : renon 3 mois avant l’échéance, sinon reconduction */
  if(type==='Bail Commercial') return 0;
  if(!start) return null;
  let y=0; while(y<3&&addYears(start,y+1)<=today) y++; return 3-y;
@@ -845,7 +846,7 @@ function renderLease(r){
   '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+edlHtml('in')+'</section>'+
   '<section class="blk" id="idxX"><h3 class="blkh">Indexation</h3><div class="f"><label for="idxType">Type d’indexation</label><select id="idxType"><option value="">Choisir…</option>'+IDX_TYPES.map(t=>'<option'+(r&&r.indexation_type===t?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div><div class="f" id="idxRedW"'+(r&&r.indexation_type===IDX_RED?'':' hidden')+'><label for="idxRed">Montant de la Réduction</label><div class="amt"><input id="idxRed" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(r?.indexation_reduction))+'"></div><span class="e" id="idxRedE" role="alert"></span></div><div class="ixFig" id="idxFig"></div><div class="doc ixHist" id="ixHist"></div></section>'+
   '<section class="blk" id="renonX"><h3 class="blkh">Renon</h3>'+TEN_DOCS.filter(d=>d.blk==='renon').map(docH).join('')+
-   '<div class="f"><label for="renonDate">Date de la Poste</label><input id="renonDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.notice_post_date||''))+'" title="Date du cachet de la poste sur l’envoi recommandé du renon"><span class="e" id="renonDateE" role="alert"></span></div></section>'+
+   '<div class="f"><label for="renonDate">Date de la Poste</label><input id="renonDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.notice_post_date||''))+'" title="Date du cachet de la poste sur l’envoi recommandé du renon"><span class="e" id="renonDateE" role="alert"></span></div><p class="s" id="renonInfo" hidden style="grid-column:1/-1"></p></section>'+
   '<section class="blk" id="edlOX"><h3 class="blkh">État des Lieux de Sortie</h3>'+TEN_DOCS.filter(d=>d.blk==='edlO').map(docH).join('')+edlHtml('out')+'</section>');
  for(const d of TEN_DOCS) drawTenDoc(d.k);
  edlInit(r,'in'); edlInit(r,'out'); naWire();
@@ -853,8 +854,15 @@ function renderLease(r){
  $('idxType').addEventListener('change',()=>{ const on=$('idxType').value===IDX_RED; $('idxRedW').hidden=!on; if(on) $('idxRed').focus(); });
  $('idxRed').addEventListener('input',()=>{ const v=moneyParse($('idxRed').value); $('idxRedE').textContent=Number.isNaN(v)?'Montant invalide (ex. 25,00).':''; });
  $('idxRed').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); });
- $('renonDate').addEventListener('input',e=>{ e.target.value=dateFmt(e.target.value.replace(/\D/g,'').slice(0,8)); const v=e.target.value.trim(); $('renonDateE').textContent=v&&(v.length<10||!dateIso(v))?'Date invalide : utilisez JJ/MM/AAAA.':''; });
+ $('renonDate').addEventListener('input',e=>{ e.target.value=dateFmt(e.target.value.replace(/\D/g,'').slice(0,8)); const v=e.target.value.trim(); $('renonDateE').textContent=v&&(v.length<10||!dateIso(v))?'Date invalide : utilisez JJ/MM/AAAA.':''; renonInfo(); });
+ if($('finOut')) $('finOut').addEventListener('input',renonInfo); renonInfo();
 }
+/* bail courte durée : renon au plus tard 3 mois avant la date de sortie (échéance), sinon reconduction d'un an */
+function renonInfo(){ const el=$('renonInfo'); if(!el) return; const t=$('finLease')?.value, out=dateIso($('finOut')?.value||'');
+ if(t!=='Bail Courte Durée (1 An)'||!out){ el.hidden=true; return; }
+ const lim=addMonths(out,-3), post=dateIso($('renonDate').value.trim()); el.hidden=false;
+ el.innerHTML=!post?'Bail courte durée : le renon doit être posté au plus tard le <b>'+esc(dateIn(lim))+'</b> pour une sortie le '+esc(dateIn(out))+' ; sinon le bail est reconduit.':
+  post<=lim?'Renon dans le délai : sortie le <b>'+esc(dateIn(out))+'</b>.':'<span style="color:#b91c1c">Renon posté après le '+esc(dateIn(lim))+' (3 mois avant l’échéance) : le bail est reconduit jusqu’au '+esc(dateIn(leaseEnd(addDays(out,1),t)))+'.</span>'; }
 /* Nom des documents déposés, selon la nomenclature STRAPS_GROUP V2 (docName) : type, date réelle connue (sinon 0000.00.00), unité, noms de famille */
 const TEN_DOC_NM={lease:['','sign'],reg:['ENREGISTREMENT_BAIL'],mission:['ORDRE_MISSION_ETAT_DES_LIEUX_ENTREE','edl'],edl:['ETAT_DES_LIEUX_ENTREE','edl'],
  energy:['REPRISE_ENERGIES_ELECTRICITE_GAZ','edl'],water:['CHANGEMENT_USAGER_EAU','edl'],renon:['RENON','post'],renonEnv:['RENON','post','ENVELOPPE'],
@@ -1599,13 +1607,15 @@ function renderFin(r){
  if(!B) return;
  { const R=[['finLease'],['finDate','finOut'],['finRent','finChg'],['finTotal','finDue'],0,['finNotice','finIndem','finIndemAmt'],0,['finMonths','finDep'],0,['finExp'],['finEdlDate','finEdlTime'],0,['finSignAt','finSign']];
    const fs=R.map(x=>{ if(!x){ const d=document.createElement('div'); d.className='bsep'; return d; } const d=document.createElement('div'); d.className='br'; d.style.setProperty('--n',x.length); for(const id of x) d.append($(id).closest('.f')); return d; });
-   B.append(...fs); B.insertAdjacentHTML('beforeend','<div class="bsep"></div>'+lgHtml()); lgWire(); }
+   B.append(...fs); B.insertAdjacentHTML('beforeend','<div class="bsep"></div>'+lgHtml()); lgWire();
+   fs[5].insertAdjacentHTML('afterend','<p class="s" id="finShortH" hidden style="grid-column:1/-1;margin:-4px 0 0">Bail courte durée : pas de préavis libre. Le renon (par le bailleur ou le preneur) doit être envoyé au plus tard 3 mois avant la date de sortie ; sinon le bail est reconduit automatiquement.</p>'); }
  let outAuto=dateIn(leaseEnd(r?.move_in_date,r?.lease_type)||'');
  const outCalc=()=>{ const o=$('finOut'), nv=dateIn(leaseEnd(dateIso($('finDate').value),$('finLease').value)||''); if(nv){ if(!o.value.trim()||o.value===outAuto) o.value=nv; outAuto=nv; } finErr(); blockStatusSoon(); };
  $('finDate').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); outCalc(); });
  let noticeAuto=NOTICE_DEF[r?.lease_type]?String(NOTICE_DEF[r?.lease_type]):'';
  const noticeCalc=()=>{ const t=$('finLease').value, n=$('finNotice'), nv=NOTICE_DEF[t]?String(NOTICE_DEF[t]):''; if(nv){ if(!n.value||n.value===noticeAuto) n.value=nv; noticeAuto=nv; }
-  const i=noticeIndem(t,dateIso($('finDate').value)||dateIso($('finSign').value)); $('finIndem').value=i===null?'':String(i); indemAmt(); };
+  const sh=t==='Bail Courte Durée (1 An)'; if(sh){ n.value='3'; if(!n.disabled){ n.disabled=true; n.dataset.sh='1'; } } else if(n.dataset.sh){ n.disabled=false; delete n.dataset.sh; } if($('finShortH')) $('finShortH').hidden=!sh;
+  const i=noticeIndem(t,dateIso($('finDate').value)||dateIso($('finSign').value)); $('finIndem').value=i===null?'':String(i); indemAmt(); if(typeof renonInfo==='function') renonInfo(); };
  const indemAmt=()=>{ const i=$('finIndem').value, r=moneyParse($('finRent').value); $('finIndemAmt').value=i!==''&&Number.isFinite(r)&&r>0?moneyIn(Math.round(Number(i)*r*100)/100):''; };
  $('finLease').addEventListener('change',()=>{ outCalc(); noticeCalc(); }); $('finDate').addEventListener('input',noticeCalc); $('finSign').addEventListener('input',noticeCalc); noticeCalc();
  $('finSign').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),dateFmt,8); finErr(); });
