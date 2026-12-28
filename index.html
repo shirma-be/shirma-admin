@@ -2244,10 +2244,20 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
  };
  build(-1); if(orph) build(Math.max(0,PS.length-2));
- const fname='Indexation_'+(L.u.unit_code||'loyer').replace(/[^\w.-]+/g,'_')+'_'+a+'.pdf';
+ const fname=docName({date:L.today,type:'COURRIER_INDEXATION_LOYER',code:L.u.unit_code,names:nmNames(tenPersonsOf(t.id))});
  return {blob:doc.output('blob'),name:fname};
 }
 /* ---------- Modèles de bail (PDF généré à partir de la fiche, selon le type de bail) ---------- */
+/* ---------- Nomenclature des fichiers générés (manuel STRAPS_GROUP V2 du 25.12.2026, docs/NOMENCLATURE.md) ----------
+   AAAA.MM.JJ_TYPE_CODE_NOMS_DESCRIPTION.ext : majuscules, « _ » entre les éléments, sans accents ni espaces ;
+   le point ne sépare que l'immeuble de l'unité (180_ASTRID.22) ; locatif : noms de famille seuls ; date réelle du document. */
+const nmTok=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+const nmCode=s=>String(s||'').split('.').map(nmTok).filter(Boolean).join('.');
+const nmDate=iso=>/^\d{4}-\d{2}-\d{2}/.test(iso||'')?iso.slice(0,10).replace(/-/g,'.'):'0000.00.00';
+const nmNames=ps=>(ps||[]).map(x=>x.person_type==='morale'?x.company_name:x.last_name).map(nmTok).filter(Boolean).join('_');
+const docName=({date,type,code,names,desc,ext})=>[nmDate(date),nmTok(type),nmCode(code),names,nmTok(desc)].filter(Boolean).join('_')+'.'+(ext||'pdf').toLowerCase();
+/* type d'un bail généré (non signé) : convention → CONVENTION_OCCUPATION_PRECAIRE_<GARAGE|HALL>, bail → PROJET_BAIL */
+const leaseDocType=t=>t==='Convention Garage'?'CONVENTION_OCCUPATION_PRECAIRE_GARAGE':t==='Convention Hall'?'CONVENTION_OCCUPATION_PRECAIRE_HALL':'PROJET_BAIL';
 const NUM_W=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze'];
 const lgEur=v=>moneyIn(v)+'\u00a0€';
 const lgDmy=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'…';
@@ -2368,7 +2378,7 @@ async function leasePdf(prev){
  doc.setFont('helvetica','normal'); vc(1,ink); doc.text(L.signer||L.entName||'',M,sy+5); let py=sy+5; for(const x of ps){ vc(1,ink); doc.text(pName(x)||'',118,py); py+=5; } ink();
  mut(); doc.setFontSize(8.5); doc.text('Signature précédée de la mention « Lu et approuvé »',M,sy+30); ink();
  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
- return {blob:doc.output('blob'),name:(L.v.lease_type||'Bail').replace(/[^\w]+/g,'_')+'_'+(L.u.unit_code||'').replace(/[^\w.-]+/g,'_')+'.pdf'};
+ return {blob:doc.output('blob'),name:docName({date:L.v.lease_signed_date||isoToday(),type:leaseDocType(L.v.lease_type),code:L.u.unit_code,names:nmNames(L.persons)})};
 }
 const lgHtml=()=>'<div class="f w" id="lgW"><label>Modèle de bail</label><div class="lgBtns"><button type="button" id="lgPrev">Aperçu du bail</button><button type="button" id="lgDl">Télécharger le bail (PDF)</button></div><small id="lgH"></small><span class="e" id="lgE" role="alert"></span></div>';
 function lgSync(){ if(!$('lgW')) return; const t=$('finLease').value, okT=!!LEASE_TPL[t]; $('lgPrev').disabled=$('lgDl').disabled=!okT;
