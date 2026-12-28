@@ -2407,17 +2407,29 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
   if(!metersOf(L.u.id).length&&!L.u.meters_not_applicable) m.push(['Compteurs (unité)','numéros des compteurs']);
   if(!v.move_out_date) m.push(['Bail','date de sortie','#finOut']); if(!v.rent_due_day) m.push(['Bail','loyer dû au plus tard le','#finDue']); if(!v.inspection_expert_id) m.push(['Bail','expert de l’état des lieux','#finExp']); }
  if(dep&&!L.u.deposit_iban) m.push(['Finance (unité)','numéro du compte caution (IBAN)']);
+ /* données d'une autre fiche : lien qui ouvre cette fiche (nouvel onglet) sur le champ */
+ const U=['unites',L.u.id], B=['immeubles',L.b.id], E=['entites',L.ent.id], GO={'entité juridique (bailleur)':[...B,'#f_legal_entity_id'],'Immeuble|adresse':[...B,'#f_street'],'numéro de l’emplacement':[...U,'#f_unit_number'],
+  'Entité juridique|nom':[...E,'#f_name'],'Entité juridique|adresse':[...E,'#f_street'],'Entité juridique|numéro d’entreprise (BCE)':[...E,'#f_enterprise_number'],'compte bancaire pour le paiement du loyer':[...E,'#f_name'],
+  'communication structurée':[...U,'#finOgm'],'nom du compte caution':[...U,'#finEnt'],'numéro du compte caution (IBAN)':[...U,'#finIban'],'pièces du logement':[...U,'#rmAdd'],
+  'classe PEB':[...U,'#f_peb'],'date du certificat PEB':[...U,'#f_peb_date'],'référence PEB':[...U,'#f_peb_reference'],'numéro PEB':[...U,'#f_peb_number'],'numéros des compteurs':[...U,'#mtAdd']};
+ for(const x of m) if(!x[2]){ const g=GO[x[0]+'|'+x[1]]||GO[x[1]]; if(g&&g[1]) x[3]=g; }
  return m; }
 /* va au champ à compléter : ouvre son bloc, le montre et le met en évidence */
 function goField(el){ const b=el.closest('.blk'); if(b&&b.classList.contains('shut')) setBlock(b,false); const p=el.closest('.cp'); if(p) p.scrollIntoView({block:'nearest'});
  setTimeout(()=>{ el.scrollIntoView({block:'center',behavior:'smooth'}); el.focus({preventScroll:true}); el.classList.add('goF'); setTimeout(()=>el.classList.remove('goF'),2500); },60); }
+/* ouvre une autre fiche dans un nouvel onglet, sur le champ à compléter ; au retour, les données sont relues */
+function goOther(mid,id,sel){ const u=location.pathname+'?open='+encodeURIComponent(mid+':'+id)+(sel?'&go='+encodeURIComponent(sel):'')+'#'+mid; const w=window.open(u,'_blank'); if(!w) location.href=u; }
+let goAfter=null;
+{ const q=new URLSearchParams(location.search), o=q.get('open'); if(o&&/^[a-z]+:[0-9a-f-]{36}$/.test(o)){ pendingOpen=o.split(':')[1]; goAfter=q.get('go'); } if(q.has('open')) history.replaceState(null,'',location.pathname+location.hash); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&signedIn&&!busy) Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges()]).then(()=>{ if(mod&&!document.body.classList.contains('open')) renderMod(); }).catch(()=>{}); });
 function lgAsk(m){ return new Promise(res=>{ let d=$('lgDlg'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="lgDlg" class="lgDlg" aria-labelledby="lgDT"><h2 id="lgDT">Informations manquantes pour le bail</h2><p>Ces données ne sont pas remplies ; elles apparaîtront comme « … » dans le bail. Cliquez sur une ligne pour aller au champ, ou sur « Compléter d’abord » pour aller au premier.</p><ul id="lgDL" class="lgDL"></ul><div class="lgDA"><button type="button" id="lgDC" class="pri">Compléter d’abord</button><button type="button" id="lgDG">Continuer quand même</button></div></dialog>'); d=$('lgDlg'); }
  const tg=x=>{ const s=x[2]; if(!s) return null; const el=typeof s==='function'?s():document.querySelector(s); return el&&el.isConnected?el:null; };
- const elsewhere=w=>/Unité|unité/.test(w)?' (fiche de l’unité)':/Immeuble/.test(w)?' (fiche de l’immeuble)':/Entité/.test(w)?' (fiche de l’entité juridique)':'';
- $('lgDL').innerHTML=m.map((x,i)=>'<li>'+(tg(x)?'<button type="button" class="lnk" data-i="'+i+'"><b>'+esc(x[0])+'</b> : '+esc(x[1])+'</button>':'<b>'+esc(x[0])+'</b> : '+esc(x[1])+'<span class="s">'+esc(elsewhere(x[0]))+'</span>')+'</li>').join('');
+ const FN={unites:'l’unité',immeubles:'l’immeuble',entites:'l’entité juridique'};
+ $('lgDL').innerHTML=m.map((x,i)=>'<li>'+(tg(x)||x[3]?'<button type="button" class="lnk" data-i="'+i+'"><b>'+esc(x[0])+'</b> : '+esc(x[1])+'</button>'+(x[3]&&!tg(x)?' <span class="s">(ouvre la fiche de '+esc(FN[x[3][0]]||'')+' dans un nouvel onglet)</span>':''):'<b>'+esc(x[0])+'</b> : '+esc(x[1]))+'</li>').join('');
  const done=v=>{ d.close(); res(v); };
- $('lgDL').onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; const el=tg(m[+b.dataset.i]); done(false); if(el) goField(el); };
- $('lgDC').onclick=()=>{ const x=m.find(tg); const el=x&&tg(x); done(false); if(el) goField(el); }; $('lgDG').onclick=()=>done(true); d.oncancel=e=>{ e.preventDefault(); done(false); }; d.showModal(); $('lgDC').focus(); }); }
+ const go=x=>{ const el=tg(x); done(false); if(el) goField(el); else if(x&&x[3]) goOther(...x[3]); };
+ $('lgDL').onclick=e=>{ const b=e.target.closest('[data-i]'); if(b) go(m[+b.dataset.i]); };
+ $('lgDC').onclick=()=>go(m.find(tg)||m.find(x=>x[3])); $('lgDG').onclick=()=>done(true); d.oncancel=e=>{ e.preventDefault(); done(false); }; d.showModal(); $('lgDC').focus(); }); }
 async function leasePdf(prev){
  const L=leaseData(), T=LEASE_TPL[L.v.lease_type]; if(!T) throw new Error('Pas encore de modèle pour ce type de bail.');
  const lk=logoKey(L.ent), [J,logo,D]=await Promise.all([jsPdfLib(),lk?logoData(lk):null,T(L)]), doc=new J({unit:'mm',format:'a4',compress:true});
@@ -2525,7 +2537,7 @@ function route(){
  for(const a of document.querySelectorAll('.nav a.l')){ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
  if(m) renderMod();
  window.scrollTo(0,0);
- if(pendingOpen&&m){const p=pendingOpen;pendingOpen=null;openCard(p==='new'?null:(data[m.id]||[]).find(r=>r.id===p));}
+ if(pendingOpen&&m&&(pendingOpen==='new'||data[m.id])){const p=pendingOpen;pendingOpen=null; const r=p==='new'?null:(data[m.id]||[]).find(r=>r.id===p); if(p==='new'||r) openCard(r); if(r&&goAfter){ const sel=goAfter; goAfter=null; setTimeout(()=>{ const el=document.querySelector(sel); if(el) goField(el); },400); } }
 }
 window.addEventListener('hashchange',route);
 $('tiles').addEventListener('click',e=>{const b=e.target.closest('[data-add]'); if(!b) return; e.preventDefault(); e.stopPropagation(); if(!signedIn) return; pendingOpen='new'; location.hash=b.dataset.add;});
