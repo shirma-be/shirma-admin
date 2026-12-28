@@ -1070,7 +1070,7 @@ const MODULES=[
   keys:['bank_name','account_type','account_number',r=>r.is_natural_person?'personne physique':entName(r.legal_entity_id)],
   more:['is_natural_person'],
   figs:rs=>[[rs.length,'comptes bancaires'],[new Set(rs.map(r=>r.bank_name)).size,'banques']]},
- {id:'immeubles', table:'public.building', title:'Immeubles', one:'immeuble', add:'Nouvel immeuble', block:'Informations Générales',
+ {id:'immeubles', table:'public.building', title:'Immeubles', one:'immeuble', add:'Nouvel immeuble', block:'Informations Générales IP-I',
   intro:'',
   search:'Rechercher : IP-I, entité juridique, rue, code postal ou localité',
   fields:[
@@ -1085,7 +1085,7 @@ const MODULES=[
    ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Complet',bldOkHtml,'',{key:r=>(data.unites||[]).some(u=>u.building_id===r.id)&&!bldMissing(r).length?0:1}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country',r=>entName(r.legal_entity_id)],
   figs:rs=>{ const us=(data.unites||[]).filter(u=>u.unit_type!=='Commun'), st=us.map(unitStatus); return [[rs.length,'immeubles (IP-I)'],[new Set(rs.map(r=>r.city).filter(Boolean)).size,'localités'],[us.length,'unités (IP-U)'],[st.filter(x=>x==='Loué').length,'louées'],[st.filter(x=>x&&x.startsWith('A Louer')).length,'à louer'],[st.filter(x=>x==='Inactif').length,'inactives']]; }},
- {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
+ {id:'unites', table:'public.unit', title:'Unités', hidden:1, block:'Informations Générales IP-U', sort:(a,b)=>cmpTxt(ipiOfUnit(a),ipiOfUnit(b))||cmpUnit(a,b), one:'unité', add:'Nouvelle unité', fem:true,
   intro:'Les unités de chaque immeuble (appartements, commerces, garages…). L’IP-U est calculé automatiquement : IP-I de l’immeuble, un point, puis le numéro d’unité (ex. 12_Loi.3).',
   search:'Rechercher : IP-U, IP-I, numéro, type ou PEB',
   fields:[
