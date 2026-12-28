@@ -1,0 +1,285 @@
+{
+"title": "Bail à loyer – entrepôt et bureaux",
+"source": "Nouveau Bail ENTREPOT.doc (modèle fourni le 28.12.2026)",
+"closing": "Fait à {{place}}, le {{signDate}}, en autant d’exemplaires qu’il y a de parties, à majorer d’un à destination de l’enregistrement, chaque partie reconnaissant avoir reçu le sien.",
+"articles": [
+{
+"t": "Objet du contrat",
+"p": [
+{
+"r": "Le bailleur donne en location aux preneurs qui acceptent un espace d’entrepôt situé {{addr}} (unité {{unit}})."
+},
+{
+"r": "Cet espace comprend : {{rooms}}."
+},
+{
+"r": "Les lieux sont loués à destination d’une activité : ……………………………………………………………"
+},
+{
+"r": "Le bien est réputé avoir été accepté par les preneurs qui déclarent l’avoir visité."
+},
+{
+"r": "Les lieux sont loués à usage d’entrepôt et de bureaux, à l’exclusion de toute activité qui serait soumise à la loi du 30 avril 1951 relative aux baux commerciaux."
+},
+{
+"r": "Le preneur ne pourra changer cette destination sans l’accord écrit du bailleur. Cette interdiction vise non seulement le changement de destination proprement dit, mais également toute modification de celle-ci, qu’elle soit qualifiée « extension », « prolongation », ou toute autre appellation analogique."
+}
+]
+},
+{
+"t": "Durée et prise d’effet",
+"p": [
+{
+"r": "Le bail est consenti pour une durée d’un an, prenant cours le {{start}} pour se terminer le {{end}}."
+},
+{
+"r": "Le bail prendra fin moyennant un congé notifié par lettre recommandée par l’une ou l’autre des parties, au moins trois mois avant l’expiration de la date convenue."
+},
+{
+"r": "A moins que l’une ou l’autre des parties ne notifie congé par lettre recommandée au moins trois mois avant l’expiration de la durée convenue, le bail sera reconduit de manière tacite aux mêmes conditions pour une durée de 1 an, et ce, sans préjudice d’une éventuelle indexation."
+},
+{
+"r": "Chaque reconduction ne peut excéder une année. Il n’y a pas de limite de reconduction."
+}
+]
+},
+{
+"t": "Loyer",
+"p": [
+{
+"r": "Le loyer de base est fixé à {{rent}} par mois, payable pour le {{due}} de chaque mois entre les mains du bailleur, ou à son compte {{iban}}."
+},
+{
+"k": "ogm"
+},
+{
+"r": "Ce loyer comprend toutes charges ou taxes quelconques, pouvant grever à l’avenir les lieux loués, les frais liés au contrat d’entretien de l’installation d’alarme pour un quart, le coût de la ligne téléphonique réservée à l’installation d’alarmes et de ses communications téléphoniques pour un quart, et bien entendu le précompte immobilier ou toute autre taxe grevant le bien."
+}
+]
+},
+{
+"t": "Indexation",
+"p": [
+{
+"r": "A la date anniversaire de l’entrée en vigueur du bail, le loyer est indexé, à la demande écrite du bailleur pour autant que le bail soit enregistré."
+},
+{
+"r": "Le loyer est indexé selon la formule suivante : loyer indexé = (loyer de base × nouvel indice) / indice de départ."
+},
+{
+"r": "Le loyer de base est le loyer fixé par le présent bail."
+},
+{
+"r": "Le nouvel indice est l’indice santé du mois qui précède celui de la date anniversaire de l’entrée en vigueur du bail."
+},
+{
+"r": "L’indice de départ est l’indice santé du mois qui précède celui de la signature du bail."
+}
+]
+},
+{
+"t": "Cession, sous-location et transformations",
+"p": [
+{
+"r": "Les preneurs ne pourront, sans l’accord écrit du bailleur ou de son mandataire, ni céder tout ou partie de leurs droits à la location, ni sous-louer les lieux en tout ou en partie."
+},
+{
+"r": "Ils ne pourront en cours de bail y apporter aucune modification, transformation ni aménagement, ni y faire aucun travail quelconque sans le consentement écrit et préalable du bailleur."
+},
+{
+"r": "Au cas où les modifications, transformations, aménagements ou travaux quelconques auront été autorisés en cours de bail, ceux-ci resteront acquis de plein droit au bailleur sans indemnité compensatoire."
+}
+]
+},
+{
+"t": "Assurances",
+"p": [
+{
+"r": "Les preneurs veilleront à contracter une police d’assurance pour leurs meubles et autres objets. Ils souscriront également une police d’assurance de type « assurance intégrale incendie ». Ils devront pouvoir justifier des primes à toute demande du bailleur."
+},
+{
+"r": "Les dégradations immobilières pour vol, par vandalisme, heurt de véhicule ou quelle qu’en soit la cause, seront à charge des preneurs."
+}
+]
+},
+{
+"t": "Entretiens et réparations",
+"p": [
+{
+"r": "A l’exception des réparations à effectuer sur le gros oeuvre fermé, comprenant la maçonnerie, la toiture et les châssis, l’intégralité des autres réparations incombe aux preneurs."
+},
+{
+"r": "Le bailleur n’est nullement responsable des réparations autres que celles affectant le gros oeuvre fermé."
+},
+{
+"r": "L’entretien doit également être réalisé par les preneurs de façon diligente et prudente."
+},
+{
+"r": "Les preneurs se chargeront des réparations locatives ou de menu entretien, telles qu’elles résultent de l’article 1754 du Code civil, des usages des lieux et des dispositions particulières de la présente clause."
+},
+{
+"r": "Ils devront, à leurs frais, faire ramoner la cheminée au moins une fois l’an et pouvoir justifier l’exécution à la demande du bailleur ; préserver les tuyaux, compteurs et robinets contre la gelée ; entretenir et au besoin remplacer les tuyaux et robinets ; ils veilleront à ne pas obstruer les tuyaux d’écoulement et les feront déboucher à leurs frais."
+},
+{
+"r": "Les preneurs devront encore entretenir les vitres tant intérieures qu’extérieures et remplacer par d’autres de même qualité celles qui seraient brisées ou seulement fêlées, même par cas fortuit ou force majeure."
+},
+{
+"r": "Les preneurs entretiendront et renouvelleront en temps opportun les couvre-sols, papiers de tapisserie et les peintures intérieures, même si le renouvellement de ceux-ci est rendu nécessaire par usure normale, vétusté, cas fortuit ou force majeure. Ils s’engagent à les renouveler de toute façon au moment où ils quitteront les lieux loués, quelle qu’ait été la durée de leur occupation."
+},
+{
+"r": "Les preneurs veilleront, à leurs frais, au nettoyage et au dégorgement des corniches et à leur écoulement. Ils veilleront au bon fonctionnement et au débouchage des égouts."
+}
+]
+},
+{
+"t": "Mobilier garnissant",
+"p": [
+{
+"r": "Les preneurs s’engagent à tenir les lieux loués en bon état et constamment garnis de meubles et marchandises suffisants pour garantir un an de loyer."
+}
+]
+},
+{
+"t": "Abords",
+"p": [
+{
+"r": "Les preneurs entretiendront, à leurs frais, les surfaces extérieures ou parking laissés à leur disposition. Ils veilleront le cas échéant au désherbage de ces surfaces et à la collecte de tous déchets, papiers ou autres, quelle que soit leur origine."
+}
+]
+},
+{
+"t": "Travaux",
+"p": [
+{
+"r": "Les preneurs supporteront les inconvénients de l’exécution de tous travaux de grosses ou petites réparations que le bailleur jugerait nécessaire de faire en cours de bail, sans pouvoir prétendre à aucune indemnité ni diminution de loyer lors même que ces travaux dureraient plus de quarante jours. Tous travaux qui seraient nécessaires en raison de l’exercice de l’activité commerciale seront à charge de ceux-ci."
+}
+]
+},
+{
+"t": "Garantie",
+"p": [
+{
+"k": "depositHall"
+}
+]
+},
+{
+"t": "État des lieux",
+"p": [
+{
+"k": "expertHall"
+},
+{
+"r": "Cet état des lieux, même signé par un seul des preneurs s’ils sont plusieurs, est opposable à toutes les parties prenantes du contrat de bail."
+},
+{
+"r": "Les preneurs doivent, à l’échéance du bail, rendre le bien loué tel qu’ils l’ont reçu suivant l’état des lieux d’entrée, excepté ce qui a péri ou a été dégradé par vétusté ou force majeure."
+},
+{
+"r": "L’état des lieux de sortie sera réalisé contradictoirement par les parties, à frais communs (50 % pour les preneurs, 50 % pour le bailleur), par le même expert immobilier, au même titre que l’état des lieux d’entrée."
+}
+]
+},
+{
+"t": "Résiliation fautive",
+"p": [
+{
+"r": "Tout retard de paiement qui excède 30 jours pourra être invoqué par le bailleur comme motif de résolution immédiate du présent bail aux torts et griefs du preneur, cette clause étant vue comme essentielle et déterminante par le bailleur."
+},
+{
+"r": "En cas de résiliation fautive de la présente convention aux torts du preneur, ce dernier devra supporter tous les frais, débours et dépens quelconques provenant ou à provenir du chef de cette résolution et payer, outre les loyers venus à échéance avant son départ, une indemnité forfaitaire et irréductible équivalente aux loyers d’un trimestre, augmentés de sa quote-part d’impôts pour cette période."
+}
+]
+},
+{
+"t": "Toiture et façade",
+"p": [
+{
+"r": "Sauf accord préalable et écrit du bailleur, les preneurs ne pourront faire usage ni du toit de l’immeuble, ni de sa façade pour y installer une antenne quelconque, et d’une manière plus générale pour y fixer ou y poser quoi que ce soit."
+},
+{
+"r": "Il est strictement interdit d’enduire la façade de quoi que ce soit."
+}
+]
+},
+{
+"t": "Expropriation",
+"p": [
+{
+"r": "En cas d’expropriation pour cause d’utilité publique, les preneurs s’abstiendront de réclamer à l’autorité expropriante une indemnité qui puisse diminuer, en quelque proportion que ce soit, l’indemnité revenant au bailleur ; ils renoncent également à tout recours contre celui-ci."
+}
+]
+},
+{
+"t": "Affichages et visites",
+"p": [
+{
+"r": "En cas de mise en vente des lieux loués ou 3 mois avant l’expiration du bail, les preneurs doivent laisser apposer aux endroits les plus apparents des affiches annonçant la vente ou la mise en location. Ils doivent en outre autoriser les candidats preneurs ou acquéreurs à visiter complètement le bien 1 jour par semaine, pendant 2 heures par jour, à convenir entre les parties."
+},
+{
+"r": "Par ailleurs, le bailleur peut visiter les lieux loués une fois par an, pour s’assurer qu’ils sont maintenus en bon état. Il convient du jour de cette visite avec les preneurs en les prévenant au moins 8 jours à l’avance."
+}
+]
+},
+{
+"t": "Solidarité et indivisibilité des obligations",
+"p": [
+{
+"r": "En cas de pluralité de preneurs, ces derniers, et le cas échéant leurs ayants droit, sont tenus de manière solidaire et indivisible à l’égard du bailleur, à quelque titre que ce soit."
+}
+]
+},
+{
+"t": "Intérêts",
+"p": [
+{
+"r": "Tout montant dû par les preneurs, et non payé dix jours après son échéance, produit de plein droit et sans mise en demeure, au profit du bailleur, un intérêt au taux de 10 % l’an à partir de son échéance et jusqu’à complet paiement."
+},
+{
+"r": "Tout retard de paiement excédant 30 jours constitue une violation d’une obligation essentielle du bail pouvant être invoquée par le bailleur comme motif de résiliation fautive de la présente convention aux torts exclusifs du preneur."
+}
+]
+},
+{
+"t": "Enregistrement",
+"p": [
+{
+"r": "L’enregistrement des présentes ainsi que les droits et amendes éventuels qui en résultent sont à charge des preneurs."
+}
+]
+},
+{
+"t": "Compétence",
+"p": [
+{
+"r": "Tout litige sera de la compétence exclusive des tribunaux de l’arrondissement judiciaire de Liège."
+}
+]
+},
+{
+"t": "Caméras",
+"p": [
+{
+"r": "Le bailleur a installé des caméras de surveillance à l’extérieur de l’immeuble afin de protéger les locataires d’éventuelles intrusions, vols ou autres."
+},
+{
+"r": "Ces caméras sont installées conformément à la loi du 21 mars 2007 réglant l’installation et l’utilisation des caméras de surveillance."
+},
+{
+"r": "Ces caméras sont déclarées aux services de police et sont signalées par l’intermédiaire de pictogrammes comme l’exige la législation."
+}
+]
+},
+{
+"t": "Dispositions diverses",
+"p": [
+{
+"r": "Il est à noter que la porte arrière du hall ne constitue qu’une issue de secours, donnant sur un vaste dégagement empierré. Les preneurs s’engagent à ne rien déposer sur ce dégagement et surtout pas des choses de valeur nulle ou négative. Il en va strictement de même pour les emplacements de parking à l’avant et toute surface qui excéderait ces emplacements."
+},
+{
+"r": "Les preneurs ont l’obligation de procéder au déneigement des trottoirs devant l’immeuble pris en location, les allées, les places de parking, et l’intégralité des espaces privés. Les preneurs ont également l’obligation de procéder au déneigement du domaine public conformément au règlement communal applicable. En cas de manquements à cette obligation, seule la responsabilité des preneurs sera engagée."
+}
+]
+}
+]
+}
