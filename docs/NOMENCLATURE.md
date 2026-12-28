@@ -2,7 +2,7 @@
 
 Référence : *Manuel de nomenclature STRAPS_GROUP, V2 du 25.12.2026* (document complet conservé hors du dépôt, dans les fichiers du projet : le site publie ce dossier).
 Tout fichier **généré par l'application** (baux, conventions, courriers…) suit cette règle,
-via `docName()` dans `index.html`. Les fichiers **déposés** par l'utilisateur gardent leur nom.
+via `docName()` dans `index.html`. Les documents **déposés** dans la fiche d'un locataire ou d'un candidat sont renommés à l'enregistrement (`tenDocName()`) ; les fichiers déjà enregistrés gardent leur nom.
 
 ## Règle appliquée par l'application
 
@@ -28,3 +28,14 @@ Autres types du manuel pour les modèles à venir : `BAIL_DEFINITIF`, `ENREGISTR
 `FICHE_RENSEIGNEMENTS_CANDIDAT_LOCATAIRE`, `CALCUL_INDEXATION_LOYER`, `CARTE_IDENTITE`, `RENON`,
 `REPRISE_ENERGIES_ELECTRICITE_GAZ`, `CHANGEMENT_USAGER_EAU_SWDE` / `_CILE` (toujours SORTANT puis ENTRANT).
 
+
+## Documents déposés (fiche locataire / candidat)
+
+| Document | TYPE | Date |
+|---|---|---|
+| Bail signé | `CONVENTION_OCCUPATION_PRECAIRE_GARAGE` / `_HALL`, sinon `BAIL_DEFINITIF` | signature du bail |
+| Relation d'enregistrement | `ENREGISTREMENT_BAIL` | inconnue : `0000.00.00` |
+| Ordre de mission, PV d'entrée | `ORDRE_MISSION_ETAT_DES_LIEUX_ENTREE`, `ETAT_DES_LIEUX_ENTREE` | état des lieux |
+| Reprise énergies, eau (entrée) | `REPRISE_ENERGIES_ELECTRICITE_GAZ`, `CHANGEMENT_USAGER_EAU` | état des lieux |
+| Lettre de renon, enveloppe | `RENON`, `RENON_…_ENVELOPPE` | date de la poste |
+| Documents de sortie | `…_SORTIE` | inconnue : `0000.00.00` |
