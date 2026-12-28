@@ -2433,8 +2433,8 @@ async function leaseLong(L){
  const an=D.annex?await tplGet(D.annex):null;
  return {title:D.title, paras:P, closing:D.closing?runs(D.closing):null, annexList:D.annexList, annex:an};
 }
-const LEASE_JSON={'Convention Garage':'modeles/convention-garage.json','Bail Longue Durée (9 Ans)':'modeles/bail-longue-duree.json','Bail Courte Durée (1 An)':'modeles/bail-courte-duree.json','Convention Hall':'modeles/convention-hall.json'};
-const LEASE_TPL={'Convention Garage':leaseLong,'Bail Longue Durée (9 Ans)':leaseLong,'Bail Courte Durée (1 An)':leaseLong,'Convention Hall':leaseLong};
+const LEASE_JSON={'Convention Garage':'modeles/convention-garage.json','Bail Longue Durée (9 Ans)':'modeles/bail-longue-duree.json','Bail Courte Durée (1 An)':'modeles/bail-courte-duree.json','Convention Hall':'modeles/convention-hall.json','Bail Commercial':'modeles/bail-commercial.json'};
+const LEASE_TPL={'Convention Garage':leaseLong,'Bail Longue Durée (9 Ans)':leaseLong,'Bail Courte Durée (1 An)':leaseLong,'Convention Hall':leaseLong,'Bail Commercial':leaseLong};
 /* ---------- Page Modèles : modèles de baux éditables dans Word (.docx) ---------- */
 const TPL_PH={addr:'adresse du bien',unit:'code de l’unité',box:'emplacement (garage)',rooms:'pièces de l’unité',pebDate:'date du certificat PEB',pebNum:'numéro PEB',pebClass:'classe PEB',start:'date d’entrée',end:'date de fin du bail',rent:'loyer mensuel',due:'jour de paiement du loyer',iban:'compte pour les loyers',notice:'préavis (ex. « de deux mois »)',place:'lieu de signature',signDate:'date de signature'};
 const TPL_BLK={ogm:'communication structurée du loyer',meters:'liste des compteurs',charges:'détail des charges',deposit:'garantie locative',depositHall:'garantie locative',expertHall:'expert pour l’état des lieux',expert:'expert pour l’état des lieux',garageRent:'redevance mensuelle et charges',garagePay:'modalités de paiement',ogmGarage:'communication structurée',garageDeposit:'garantie'};
@@ -2510,6 +2510,9 @@ async function tplFromDocx(file,orig){ const z=await zipText(file,['word/documen
  for(const k of ['source','annexList','annex']) if(orig[k]!=null) D[k]=orig[k];
  return {D,warn}; }
 async function renderTpl(){ const box=$('tplList'); if(!box) return;
+ for(const h of document.querySelectorAll('#v-tpl .blkh')) if(!h.querySelector('.blkt')){ const blk=h.closest('.blk'), t=h.textContent;
+  h.innerHTML='<button type="button" class="blkt" aria-expanded="true"><span>'+esc(t)+'</span><span class="tg">Replier</span></button>';
+  h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut'))); }
  $('tplPh').innerHTML='<ul class="tplPhL">'+Object.entries(TPL_PH).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>';
  if(!tplRows){ box.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ box.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
  box.innerHTML=Object.entries(LEASE_JSON).map(([lab,f],i)=>{ const o=tplRows.find(x=>x.file===f);
@@ -2547,7 +2550,7 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
  if(!v.lease_signed_date) m.push(['Bail','date de signature','#finSign']);
  if(!L.rentIban) m.push(['Finance (unité)','compte bancaire pour le paiement du loyer']);
  if(!L.u.rent_reference) m.push(['Finance (unité)','communication structurée']);
- const lng=v.lease_type==='Bail Longue Durée (9 Ans)'||v.lease_type==='Bail Courte Durée (1 An)';
+ const lng=v.lease_type==='Bail Longue Durée (9 Ans)'||v.lease_type==='Bail Courte Durée (1 An)'||v.lease_type==='Bail Commercial';
  if(dep&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
  const hall=v.lease_type==='Convention Hall';
  if(hall){ if(!roomsOf(L.u.id).length) m.push(['Composition (unité)','pièces du logement']); if(!v.move_out_date) m.push(['Bail','date de sortie','#finOut']); if(!v.rent_due_day) m.push(['Bail','loyer dû au plus tard le','#finDue']); if(!v.inspection_expert_id) m.push(['Bail','expert de l’état des lieux','#finExp']); }
