@@ -11,7 +11,7 @@ via `docName()` dans `index.html`. Les documents **déposés** dans la fiche d'u
 - Ordre fixe : DATE, TYPE, CODE (immeuble/unité ou société), NOMS, DESCRIPTION ; un élément inutile est omis.
 - Majuscules, `_` entre les éléments, sans accents, espaces ni `+`.
 - Le point sépare seulement l'immeuble de l'unité : `180_ASTRID.22`, `180_ASTRID.G1`, `180_ASTRID.COM`.
-- Locatif : noms de famille seuls (sociétés : nom de la société), dans l'ordre des personnes de la fiche.
+- Locatif : noms de famille seuls (sociétés : nom de la société), dans l'ordre des personnes de la fiche. Baux (générés, signés, enregistrement) : nom de famille de la première personne seulement.
 - Date réelle du document (bail : date de signature ; calcul ou courrier d'indexation : date du calcul) ; date inconnue : `0000.00.00`.
 - Pas de `FINAL`, `OK`, `DIVERS`, `copie`.
 
