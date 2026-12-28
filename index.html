@@ -1096,6 +1096,8 @@ const MODULES=[
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
  {id:'candidats', table:'public.tenant_candidate', title:'Candidats Locataires', one:'candidature', add:'Nouvelle candidature', fem:true, block:'Candidature',
+  /* une candidature acceptée est devenue locataire : elle quitte la liste des candidats */
+  visible:r=>r.status!=='Accepté',
   intro:'',
   search:'Rechercher : nom, prénom, email, téléphone, unité ou statut',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')),
@@ -1260,7 +1262,7 @@ $('lbP').addEventListener('click',e=>{ e.stopPropagation(); lbStep(-1); }); $('l
 /* ---------- Home ---------- */
 function renderHome(){
  const nT=data.rentIdx?ixTasks().length:null;
- $('tiles').innerHTML='<a class="tile" href="#tableau-de-bord"><h2>Dashboard</h2><span class="big">'+(nT==null?'–':nT)+'</span><span>'+(nT==null?'Chargement…':nT===1?'tâche à effectuer':'tâches à effectuer')+'</span><span class="row"><span class="dsub">Indexations des loyers à valider</span></span></a>'+MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?rs.length:null;
+ $('tiles').innerHTML='<a class="tile" href="#tableau-de-bord"><h2>Dashboard</h2><span class="big">'+(nT==null?'–':nT)+'</span><span>'+(nT==null?'Chargement…':nT===1?'tâche à effectuer':'tâches à effectuer')+'</span><span class="row"><span class="dsub">Indexations des loyers à valider</span></span></a>'+MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?(m.visible?rs.filter(m.visible):rs).length:null;
   return '<a class="tile" href="#'+m.id+'"><h2>'+esc(m.title)+'</h2><span class="big">'+(n==null?'–':n)+'</span><span>'+
    esc(errs[m.id]?errs[m.id]:n==null?'Chargement…':(n===1?m.one:m.title.toLowerCase())+(n===1?(m.fem?' enregistrée':' enregistré'):(m.fem?' enregistrées':' enregistrés')))+
    '</span><span class="row"><button type="button" class="pri" data-add="'+m.id+'">'+esc(m.add)+'</button></span></a>';}).join('')+
@@ -1279,7 +1281,7 @@ function alignUnitOk(){ for(const u of document.querySelectorAll('.uit .uok')){ 
   const inf=it.querySelector(':scope>span:not(.ust):not(.uok):not(.pen)'); if(inf){ inf.style.paddingRight=''; const ov=inf.getBoundingClientRect().right-ref.getBoundingClientRect().left+10; if(ov>0) inf.style.paddingRight=ov+'px'; } } }
 addEventListener('resize',()=>alignUnitOk());
 function renderMod(){
- const m=mod, rs=data[m.id]||[];
+ const m=mod, rs=(data[m.id]||[]).filter(m.visible||(()=>true));
  $('mTitle').textContent=m.title; $('mIntro').textContent=m.intro||''; $('mIntro').hidden=!m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
  $('mFigs').innerHTML=m.figs(rs).map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+esc(t)+'</span></div>').join('');
  const cs=colSt(m.id);
