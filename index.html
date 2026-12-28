@@ -1387,21 +1387,28 @@ function accRowHtml(a){ const bk=a&&a.bank_name||'', ty=a&&a.account_type||'', o
 let logoNew=null, logoDrop=false;
 const LOGO_MAX=5*1024*1024;
 function logoUi(r){ logoNew=null; logoDrop=false; const fb=$('fields'); if(!fb) return;
- fb.insertAdjacentHTML('beforeend','<div class="f w" id="logoW"><label for="logoPick">Logo (photo ou PDF)</label><div id="logoPrev" class="logoPrev"></div>'+
-  '<div class="lgBtns"><input type="file" id="logoIn" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" hidden><button type="button" id="logoPick">Choisir un fichier</button><button type="button" id="logoRm">Retirer le logo</button></div>'+
-  '<small id="logoH"></small><span class="e" id="logoE" role="alert"></span></div>');
- const show=async()=>{ const P=$('logoPrev'), H=$('logoH'); $('logoRm').hidden=!(logoNew||(r&&r.logo_file&&!logoDrop)); $('logoPick').textContent=logoNew||(r&&r.logo_file&&!logoDrop)?'Remplacer le logo':'Choisir un fichier';
-  const def=logoKey(r||$('f_legal_form')&&{legal_form:$('f_legal_form').value,name:$('f_name').value});
-  H.textContent=logoNew?'Nouveau logo ('+logoNew.name+'), envoyé à l’enregistrement. Il apparaît en en-tête des baux et des courriers.':(r&&r.logo_file&&!logoDrop)?'Logo actuel ('+(r.logo_file_name||'fichier')+'). Il apparaît en en-tête des baux et des courriers.':logoDrop?'Le logo sera retiré à l’enregistrement.'+(def?' Le logo par défaut sera utilisé.':''):'Aucun logo envoyé'+(def?' : le logo par défaut '+def.toUpperCase()+' est utilisé.':' : les baux et courriers n’ont pas de logo.');
-  P.innerHTML=''; let g=null; try{ if(logoNew) g=await logoToJpeg(logoNew); else if(r&&r.logo_file&&!logoDrop) g=await entLogo(r); else if(def) g=await entLogo({name:def,legal_form:''}); }catch(err){ if(logoNew){ $('logoE').textContent='Fichier illisible : '+(err.message||err); logoNew=null; show(); return; } }
-  if(g) P.innerHTML='<img alt="Aperçu du logo" src="'+g.data+'">'; };
- $('logoPick').addEventListener('click',()=>$('logoIn').click());
- $('logoIn').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; $('logoE').textContent=''; if(!f) return;
+ fb.insertAdjacentHTML('beforeend','<div class="f w" id="logoW"><label>Logo (photo ou PDF)</label><div id="logoPrev" class="logoPrev"></div><div id="logoB"></div><small id="logoH"></small><span class="e" id="logoE" role="alert"></span></div>');
+ const has=()=>!!(logoNew||(r&&r.logo_file&&!logoDrop)), def=()=>logoKey(r||{legal_form:$('f_legal_form')?.value||'',name:$('f_name')?.value||''});
+ const take=f=>{ $('logoE').textContent=''; if(!f) return;
   if(!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)){ $('logoE').textContent='Format non pris en charge : envoyez une photo JPEG, PNG ou WebP, ou un PDF.'; return; }
-  if(f.size>LOGO_MAX){ $('logoE').textContent='Fichier trop lourd (5 Mo maximum).'; return; }
-  logoNew=f; logoDrop=false; show(); });
- $('logoRm').addEventListener('click',()=>{ if(logoNew) logoNew=null; else logoDrop=true; show(); });
- show(); }
+  if(f.size>LOGO_MAX){ $('logoE').textContent='Fichier trop lourd : 5 Mo maximum.'; return; }
+  logoNew=f; logoDrop=false; draw(); };
+ const draw=async()=>{ const h=has(), name=logoNew?logoNew.name:h?(r.logo_file_name||'logo'):'', dk=def();
+  $('logoB').innerHTML=(h?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(logoNew?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+'<span class="sp"></span><button type="button" class="del" id="logoRm">Retirer</button></div>':
+    (logoDrop?'<p class="s">Le logo sera retiré à l’enregistrement. <button type="button" class="lnk" id="logoUn">Annuler</button></p>':''))+
+   '<label class="drop'+(h?' sm':'')+'" id="logoZ" tabindex="0" aria-label="'+(h?'Remplacer le logo':'Ajouter un logo')+'"><input type="file" id="logoIn" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" hidden>'+
+   '<b>'+(h?'Remplacer le logo':'Déposez le logo ici (photo ou PDF)')+'</b><span>ou cliquez pour le choisir (5 Mo maximum)</span></label>';
+  $('logoH').textContent=h?'Ce logo apparaît en en-tête des baux et des courriers.':dk?'Sans logo envoyé, le logo par défaut '+dk.toUpperCase()+' est utilisé (aperçu ci-dessus).':'Sans logo, les baux et courriers n’ont pas de logo.';
+  const z=$('logoZ'); $('logoIn').addEventListener('change',e=>{ take(e.target.files[0]); e.target.value=''; });
+  z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('logoIn').click(); } });
+  z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
+  z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); take(e.dataTransfer.files[0]); });
+  if($('logoRm')) $('logoRm').addEventListener('click',()=>{ if(logoNew) logoNew=null; else logoDrop=true; $('logoE').textContent=''; draw(); });
+  if($('logoUn')) $('logoUn').addEventListener('click',()=>{ logoDrop=false; draw(); });
+  const P=$('logoPrev'); P.innerHTML=''; let g=null;
+  try{ g=logoNew?await logoToJpeg(logoNew):h?await entLogo(r):dk?await entLogo({name:dk,legal_form:''}):null; }catch(err){ if(logoNew){ $('logoE').textContent='Fichier illisible : '+(err.message||err); logoNew=null; draw(); return; } }
+  if(g) P.innerHTML='<img alt="Aperçu du logo" src="'+g.data+'">'; };
+ draw(); }
 async function saveLogo(id,r){ if(!UUID.test(id)) return; const old=r&&r.logo_file;
  if(logoNew){ const ext=(/\.([a-z0-9]+)$/i.exec(logoNew.name)||[,/pdf/.test(logoNew.type)?'pdf':'jpg'])[1].toLowerCase(), path='entity-logos/'+id+'/'+Date.now()+'.'+ext;
   ok(await sb.storage.from(DOC_BUCKET).upload(path,logoNew,{contentType:logoNew.type||(ext==='pdf'?'application/pdf':'image/jpeg')}));
