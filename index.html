@@ -93,7 +93,7 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
 #rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px;width:190px;justify-content:space-between}
-#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=immeubles] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .tile{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
@@ -465,6 +465,8 @@ function unitMissing(u){
 }
 function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
 /* situation du locataire : pastille orange = en renon, bleue = bail signé mais pas encore entré */
+/* couleur du nom dans la liste : en renon (orange), bail signé pas encore entré (bleu), en cours (vert) ; sorti : neutre */
+const tenNbCls=t=>{ if(t.exit_report_file) return ''; const s=tenSit(t).map(x=>x[0]); return s.includes('rn')?'nb-rn':s.includes('in')?'nb-in':'nb-ok'; };
 const tenSit=t=>{ if(t.exit_report_file) return []; const r=[]; if(t.notice_post_date||t.notice_file) r.push(['rn','En renon'+(t.notice_post_date?' (renon posté le '+dateIn(t.notice_post_date)+')':'')]); if(t.lease_file&&t.move_in_date&&t.move_in_date>isoToday()) r.push(['in','Bail signé, entrée prévue le '+dateIn(t.move_in_date)]); return r; };
 const tenSitHtml=t=>{ const r=tenSit(t); return r.length?'<span class="tsit">'+r.map(([c,l])=>'<span class="tsd '+c+'" role="img" title="'+esc(l)+'" aria-label="'+esc(l)+'">!</span>').join('')+'</span>':''; };
 const okDot=(ok,tip)=>ok?'<span class="okc yes" role="img" title="'+esc(tip)+'" aria-label="Complet">✓</span>':'<span class="okc no" role="img" title="'+esc(tip)+'" aria-label="Incomplet">✕</span>';
@@ -1125,7 +1127,7 @@ const MODULES=[
   onDelete:async r=>{ const f=TEN_DOCS.map(d=>r[d.col]).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f);
    try{ const ph=ok(await sb.from('tenant_entry_photo').select('path,thumb').eq('tenant_id',r.id)); if(ph.length) await sb.storage.from(EDL_BUCKET).remove(ph.flatMap(x=>[x.path,x.thumb])); }catch(e){} },
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
-   ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
+   ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom',tenNbCls(r)); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
    ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join(''),'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p&&(p.email||p.phone)||null; }}],
    ['Complet',tenOkHtml,'',{key:r=>tenComplete(r).length?1:0}],
    ['Situation',tenSitHtml,'',{key:r=>{ const x=tenSit(r).map(z=>z[0]); return x.includes('rn')?0:x.includes('in')?1:2; }}],
@@ -1270,7 +1272,7 @@ function renderHome(){
 
 /* ---------- Module view ---------- */
 // le nom / code principal de chaque ligne est un bouton encadré qui ouvre la fiche
-const nb=(r,t)=>'<button type="button" class="nb" data-edit="'+esc(r.id)+'" title="Modifier '+esc(t||'')+'"><span class="t">'+esc(t||'—')+'</span><span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
+const nb=(r,t,c)=>'<button type="button" class="nb'+(c?' '+c:'')+'" data-edit="'+esc(r.id)+'" title="Modifier '+esc(t||'')+'"><span class="t">'+esc(t||'—')+'</span><span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
 /* pastille d'une unité alignée verticalement sur la colonne « Complet » de l'immeuble */
 function alignUnitOk(){ for(const u of document.querySelectorAll('.uit .uok')){ const tr=u.closest('tr'), row=tr&&tr.previousElementSibling, ref=row&&row.querySelector('.okc'), it=u.closest('.uit');
   if(!ref||!it){ u.style.removeProperty('--okx'); continue; } it.style.setProperty('--okx',(ref.getBoundingClientRect().left-it.getBoundingClientRect().left-it.clientLeft)+'px'); it.style.setProperty('--okr','auto');
