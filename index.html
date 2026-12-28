@@ -498,9 +498,7 @@ function unitMissing(u){
  if(!DOCS_EE.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents énergie et eau');
  return m;
 }
-function bldMissing(b){ const own=bldDocMissing(b); return [...(own.length?[['Immeuble',own]]:[]),...(data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length)]; }
-/* blocs documents obligatoires de l'immeuble : au moins un document ou la case « Pas de documents » */
-const bldDocMissing=b=>Object.entries(BLD_DOCS).filter(([k,c])=>c.none&&!b[c.none]&&!((data.bldDocs||{})[k]||{})[b.id]).map(([k,c])=>c.t);
+function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
 async function loadBldDocs(){ const o={}; await Promise.all(Object.entries(BLD_DOCS).map(async([k,c])=>{ const m={}; try{ for(const r of ok(await sb.from(c.table).select('building_id'))) m[r.building_id]=(m[r.building_id]||0)+1; }catch(e){} o[k]=m; })); data.bldDocs=o; }
 /* situation du locataire : pastille orange = en renon, bleue = bail signé mais pas encore entré */
 /* couleur du nom dans la liste : en renon (orange), bail signé pas encore entré (bleu), en cours (vert) ; sorti : neutre */
