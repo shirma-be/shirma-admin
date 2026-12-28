@@ -852,12 +852,21 @@ function renderLease(r){
  $('idxRed').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); });
  $('renonDate').addEventListener('input',e=>{ e.target.value=dateFmt(e.target.value.replace(/\D/g,'').slice(0,8)); const v=e.target.value.trim(); $('renonDateE').textContent=v&&(v.length<10||!dateIso(v))?'Date invalide : utilisez JJ/MM/AAAA.':''; });
 }
+/* Nom des documents déposés, selon la nomenclature STRAPS_GROUP V2 (docName) : type, date réelle connue (sinon 0000.00.00), unité, noms de famille */
+const TEN_DOC_NM={lease:['','sign'],reg:['ENREGISTREMENT_BAIL'],mission:['ORDRE_MISSION_ETAT_DES_LIEUX_ENTREE','edl'],edl:['ETAT_DES_LIEUX_ENTREE','edl'],
+ energy:['REPRISE_ENERGIES_ELECTRICITE_GAZ','edl'],water:['CHANGEMENT_USAGER_EAU','edl'],renon:['RENON','post'],renonEnv:['RENON','post','ENVELOPPE'],
+ omission:['ORDRE_MISSION_ETAT_DES_LIEUX_SORTIE'],oedl:['ETAT_DES_LIEUX_SORTIE'],valo:['VALORISATION_ETAT_DES_LIEUX_SORTIE'],oenergy:['REPRISE_ENERGIES_ELECTRICITE_GAZ','','SORTIE'],owater:['CHANGEMENT_USAGER_EAU','','SORTIE']};
+function tenDocName(d,file){ const [ty,dk,desc]=TEN_DOC_NM[d.k]||[d.pre], lt=$('finLease')?.value||'',
+  type=ty||(lt==='Convention Garage'?'CONVENTION_OCCUPATION_PRECAIRE_GARAGE':lt==='Convention Hall'?'CONVENTION_OCCUPATION_PRECAIRE_HALL':'BAIL_DEFINITIF'),
+  dv={sign:$('finSign')?.value,edl:$('finEdlDate')?.value,post:$('renonDate')?.value}[dk]||'', u=(data.unites||[]).find(x=>x.id===$('f_unit_id')?.value);
+ let ps=[]; try{ ps=$('cpList')?cpRows():[]; }catch(e){}
+ return docName({date:dateIso(dv.trim())||'',type,code:u&&u.unit_code,names:nmNames(ps),desc,ext:file.type==='image/jpeg'?'jpg':'pdf'}); }
 const drawLease=()=>drawTenDoc('lease');
 /* pas d'enregistrement myMinFin pour un commerce, un hall ou un garage */
 const regNeeded=()=>{ const u=(data.unites||[]).find(x=>x.id===$('f_unit_id')?.value); return !(u&&['Commerce','Hall','Garage'].includes(u.unit_type)); };
 function drawTenDoc(k){
  const d=TEN_DOCS.find(x=>x.k===k), st=docSt[k], has=!!(st.new||(st.cur&&!st.drop)), name=st.new?st.new.name:st.cur?st.cur.name:'', E=$('docE_'+k);
- $('docB_'+k).innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
+ $('docB_'+k).innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, renommé selon la nomenclature à l’enregistrement)</span>':'')+
    '<span class="sp"></span>'+(!st.new?'<button type="button" class="docV">Voir</button>':'')+'<button type="button" class="del docR">Retirer</button></div>':
    (st.drop?'<p class="s">Le document sera retiré à l’enregistrement. <button type="button" class="lnk docU">Annuler</button></p>':''))+
   '<label class="drop'+(has?' sm':'')+'" tabindex="0" aria-label="'+(has?'Remplacer ':'Ajouter ')+esc(d.what)+'"><input type="file" accept="application/pdf,.pdf'+(d.img?',image/*,.heic,.heif':'')+'" hidden>'+
@@ -887,7 +896,7 @@ async function saveLease(id){
  for(const d of TEN_DOCS){ const st=docSt[d.k]; if(!st) continue; const old=st.cur&&st.cur.path;
   if(st.new){ const jpg=st.new.type==='image/jpeg', ct=jpg?'image/jpeg':'application/pdf', path=dir+id+'/'+d.pre+'_'+Date.now()+(jpg?'.jpg':'.pdf');
    ok(await S.upload(path,new Blob([st.new],{type:ct}),{contentType:ct}));
-   ok(await sb.from(T).update({[d.col]:path,[d.col+'_name']:st.new.name.slice(0,255)}).eq('id',id));
+   ok(await sb.from(T).update({[d.col]:path,[d.col+'_name']:tenDocName(d,st.new).slice(0,255)}).eq('id',id));
    if(mine(old)) await S.remove([old]);
   }else if(st.drop&&old){ ok(await sb.from(T).update({[d.col]:null,[d.col+'_name']:null}).eq('id',id)); if(mine(old)) await S.remove([old]); } }
  docSt={};
