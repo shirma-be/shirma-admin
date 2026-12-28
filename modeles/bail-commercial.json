@@ -1,0 +1,273 @@
+{
+"title": "Bail commercial",
+"source": "Rédigé selon la loi sur les baux commerciaux (Code civil, Livre III, Titre VIII, Ch. II, Section 2bis) applicable en Wallonie, le 28.12.2026",
+"articles": [
+{
+"t": "Objet du bail",
+"p": [
+{
+"n": 1,
+"r": "Le bailleur donne en location au preneur, qui accepte, le bien situé {{addr}} (unité {{unit}}) et comprenant {{rooms}}."
+},
+{
+"n": 1,
+"r": "Le présent bail est un bail commercial soumis aux règles particulières aux baux commerciaux du Code civil (loi du 30 avril 1951 sur les baux commerciaux, telle que modifiée, notamment par le décret wallon du 15 mars 2018)."
+},
+{
+"n": 1,
+"r": "Le preneur déclare avoir visité le bien et le prendre dans l’état où il se trouve, tel qu’il sera décrit dans l’état des lieux d’entrée."
+}
+]
+},
+{
+"t": "Destination",
+"p": [
+{
+"n": 1,
+"r": "Le bien est loué pour y exercer un commerce de détail ou l’activité d’un artisan en contact direct avec le public. Le preneur ne peut modifier cette destination sans l’accord préalable et écrit du bailleur."
+},
+{
+"n": 1,
+"r": "Le bien n’est pas affecté à la résidence principale du preneur. Les règles relatives au bail d’habitation ne sont pas applicables."
+},
+{
+"n": 1,
+"r": "Le preneur s’engage à exploiter son commerce dans le respect des lois, règlements et autorisations applicables, et à se conformer au règlement d’ordre intérieur de l’immeuble s’il en existe un."
+}
+]
+},
+{
+"t": "Certificat de performance énergétique",
+"p": [
+{
+"r": "Le bien loué a fait l’objet d’un certificat de performance énergétique réalisé en date du {{pebDate}} (numéro {{pebNum}}) et ayant conclu à un indice de performance énergétique {{pebClass}}."
+}
+]
+},
+{
+"t": "Durée du bail",
+"p": [
+{
+"n": 1,
+"r": "Le bail est conclu pour une durée de neuf ans, prenant cours le {{start}} pour finir le {{end}}."
+},
+{
+"n": 1,
+"r": "Le bail prend fin à son échéance, sous réserve du droit au renouvellement prévu à l’article « Renouvellement » ci-après."
+}
+]
+},
+{
+"t": "Résiliation anticipée",
+"p": [
+{
+"n": 1,
+"r": "Le preneur peut mettre fin au bail à l’expiration de chaque triennat, moyennant un préavis de six mois notifié au bailleur par lettre recommandée ou par exploit d’huissier."
+},
+{
+"n": 1,
+"r": "Le bailleur peut mettre fin au bail à l’expiration de chaque triennat, moyennant un préavis d’un an notifié par lettre recommandée ou par exploit d’huissier, s’il entend exercer lui-même un commerce dans le bien loué ou l’y faire exercer effectivement par ses descendants, enfants adoptifs ou ascendants, par ceux de son conjoint ou par une société dont il est le gérant ou dont il détient la majorité des parts."
+},
+{
+"n": 1,
+"r": "Le bail peut également prendre fin à tout moment par accord des parties, constaté dans les formes prévues par la loi sur les baux commerciaux."
+}
+]
+},
+{
+"t": "Renouvellement",
+"p": [
+{
+"n": 1,
+"r": "Le preneur a le droit d’obtenir, par préférence à toute autre personne, le renouvellement de son bail, soit à l’expiration de celui-ci, soit à l’expiration du premier ou du deuxième renouvellement, pour la continuation du même commerce. Chaque renouvellement est d’une durée de neuf ans, avec un maximum de trois renouvellements."
+},
+{
+"n": 1,
+"r": "À peine de déchéance, le preneur qui souhaite le renouvellement doit le notifier au bailleur par lettre recommandée ou par exploit d’huissier, entre le dix-huitième et le quinzième mois précédant l’expiration du bail en cours. La demande indique les conditions auxquelles le preneur est disposé à conclure le nouveau bail et mentionne qu’à défaut de réponse dans les trois mois, le bailleur sera présumé consentir au renouvellement à ces conditions."
+},
+{
+"n": 1,
+"r": "Le bailleur qui refuse le renouvellement ou en propose d’autres conditions le fait connaître dans les trois mois, dans les formes et pour les motifs prévus par la loi. En cas de refus non justifié par un motif légal, le preneur a droit à l’indemnité d’éviction prévue par la loi."
+}
+]
+},
+{
+"t": "Loyer",
+"p": [
+{
+"n": 1,
+"r": "Le bail est consenti moyennant un loyer mensuel de {{rent}}, hors charges, payable anticipativement au plus tard le {{due}} de chaque mois, par virement sur le compte {{iban}} du bailleur."
+},
+{
+"k": "ogm"
+},
+{
+"n": 1,
+"r": "Tout montant non payé à l’échéance produira de plein droit, sans mise en demeure, un intérêt au taux légal, sans préjudice du droit du bailleur de demander la résolution du bail."
+}
+]
+},
+{
+"t": "Charges, impôts et taxes",
+"p": [
+{
+"k": "charges"
+},
+{
+"r": "Les consommations privatives (eau, gaz, électricité, chauffage, télécommunications) ainsi que les impôts, taxes et redevances liés à l’activité du preneur sont à sa charge. Le précompte immobilier reste à charge du bailleur."
+}
+]
+},
+{
+"t": "Indexation",
+"p": [
+{
+"n": 1,
+"r": "Le loyer est adapté une fois par an, à la date anniversaire de l’entrée en vigueur du bail, sur demande écrite de la partie intéressée, conformément à l’article 1728bis du Code civil, selon la formule : loyer de base × nouvel indice ÷ indice de départ."
+},
+{
+"n": 1,
+"r": "Le loyer de base est le loyer fixé ci-dessus. L’indice de départ est l’indice santé du mois qui précède celui de la conclusion du bail ; le nouvel indice est l’indice santé du mois qui précède celui de l’anniversaire de l’entrée en vigueur du bail."
+}
+]
+},
+{
+"t": "Révision triennale du loyer",
+"p": [
+{
+"r": "Conformément à l’article 6 de la loi sur les baux commerciaux, chacune des parties peut demander au juge de paix, pendant les trois derniers mois de chaque triennat, la révision du loyer, à condition d’établir que la valeur locative normale du bien loué est supérieure ou inférieure d’au moins 15 % au loyer en vigueur, en raison de circonstances nouvelles."
+}
+]
+},
+{
+"t": "Garantie",
+"p": [
+{
+"k": "deposit"
+},
+{
+"r": "La garantie sera restituée au preneur à la fin du bail, après l’établissement de l’état des lieux de sortie et l’exécution de toutes ses obligations."
+}
+]
+},
+{
+"t": "État des lieux",
+"p": [
+{
+"k": "expert"
+},
+{
+"r": "Un état des lieux détaillé est établi contradictoirement et à frais communs à l’entrée du preneur, puis à sa sortie. Le preneur restituera le bien dans l’état décrit à l’entrée, compte tenu de l’usure normale."
+}
+]
+},
+{
+"t": "Entretien et réparations",
+"p": [
+{
+"n": 1,
+"r": "Le preneur assume l’entretien et les réparations locatives, ainsi que l’entretien des installations propres à son exploitation. Il signale sans délai au bailleur tout dommage dont la réparation incombe à celui-ci."
+},
+{
+"n": 1,
+"r": "Le bailleur prend en charge les grosses réparations visées à l’article 606 du Code civil, ainsi que celles qui ne résultent pas d’un défaut d’entretien ou d’une faute du preneur."
+}
+]
+},
+{
+"t": "Transformations",
+"p": [
+{
+"n": 1,
+"r": "Le preneur peut effectuer dans le bien loué toutes transformations utiles à son entreprise, dont le coût ne dépasse pas trois années de loyer, à condition qu’elles ne compromettent ni la sécurité, ni la salubrité, ni la valeur esthétique du bâtiment. Avant le début des travaux, il en informe le bailleur par lettre recommandée ou par exploit d’huissier, en joignant les plans et devis ; le bailleur peut s’y opposer pour de justes motifs dans les trente jours."
+},
+{
+"n": 1,
+"r": "Toute autre transformation requiert l’accord préalable et écrit du bailleur. Le preneur obtient à ses frais les permis et autorisations nécessaires."
+},
+{
+"n": 1,
+"r": "Le sort des transformations en fin de bail est réglé conformément aux articles 7 à 9 de la loi sur les baux commerciaux."
+}
+]
+},
+{
+"t": "Cession et sous-location",
+"p": [
+{
+"n": 1,
+"r": "La cession du bail et la sous-location, totales ou partielles, sont interdites sans l’accord préalable et écrit du bailleur, sauf si elles sont faites en même temps que la cession ou la location du fonds de commerce et portent sur l’intégralité des droits du preneur."
+},
+{
+"n": 1,
+"r": "Dans ce cas, le projet de cession ou de sous-location est notifié au bailleur par lettre recommandée ou par exploit d’huissier. Le bailleur peut s’y opposer pour de justes motifs dans les trente jours, conformément à l’article 10 de la loi sur les baux commerciaux. Le preneur cédant reste solidairement tenu de toutes les obligations du bail."
+}
+]
+},
+{
+"t": "Assurances",
+"p": [
+{
+"r": "Le preneur assure, pendant toute la durée du bail, sa responsabilité locative et le recours des voisins contre l’incendie, les dégâts des eaux et les bris de vitrage, ainsi que son mobilier, ses marchandises et sa responsabilité civile d’exploitation. Il justifie du paiement des primes à première demande du bailleur."
+}
+]
+},
+{
+"t": "Enseignes et publicité",
+"p": [
+{
+"n": 1,
+"r": "Le preneur peut placer une enseigne en rapport avec son commerce, après accord écrit du bailleur sur son emplacement et son aspect, et dans le respect des règlements urbanistiques. Il la retire à la fin du bail et remet les lieux en état."
+},
+{
+"n": 1,
+"r": "Pendant les six mois qui suivent son départ, le preneur peut apposer sur l’immeuble un avis indiquant le nouveau lieu de son établissement."
+}
+]
+},
+{
+"t": "Compteurs",
+"p": [
+{
+"k": "meters"
+}
+]
+},
+{
+"t": "Visites",
+"p": [
+{
+"r": "Pendant les six derniers mois du bail ou en cas de vente du bien, le preneur permet la visite des lieux par les candidats locataires ou acquéreurs, trois jours par semaine, deux heures consécutives à convenir, et l’apposition d’affiches."
+}
+]
+},
+{
+"t": "Aliénation du bien",
+"p": [
+{
+"r": "En cas d’aliénation du bien loué, l’acquéreur est subrogé aux droits et obligations du bailleur. Il ne peut mettre fin au bail que pour les motifs et dans les conditions prévus par l’article 12 de la loi sur les baux commerciaux."
+}
+]
+},
+{
+"t": "Enregistrement",
+"p": [
+{
+"r": "Le bailleur fait enregistrer le présent bail dans les délais légaux. Les frais éventuels d’enregistrement sont à charge du preneur."
+}
+]
+},
+{
+"t": "Litiges",
+"p": [
+{
+"r": "Tout litige relatif au présent bail relève de la compétence du juge de paix du canton où le bien est situé. Les notifications sont valablement faites à l’adresse du bien loué pour le preneur et à l’adresse du siège du bailleur."
+}
+]
+}
+],
+"closing": "Fait à {{place}}, le {{signDate}}, en autant d’exemplaires originaux qu’il y a de parties ayant des intérêts distincts, plus un exemplaire aux fins de l’enregistrement.",
+"annexList": [
+"1. État des lieux d’entrée."
+]
+}
