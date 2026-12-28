@@ -2285,8 +2285,15 @@ function leaseGarage(L){
 const LEASE_TPL={'Convention Garage':leaseGarage};
 /* données manquantes pour le bail : signalées avant l'aperçu ou le téléchargement */
 function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount>0;
- if(!L.ent.id) m.push(['Unité','entité juridique de l’immeuble (bailleur)']);
- if(!L.persons.some(x=>pName(x))) m.push(['Personnes','nom du preneur']);
+ if(!L.ent.id) m.push(['Immeuble','entité juridique (bailleur)']);
+ else { if(!L.entName) m.push(['Entité juridique','nom']); if(!L.entAddrLine) m.push(['Entité juridique','adresse']); if(!L.phys&&!L.ent.enterprise_number) m.push(['Entité juridique','numéro d’entreprise (BCE)']); }
+ if(!L.b.street) m.push(['Immeuble','adresse']);
+ if(!(L.box||L.u.unit_code)) m.push(['Unité','numéro de l’emplacement']);
+ if(!L.persons.length) m.push(['Personnes','aucun preneur']);
+ L.persons.forEach((x,i)=>{ const mo=x.person_type==='morale', who=(pName(x)||('Personne '+(i+1)));
+  if(!pName(x)) m.push([who,mo?'nom de la société':'nom et prénom']);
+  if(!(mo?x.enterprise_number:x.national_number)) m.push([who,mo?'numéro d’entreprise (BCE)':'numéro national']);
+  if(!x.phone) m.push([who,'téléphone']); if(!x.email) m.push([who,'adresse e-mail']); });
  if(!v.move_in_date) m.push(['Bail','date d’entrée']);
  if(!(v.rent_amount>0)) m.push(['Bail','montant du loyer']);
  if(!v.lease_signed_place) m.push(['Bail','lieu de signature']);
