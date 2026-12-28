@@ -1858,17 +1858,18 @@ const docState={}; let docNA=false;
 const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!DOCS_EE.some(d=>docState[d.k].on)}:{};
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 /* blocs documents de l'immeuble (Notaire, Architecte et Coordination Sécurité, Environnement Technique) : un ou plusieurs fichiers (PDF ou photo), enregistrés dès le dépôt */
-const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité'},env:{table:'building_technical_doc',pre:'technique',l:'Documents de l’environnement technique',t:'Environnement Technique'}};
-let bdBld=null; const bdN={};
+const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité'},env:{table:'building_technical_doc',pre:'technique',l:'Documents de l’environnement technique',t:'Environnement Technique'},exp:{table:'building_expertise_doc',pre:'expertise',l:'Documents d’expertise',t:'Expertise',none:'expertise_none'}};
+let bdBld=null, bdRec=null; const bdN={};
 const bdHtml=()=>Object.entries(BLD_DOCS).map(([k,c])=>'<section class="blk" id="'+k+'X"><h3 class="blkh">'+esc(c.t)+'</h3><div id="'+k+'B"></div></section>').join('');
-function bdInit(r){ bdBld=r?.id||null; for(const k in BLD_DOCS){ bdN[k]=0; bdLoad(k); } }
+function bdInit(r){ bdBld=r?.id||null; bdRec=r||null; for(const k in BLD_DOCS){ bdN[k]=0; bdLoad(k); } }
 async function bdLoad(k){ const c=BLD_DOCS[k], box=document.getElementById(k+'B'); if(!box) return; const bid=bdBld;
  let L=[]; if(bid){ try{ L=ok(await sb.from(c.table).select('id,file_path,file_name,created_at').eq('building_id',bid).order('created_at')); }catch(e){ L=[]; } }
  if(document.getElementById(k+'B')!==box||bdBld!==bid) return; bdN[k]=L.length;
- box.innerHTML='<div class="doc"><div class="dlh"><b class="dl one">'+esc(c.l)+' <span class="s">'+(L.length?'('+L.length+')':'')+'</span></b></div>'+
+ box.innerHTML='<div class="doc"><div class="dlh"><b class="dl one">'+esc(c.l)+' <span class="s">'+(L.length?'('+L.length+')':'')+'</span></b>'+(c.none&&bid?'<label class="ck2 na"><input type="checkbox" class="bdNone" data-k="'+k+'"'+(bdRec&&bdRec[c.none]?' checked':'')+'> Pas de documents</label>':'')+'</div>'+
   L.map(x=>'<div class="pebf"><span class="fn" title="'+esc(x.file_name||'')+'">'+esc(x.file_name||'Document')+'</span><span class="sp"></span><button type="button" class="docV plV" data-p="'+esc(x.file_path)+'">Voir</button><button type="button" class="del bdDel" data-k="'+k+'" data-id="'+esc(x.id)+'" data-p="'+esc(x.file_path)+'">Retirer</button></div>').join('')+
   (bid?'<label class="drop'+(L.length?' sm':'')+'" tabindex="0" aria-label="Ajouter des documents"><input type="file" multiple accept="application/pdf,.pdf,image/jpeg,image/png" hidden><b>Déposez un ou plusieurs documents ici</b><span>ou cliquez pour les choisir (PDF ou photo, 30 Mo maximum par fichier)</span></label><span class="e" id="'+k+'E" role="alert"></span>':'<p class="s">Enregistrez d’abord l’immeuble pour déposer des documents.</p>')+'</div>';
  const z=box.querySelector('.drop'); if(z){ z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over')); z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); bdUp(k,[...e.dataTransfer.files]); }); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); z.querySelector('input').click(); } }); z.querySelector('input').addEventListener('change',e=>{ bdUp(k,[...e.target.files]); e.target.value=''; }); }
+ const nc=box.querySelector('.bdNone'); if(nc) nc.addEventListener('change',async()=>{ const v=nc.checked; try{ ok(await sb.from('building').update({[c.none]:v}).eq('id',bid)); if(bdRec) bdRec[c.none]=v; const rr=(data.immeubles||[]).find(x=>x.id===bid); if(rr) rr[c.none]=v; }catch(err){ nc.checked=!v; toast('Enregistrement impossible : '+(err&&err.message||err)); } if(typeof blockStatus==='function') blockStatus(); });
  if(typeof blockStatus==='function') blockStatus(); }
 async function bdUp(k,files){ const c=BLD_DOCS[k], bid=bdBld, E=$(k+'E'); if(!bid||!files.length) return; const bad=files.filter(f=>!(/\.(pdf|jpe?g|png)$/i.test(f.name)||/^(application\/pdf|image\/(jpeg|png))$/.test(f.type))), big=files.filter(f=>f.size>30*1024*1024);
  if(bad.length||big.length){ if(E) E.textContent=bad.length?'Seuls les PDF et les photos JPEG ou PNG sont acceptés.':'Fichier trop lourd : 30 Mo maximum.'; return; } if(E) E.textContent='';
@@ -2078,6 +2079,7 @@ function blockDone(blk){
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
  if(blk.id==='planX') return planN>0;
  if(blk.id==='pebX'){ const c=$('f_peb').value; if(!c) return false; if(c==='NA') return true; return !!dateIso($('f_peb_date').value.trim())&&!!docState.peb&&docHas(docState.peb); }
+ if(blk.id==='expX') return bdN.exp>0||!!document.querySelector('#expB .bdNone')?.checked;
  if(/^(not|arc|env)X$/.test(blk.id)) return bdN[blk.id.slice(0,3)]>0;
  if(blk.id==='docsX'){ const on=DOCS_EE.filter(d=>docState[d.k]&&docState[d.k].on); return on.length?on.every(d=>{ const st=docState[d.k]; return docHas(st)||st.drop; }):docNA; }
  return false;
