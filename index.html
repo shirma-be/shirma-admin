@@ -389,7 +389,7 @@ const LEASE_LEN={'Bail Longue Durée (9 Ans)':{y:9},'Bail Courte Durée (1 An)':
 /* end = entry + duration - 1 day (01/09/2026 + 9 ans -> 31/08/2035) */
 const leaseEnd=(iso,t)=>{ const L=LEASE_LEN[t]; if(!iso||!L) return null; const [Y,M,D]=iso.split('-').map(Number); const ty=Y+(L.y||0), tm=M-1+(L.m||0), last=new Date(Date.UTC(ty,tm+1,0)).getUTCDate(); const x=new Date(Date.UTC(ty,tm,Math.min(D,last))); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
 const BAIL_COLS=['no_deposit','lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_amount','rent_amount'];
-const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference'];
+const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference','rent_account_id'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
 const DOCS_EE=UNIT_DOCS.filter(d=>d.k!=='peb');  /* bloc Documents Énergie et Eau ; le certificat PEB a son propre bloc PEB */
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
@@ -1566,6 +1566,12 @@ const ogmFmt=d=>{ d=String(d||'').replace(/\D/g,'').slice(0,12); return d.length
 const ogmOk=d=>/^\d{12}$/.test(d)&&ogmCheck(d.slice(0,10))===d.slice(10);
 function ogmNew(){ const used=new Set((data.unites||[]).map(u=>u.rent_reference).filter(Boolean)); let b;
  do{ b=String(Math.floor(Math.random()*9e9)+1e9); }while(used.has(b+ogmCheck(b))); return b+ogmCheck(b); }
+/* comptes de l'entité juridique de l'immeuble choisi ; vide = premier compte de l'entité */
+function rentAccs(bid){ const b=(data.immeubles||[]).find(x=>x.id===bid); return (data.comptes||[]).filter(x=>x.account_number&&(!b||!b.legal_entity_id||x.legal_entity_id===b.legal_entity_id)); }
+function finAccFill(sel){ const el=$('finAcc'); if(!el) return; const bid=$('f_building_id')?.value||'', A=rentAccs(bid), E=data.entites||[];
+ el.innerHTML='<option value="">Automatique (premier compte de l’entité)</option>'+A.map(a=>{ const e=E.find(x=>x.id===a.legal_entity_id); return '<option value="'+esc(a.id)+'"'+(a.id===sel?' selected':'')+'>'+esc([e&&e.name,a.bank_name,ibanFmt(a.account_number)].filter(Boolean).join(' · '))+'</option>'; }).join('')+
+  (sel&&!A.some(a=>a.id===sel)?'<option value="'+esc(sel)+'" selected>Compte d’une autre entité</option>':''); }
+const rentIbanOf=(u,ent)=>{ const c=(data.comptes||[]).find(x=>x.id===u.rent_account_id&&x.account_number); if(c) return c.account_number; const acc=(data.comptes||[]).filter(x=>x.legal_entity_id===ent.id&&x.account_number); return (acc[0]&&acc[0].account_number)||''; };
 function renderFin(r){
  const F=$('finX'), B=$('bailX');
  const mo=r?.deposit_amount&&r?.rent_amount?Math.round(r.deposit_amount/r.rent_amount):0;
@@ -1573,6 +1579,7 @@ function renderFin(r){
  if(F) F.innerHTML='<h3 class="blkh">Finance</h3>'+
   fe('finEnt','Nom du Compte Caution','<select id="finEnt"><option value="">Choisir une entité juridique…</option>'+(data.entites||[]).slice().sort((a,b)=>cmpTxt(a.name||'',b.name||'')).map(e=>'<option value="'+esc(e.id)+'"'+(e.id===r?.deposit_account_entity_id?' selected':'')+'>'+esc(e.name||'')+'</option>').join('')+'</select>','')+
   fe('finIban','Numéro du Compte Caution (IBAN)','<input id="finIban" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BEXX XXXX XXXX XXXX" value="'+esc(ibanFmt(r?.deposit_iban||''))+'">','')+
+  fe('finAcc','Compte pour les Loyers','<select id="finAcc"></select>','')+
   fe('finOgm','Communication Structurée (paiement du loyer)','<div class="ogm"><input id="finOgm" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="+++XXX/XXXX/XXXXX+++" value="'+esc(ogmFmt(r?.rent_reference))+'"><button type="button" id="finGen">Générer</button></div>','12 chiffres, dont les 2 derniers sont un chiffre de contrôle. « Générer » en crée une nouvelle, unique.');
  if(B) B.innerHTML='<h3 class="blkh">Bail</h3>'+
   fe('finLease','Choix du Bail','<select id="finLease"><option value="">Choisir…</option>'+LEASE_TYPES.map(t=>'<option'+(t===r?.lease_type?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>','')+
@@ -1601,7 +1608,8 @@ function renderFin(r){
   fe('finEdlDate','Date de l’État des Lieux','<input id="finEdlDate" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" value="'+esc(dateIn(r?.inspection_date))+'">')+
   fe('finEdlTime','Heure de l’État des Lieux','<input id="finEdlTime" type="time" step="900" value="'+esc((r?.inspection_time||'').slice(0,5))+'">');
  const mask=(el,clean,fmt,max)=>{ const at=clean(el.value.slice(0,el.selectionStart)).length, f=fmt(clean(el.value).slice(0,max)); el.value=f; let p=0,n=0; while(p<f.length&&n<at){ if(/[A-Z0-9]/i.test(f[p])) n++; p++; } el.setSelectionRange(p,p); };
- if(F){ $('finIban').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/[^A-Z0-9]/gi,'').toUpperCase(),ibanFmt,34); finErr(); });
+ if(F){ finAccFill(r?.rent_account_id); $('f_building_id')?.addEventListener('change',()=>finAccFill($('finAcc').value)); $('finAcc').addEventListener('change',blockStatusSoon);
+ $('finIban').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/[^A-Z0-9]/gi,'').toUpperCase(),ibanFmt,34); finErr(); });
   $('finOgm').addEventListener('input',e=>{ mask(e.target,s=>s.replace(/\D/g,''),ogmFmt,12); finErr(); });
   $('finGen').addEventListener('click',()=>{ $('finOgm').value=ogmFmt(ogmNew()); finErr(); }); }
  if(!B) return;
@@ -1661,7 +1669,7 @@ function renderFin(r){
  $('finRent').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); }); depCalc(); chgTotal();
 }
 function finVals(){ const o={};
- if($('finX')) Object.assign(o,{deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_reference:$('finOgm').value.replace(/\D/g,'')||null});
+ if($('finX')) Object.assign(o,{rent_account_id:$('finAcc').value||null, deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_reference:$('finOgm').value.replace(/\D/g,'')||null});
  if($('finLease')) Object.assign(o,{lease_signed_date:dateIso($('finSign').value), lease_signed_place:$('finSignAt').value.trim().replace(/\s+/g,' ')||null, inspection_expert_id:$('finExp').value||null, inspection_date:dateIso($('finEdlDate').value), inspection_time:$('finEdlTime').value||null, rent_due_day:Number($('finDue').value)||null, notice_months:Number($('finNotice').value)||null, lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), rent_amount:moneyParse($('finRent').value), no_deposit:$('finMonths').value==='0', deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })()});
  return o; }
 function finErr(){
@@ -2174,7 +2182,7 @@ const UNIT_ART={Appartement:'de l’appartement situé',Commerce:'du commerce si
 function ixLetterData(t,a,type,c){
  const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E=data.entites||[];
  const ent=E.find(x=>x.id===b.legal_entity_id)||{}, depEnt=E.find(x=>x.id===u.deposit_account_entity_id)||ent;
- const acc=(data.comptes||[]).filter(x=>x.legal_entity_id===ent.id&&x.account_number), rentIban=ent.iban||(acc[0]&&acc[0].account_number)||'';
+ const rentIban=rentIbanOf(u,ent);
  const addr=[b.street,[b.street_number,u.unit_number].filter(Boolean).join('/')].filter(Boolean).join(' ')+(b.postal_code||b.city?' à '+[b.postal_code,b.city].filter(Boolean).join(' '):'');
  const pers=tenPersonsOf(t.id), names=pers.map(pName).filter(Boolean);
  return {t,a,type,c,u,b,ent,depEnt,rentIban,addr,names,unitWhat:(UNIT_ART[u.unit_type]||'du bien situé'),today:isoToday(),
@@ -2308,7 +2316,7 @@ const lgDmy=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'…'
 function leaseData(){
  const v=finVals(), uid=$('f_unit_id')?$('f_unit_id').value:'', u=(data.unites||[]).find(x=>x.id===uid)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E=data.entites||[];
  const ent=E.find(x=>x.id===b.legal_entity_id)||{}, depEnt=E.find(x=>x.id===u.deposit_account_entity_id)||null, phys=e=>/physique/i.test((e&&e.legal_form)||'');
- const acc=(data.comptes||[]).filter(x=>x.legal_entity_id===ent.id&&x.account_number), rentIban=ent.iban||(acc[0]&&acc[0].account_number)||'';
+ const rentIban=rentIbanOf($('finAcc')?{rent_account_id:$('finAcc').value}:u,ent);
  const ch=$('cgList')?chgRows().reduce((s,x)=>s+(Number.isFinite(x.monthly_amount)?x.monthly_amount:0),0):0;
  const box=u.unit_number||'', addr=[b.street,[b.street_number,box].filter(Boolean).join('/')].filter(Boolean).join(', ')+(b.postal_code||b.city?' à '+[b.postal_code,b.city].filter(Boolean).join(' '):'');
  const entAddrLine=[[ent.street,[ent.street_number,ent.box].filter(Boolean).join('/')].filter(Boolean).join(' '),[ent.postal_code,ent.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -2426,7 +2434,7 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
  if(dep&&!L.u.deposit_iban) m.push(['Finance (unité)','numéro du compte caution (IBAN)']);
  /* données d'une autre fiche : lien qui ouvre cette fiche (nouvel onglet) sur le champ */
  const U=['unites',L.u.id], B=['immeubles',L.b.id], E=['entites',L.ent.id], GO={'entité juridique (bailleur)':[...B,'#f_legal_entity_id'],'Immeuble|adresse':[...B,'#f_street'],'numéro de l’emplacement':[...U,'#f_unit_number'],
-  'Entité juridique|nom':[...E,'#f_name'],'Entité juridique|adresse':[...E,'#f_street'],'Entité juridique|numéro d’entreprise (BCE)':[...E,'#f_enterprise_number'],'compte bancaire pour le paiement du loyer':[...E,'#f_name'],
+  'Entité juridique|nom':[...E,'#f_name'],'Entité juridique|adresse':[...E,'#f_street'],'Entité juridique|numéro d’entreprise (BCE)':[...E,'#f_enterprise_number'],'compte bancaire pour le paiement du loyer':[...U,'#finAcc'],
   'communication structurée':[...U,'#finOgm'],'nom du compte caution':[...U,'#finEnt'],'numéro du compte caution (IBAN)':[...U,'#finIban'],'pièces du logement':[...U,'#rmAdd'],
   'classe PEB':[...U,'#f_peb'],'date du certificat PEB':[...U,'#f_peb_date'],'numéro PEB':[...U,'#f_peb_number'],'numéros des compteurs':[...U,'#mtAdd']};
  for(const x of m) if(!x[2]){ const g=GO[x[0]+'|'+x[1]]||GO[x[1]]; if(g&&g[1]) x[3]=g; }
