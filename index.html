@@ -2323,7 +2323,39 @@ function leaseGarage(L){
  p(['En signant la présente convention, le preneur marque son accord à ce que le bailleur crée un groupe WhatsApp réunissant les locataires de l’immeuble, utilisant ce faisant des données à caractère personnel. Le preneur marque explicitement son accord et consent à l’utilisation de ses données personnelles (nom, prénom, numéro de téléphone), conformément au règlement général sur la protection des données (2016/679) et à la loi du 30 juillet 2018.']);
  return {title:'Convention d’occupation précaire (Garage)', paras:P};
 }
-const LEASE_TPL={'Convention Garage':leaseGarage};
+/* Bail de résidence principale longue durée (9 ans) — texte du modèle dans modeles/bail-longue-duree.json,
+   annexe 1 (note explicative du Gouvernement wallon) dans modeles/annexe1-bail-habitation-wallonie.json ; {{clé}} = donnée de la fiche (en rouge dans l'aperçu) */
+const tplJson={}; const tplGet=f=>tplJson[f]||(tplJson[f]=fetch(f,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('Modèle introuvable ('+f+').'); return r.json(); }).catch(e=>{ delete tplJson[f]; throw e; }));
+const roomTxt=u=>roomsOf(u.id).map(x=>{ const q=x.quantity||1, t=String(x.room_type).replace(/^SDB/,'salle de bain').toLowerCase(); return q>1?q+' '+t.replace(/^(\S+?)(?<![sx])(\s|$)/,'$1s$2'):'1 '+t; }).join(', ');
+async function leaseLong(L){
+ const D=await tplGet('modeles/bail-longue-duree.json'), {v,u}=L, P=[], dep=!v.no_deposit&&v.deposit_amount>0, rent=v.rent_amount;
+ const ex=(data.experts||[]).find(x=>x.id===v.inspection_expert_id), ms=metersOf(u.id), rooms=roomTxt(u);
+ const val={addr:L.addr||'…',unit:u.unit_code||'…',rooms:rooms||'…',pebDate:lgDmy(u.peb_date),pebClass:u.peb==='NA'?'non applicable':u.peb||'…',start:lgDmy(v.move_in_date),end:lgDmy(v.move_out_date),
+  rent:Number.isFinite(rent)?lgEur(rent):'…',due:v.rent_due_day?(v.rent_due_day===1?'1er':String(v.rent_due_day)):'…',iban:L.rentIban?lIban(L.rentIban):'…',place:v.lease_signed_place||'…',signDate:lgDmy(v.lease_signed_date)};
+ const runs=t=>String(t).split(/(\{\{\w+\}\})/).filter(Boolean).map(x=>{ const m=/^\{\{(\w+)\}\}$/.exec(x); return m?[val[m[1]]??'…',1,1]:[x]; });
+ const V=(x,bd=1)=>[x,bd,1];
+ const blocks={
+  ogm:()=>u.rent_reference?[{r:[['Communication à utiliser pour le paiement du loyer : '],V(lOgm(u.rent_reference))]}]:[],
+  meters:()=>ms.length?[{r:[['Les parties relèveront contradictoirement les compteurs individuels avant l’occupation des lieux par le preneur. Les compteurs portent les numéros et codes suivants :']]},
+    ...ms.map(x=>({b:1,r:[[x.meter_type+' : n° '],V(x.meter_number||'…',0),...(x.ean?[[' – code EAN '],V(x.ean,0)]:[])]}))]
+   :[{r:u.meters_not_applicable?[['Il n’existe pas de compteurs individuels.']]:[['Compteurs individuels : '],V('…')]}],
+  charges:()=>{ const cs=($('cgList')?chgRows():[]).filter(x=>x.charge_type); if(!(L.ch>0)) return [{r:[['Aucune charge n’est réclamée en plus du loyer.']]}];
+   return [{r:[['Outre le loyer, le preneur paie chaque mois les charges suivantes :']]},...cs.map(x=>({b:1,r:[[x.charge_type+' : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):'…',0)]})),
+    {r:[['soit un total de '],V(lgEur(L.ch)),[' de charges par mois, et un loyer charges comprises de '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]; },
+  deposit:()=>{ if(!dep) return [{n:1,r:[['Aucune garantie locative n’est demandée pour le présent bail.']]}];
+   const mo=rent>0?Math.round(v.deposit_amount/rent):0;
+   return [{n:1,r:[['En vue d’assurer le respect de ses obligations, le bailleur et le preneur conviennent que le preneur constitue une garantie locative de '],...(mo>0?[V((NUM_W[mo]||String(mo))+'\u00a0mois'),[' de loyer, soit la somme de ']]:[]),V(lgEur(v.deposit_amount)),['. Sans constitution de cette garantie préalable, le preneur ne pourra entrer dans les lieux.']]},
+    {n:1,r:[['Le preneur verse cette garantie sur un compte individualisé numéro '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[', bloqué à son nom. Les intérêts sont capitalisés au profit du preneur.']]},
+    {n:1,r:[['Le bailleur dispose d’un privilège sur l’actif du compte pour tout montant résultant de l’inexécution totale ou partielle des obligations du preneur.']]},
+    {n:1,r:[['Il est interdit au preneur d’affecter la garantie au paiement des loyers ou des charges.']]}]; },
+  expert:()=>[{r:[['Les parties désignent d’un commun accord, en qualité d’Expert pour cette mission : '],V(ex?ex.name:'…'),[', ou son représentant.'],...(ex&&ex.website?[[' Le montant des honoraires pour la réalisation de l’état des lieux dont question est disponible sur le site '],V(ex.website,0),['.']]:[])]}]};
+ D.articles.forEach((a,i)=>{ P.push({runs:[[(i+1)+'. '+a.t,1]],h:true}); let k=0;
+  for(const q of a.p){ for(const x of (q.k?blocks[q.k]():[{n:q.n,r:runs(q.r)}])){ const r=x.n?[['§'+(++k)+' ',1],...x.r]:x.r; if(x.b) P.push({runs:r,b:true}); else P.push({runs:r}); }
+   if(q.k==='meters'||(q.k==='charges')) P.push({gap:true}); } });
+ const an=await tplGet(D.annex);
+ return {title:D.title, paras:P, closing:runs(D.closing), annexList:D.annexList, annex:an};
+}
+const LEASE_TPL={'Convention Garage':leaseGarage,'Bail Longue Durée (9 Ans)':leaseLong};
 /* données manquantes pour le bail : signalées avant l'aperçu ou le téléchargement */
 function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount>0;
  if(!L.ent.id) m.push(['Immeuble','entité juridique (bailleur)']);
@@ -2341,7 +2373,12 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
  if(!v.lease_signed_date) m.push(['Bail','date de signature']);
  if(!L.rentIban) m.push(['Entité juridique','compte bancaire pour le paiement du loyer']);
  if(!L.u.rent_reference) m.push(['Finance (unité)','communication structurée']);
- if(dep&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
+ const lng=v.lease_type==='Bail Longue Durée (9 Ans)';
+ if(dep&&!lng&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
+ if(lng){ if(!roomsOf(L.u.id).length) m.push(['Composition (unité)','pièces du logement']);
+  if(!L.u.peb) m.push(['Unité','classe PEB']); else if(L.u.peb!=='NA'&&!L.u.peb_date) m.push(['Unité','date du certificat PEB']);
+  if(!metersOf(L.u.id).length&&!L.u.meters_not_applicable) m.push(['Compteurs (unité)','numéros des compteurs']);
+  if(!v.move_out_date) m.push(['Bail','date de sortie (fin des 9 ans)']); if(!v.rent_due_day) m.push(['Bail','loyer dû au plus tard le']); if(!v.inspection_expert_id) m.push(['Bail','expert de l’état des lieux']); }
  if(dep&&!L.u.deposit_iban) m.push(['Finance (unité)','numéro du compte caution (IBAN)']);
  return m; }
 function lgAsk(m){ return new Promise(res=>{ let d=$('lgDlg'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="lgDlg" class="lgDlg" aria-labelledby="lgDT"><h2 id="lgDT">Informations manquantes pour le bail</h2><p>Ces données ne sont pas remplies ; elles apparaîtront comme « … » dans le bail :</p><ul id="lgDL"></ul><div class="lgDA"><button type="button" id="lgDC" class="pri">Compléter d’abord</button><button type="button" id="lgDG">Continuer quand même</button></div></dialog>'); d=$('lgDlg'); }
@@ -2349,7 +2386,7 @@ function lgAsk(m){ return new Promise(res=>{ let d=$('lgDlg'); if(!d){ document.
  const done=v=>{ d.close(); res(v); }; $('lgDC').onclick=()=>done(false); $('lgDG').onclick=()=>done(true); d.oncancel=e=>{ e.preventDefault(); done(false); }; d.showModal(); $('lgDC').focus(); }); }
 async function leasePdf(prev){
  const L=leaseData(), T=LEASE_TPL[L.v.lease_type]; if(!T) throw new Error('Pas encore de modèle pour ce type de bail.');
- const lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),lk?logoData(lk):null]), D=T(L), doc=new J({unit:'mm',format:'a4'});
+ const lk=logoKey(L.ent), [J,logo,D]=await Promise.all([jsPdfLib(),lk?logoData(lk):null,T(L)]), doc=new J({unit:'mm',format:'a4',compress:true});
  const W=210, M=20, X1=W-M, LH=5, FS=10, B=272; let y=0;
  const ap=s=>typeof s==='string'?s.replace(/[’‘]/g,"'"):s, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(s,...r)=>T0(ap(s),...r); const wc={}; doc.getTextWidth=s=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const c of String(ap(s))){ const kk=k+c; w+=wc[kk]??(wc[kk]=G0(c)); } return w; };
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); };
@@ -2379,10 +2416,14 @@ async function leasePdf(prev){
   rich(q.runs,M,X1-M,FS); y+=2; }
  /* lieu, date et signatures (gardés ensemble sur la même page) */
  need(42); y+=4;
- rich([['Fait en deux exemplaires à '],[L.v.lease_signed_place||'…',0,1],[', le '],[lgDmy(L.v.lease_signed_date),0,1],['.']],M,X1-M,FS); y+=8;
+ rich(D.closing||[['Fait en deux exemplaires à '],[L.v.lease_signed_place||'…',0,1],[', le '],[lgDmy(L.v.lease_signed_date),0,1],['.']],M,X1-M,FS); y+=8;
  const sy=y; doc.setFont('helvetica','bold'); doc.setFontSize(FS); ink(); doc.text('Le bailleur',M,sy); doc.text(ps.length>1?'Les preneurs':'Le preneur',118,sy);
  doc.setFont('helvetica','normal'); vc(1,ink); doc.text(L.signer||L.entName||'',M,sy+5); let py=sy+5; for(const x of ps){ vc(1,ink); doc.text(pName(x)||'',118,py); py+=5; } ink();
  mut(); doc.setFontSize(8.5); doc.text('Signature précédée de la mention « Lu et approuvé »',M,sy+30); ink();
+ y=Math.max(py,sy+30)+10;
+ if(D.annexList){ need(10+D.annexList.length*10); rich([['Annexes :',1]],M,X1-M,FS); y+=1; for(const t of D.annexList) { rich([[t]],M+4,X1-M-4,FS); y+=1; } }
+ if(D.annex){ newPage(); doc.setFont('helvetica','bold'); doc.setFontSize(12); ink(); const tl=doc.splitTextToSize(D.annex.title.replace(/[’‘]/g,"'"),X1-M); doc.text(tl,W/2,y,{align:'center'}); y+=tl.length*5.5+4;
+  for(const q of D.annex.paras){ const r=q.r.map(([t,b])=>[t,b?1:0]); if(q.h){ need(14); y+=q.h===1?2:1; rich(r.map(([t])=>[t,1]),M,X1-M,q.h===1?11:10); y+=1; } else { rich(r,M,X1-M,9.5); y+=1.5; } } }
  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
  return {blob:doc.output('blob'),name:docName({date:L.v.lease_signed_date||isoToday(),type:leaseDocType(L.v.lease_type),code:L.u.unit_code,names:nmNames((L.persons||[]).slice(0,1))})};
 }

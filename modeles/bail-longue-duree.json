@@ -1,0 +1,463 @@
+{
+"title": "Contrat de bail de résidence principale – longue durée (9 ans)",
+"source": "Contrat de bail longue durée du 11.09.2024 (modèle fourni le 28.12.2026)",
+"articles": [
+{
+"t": "Objet du bail",
+"p": [
+{
+"r": "Le bailleur donne en location au preneur qui accepte le bien situé {{addr}} (unité {{unit}}) et comprenant {{rooms}}."
+}
+]
+},
+{
+"t": "Certificat de performance énergétique",
+"p": [
+{
+"n": 1,
+"r": "Le bien loué a fait l’objet d’un certificat de performance énergétique réalisé en date du {{pebDate}} et ayant conclu à un indice de performance énergétique {{pebClass}}."
+},
+{
+"n": 1,
+"r": "Le preneur déclare avoir reçu le certificat de performance énergétique de la part du bailleur."
+}
+]
+},
+{
+"t": "Destination du bien loué",
+"p": [
+{
+"n": 1,
+"r": "Les parties conviennent que le présent bail est destiné exclusivement à usage de résidence principale."
+},
+{
+"n": 1,
+"r": "Il est interdit au preneur de modifier cette destination sans l’accord préalable et écrit du bailleur."
+},
+{
+"n": 1,
+"r": "L’immeuble est loué suivant le formulaire annexé à la présente, rempli de commun accord, comprenant la composition de ménage et la présence éventuelle d’animaux."
+},
+{
+"r": "À l’exception d’une naissance, il est interdit de modifier la composition effective du ménage, notamment en raison des règles de salubrité concernant la taille du logement et des chambres."
+}
+]
+},
+{
+"t": "Durée du bail",
+"p": [
+{
+"n": 1,
+"r": "Le bail est conclu pour une durée de 9 ans, prenant cours le {{start}} pour finir le {{end}}."
+},
+{
+"n": 1,
+"r": "Le bail prend fin à l’expiration d’une période de neuf années moyennant un congé notifié par le bailleur au moins six mois avant l’échéance, et par le preneur au moins trois mois avant l’échéance."
+},
+{
+"n": 1,
+"r": "À défaut d’un congé notifié dans le délai prévu à l’alinéa précédent, le bail est prorogé chaque fois pour une durée de trois ans, aux mêmes conditions, sous réserve de l’indexation et des causes de révision."
+},
+{
+"n": 1,
+"r": "Le bail débutera conformément au §1, sauf si le précédent locataire n’a pas quitté les lieux en temps et en heure, sans pour autant que la responsabilité du bailleur ne puisse être engagée."
+}
+]
+},
+{
+"t": "Résiliation anticipée",
+"p": [
+{
+"n": 1,
+"r": "Le preneur peut mettre fin au bail à tout moment moyennant un congé et un préavis de trois mois."
+},
+{
+"r": "Si le preneur met fin au bail au cours du premier triennat, le bailleur a droit à une indemnité. Cette indemnité est égale à trois mois, deux mois ou un mois de loyer selon que le bail prend fin au cours de la première, de la deuxième ou de la troisième année."
+},
+{
+"n": 1,
+"r": "En vue de l’occupation personnelle du bien, le bail peut être résilié par le bailleur moyennant un congé donné par écrit six mois à l’avance aux conditions visées par l’article 55, §2, du Décret du 14 mars 2018."
+},
+{
+"n": 1,
+"r": "En vue d’effectuer des travaux, le bail peut être résilié par le bailleur moyennant un congé donné par écrit six mois à l’avance dans les conditions visées à l’article 55, §3, du Décret du 14 mars 2018."
+},
+{
+"n": 1,
+"r": "Sans motifs, le bail peut être résilié par le bailleur dans les conditions visées à l’article 55, §4, du Décret du 14 mars 2018."
+},
+{
+"n": 1,
+"r": "Lorsque le bailleur met fin au contrat, le preneur peut à son tour, à tout moment, mettre fin au bail moyennant un congé limité à un mois. Dans ce cas, le preneur n’est pas redevable de l’indemnité prévue à l’alinéa précédent. Le bailleur demeure en outre tenu de l’exécution du motif fondant le préavis initial et du paiement des indemnités éventuelles."
+}
+]
+},
+{
+"t": "Résolution aux torts du preneur",
+"p": [
+{
+"r": "En cas de résolution judiciaire de la présente convention aux torts du preneur, ce dernier devra supporter tous les frais, débours et dépens quelconques provenant ou à provenir du chef de cette résolution et payer, outre les loyers venus à échéance avant son départ, une indemnité forfaitaire et irréductible équivalente aux loyers d’un trimestre, augmentés de sa quote-part d’impôts pour cette période."
+}
+]
+},
+{
+"t": "Décès du preneur",
+"p": [
+{
+"r": "La présente convention est résiliée de plein droit un mois après le décès du preneur, sans préavis, ni indemnité."
+}
+]
+},
+{
+"t": "Loyer (hors charges)",
+"p": [
+{
+"n": 1,
+"r": "Le bail est consenti et accepté moyennant le paiement d’un loyer mensuel initial de base de {{rent}}."
+},
+{
+"n": 1,
+"r": "Le loyer doit être payé chaque mois, au plus tard le {{due}} du mois en cours, par virement ou versement sur le compte n° {{iban}} du bailleur."
+},
+{
+"k": "ogm"
+}
+]
+},
+{
+"t": "Indexation",
+"p": [
+{
+"n": 1,
+"r": "À la date anniversaire de l’entrée en vigueur du bail, le loyer est indexé, à la demande écrite du bailleur, pour autant que le bail soit enregistré."
+},
+{
+"n": 1,
+"r": "Le loyer est indexé selon la formule suivante : loyer indexé = (loyer de base × nouvel indice) / indice de départ."
+},
+{
+"n": 1,
+"r": "Le loyer de base est le loyer fixé par le présent bail."
+},
+{
+"r": "Le nouvel indice est l’indice santé du mois qui précède celui de la date anniversaire de l’entrée en vigueur du bail."
+},
+{
+"r": "L’indice de départ est l’indice santé du mois qui précède celui de la signature du bail."
+}
+]
+},
+{
+"t": "Intérêts de retard",
+"p": [
+{
+"n": 1,
+"r": "Tout montant dû par le preneur, et non payé dix jours après son échéance, produit de plein droit, sans mise en demeure, au profit du bailleur, un intérêt au taux de 10 % l’an à partir de son échéance jusqu’à complet paiement."
+},
+{
+"n": 1,
+"r": "Tout retard de paiement excédant 30 jours constitue une violation d’une obligation essentielle du bail pouvant être invoquée par le bailleur comme motif d’une résolution immédiate de la présente convention aux torts exclusifs du preneur."
+}
+]
+},
+{
+"t": "Frais et charges",
+"p": [
+{
+"n": 1,
+"r": "Les frais et charges doivent être détaillés dans un compte distinct du loyer. S’ils correspondent à des frais réels, le bailleur s’engage à produire ce compte et les justificatifs au moins une fois par an."
+},
+{
+"n": 1,
+"r": "Dans le cas d’immeubles à appartements multiples, dont la gestion est assurée par une même personne, l’obligation est remplie dès lors que le bailleur fait parvenir au preneur un relevé des frais et charges et que la possibilité est offerte à celui-ci ou à son mandataire de consulter les documents auprès de la personne physique ou au siège de la personne morale qui assure la gestion."
+}
+]
+},
+{
+"t": "Compteurs et charges",
+"p": [
+{
+"k": "meters"
+},
+{
+"k": "charges"
+},
+{
+"r": "Attention : à tout moment, à défaut d’accord, chacune des parties peut demander au juge de paix la révision des frais et des charges forfaitaires ou leur conversion en frais et charges réelles."
+},
+{
+"r": "Au sujet des charges communes, le nettoyage des communs se réalise à tour de rôle, et ce, conformément au planning ci-joint. Ce tableau est affiché dans le couloir commun et doit être rempli systématiquement après nettoyage."
+},
+{
+"r": "À défaut de respect de ce planning, le preneur fautif sera averti par le bailleur, par mail. À défaut de nettoyage réalisé après ce rappel, celui-ci sera facturé à concurrence de 160,00 € par mois au preneur."
+},
+{
+"r": "Pendant la durée du bail, si le bailleur installe des panneaux photovoltaïques et/ou solaires, le preneur sera redevable des frais de maintenance, établis dans un avenant et auquel ce dernier ne peut s’opposer sans motif légitime."
+}
+]
+},
+{
+"t": "Impôts et taxes",
+"p": [
+{
+"n": 1,
+"r": "Le précompte immobilier ne peut pas être mis à charge du preneur."
+},
+{
+"n": 1,
+"r": "Sous réserve du §1, tous les impôts et taxes quelconques mis ou à mettre sur le bien loué par l’État, la Région, la Province, la Commune ou toute autre autorité publique, sont à charge du preneur."
+}
+]
+},
+{
+"t": "Garantie",
+"p": [
+{
+"k": "deposit"
+}
+]
+},
+{
+"t": "Solidarité et indivisibilité des obligations du preneur",
+"p": [
+{
+"r": "En cas de pluralité de preneurs, ces derniers, et le cas échéant leurs ayants droit et leur(s) caution(s) personnelle(s), sont tenus de manière solidaire et indivisible à l’égard du bailleur, à quelque titre que ce soit."
+}
+]
+},
+{
+"t": "État des lieux",
+"p": [
+{
+"n": 1,
+"r": "Les parties conviennent qu’il sera dressé, avant l’entrée du Preneur et à frais partagés, un état des lieux détaillé établi par un Expert, qui sera annexé à la présente convention."
+},
+{
+"k": "expert"
+},
+{
+"r": "Sauf convention contraire, le constat d’état des lieux de sortie sera établi à frais partagés selon les mêmes modalités qu’à l’entrée. L’Expert ci-avant désigné l’est également pour dresser l’état des lieux de sortie et a pour mission de constater et d’évaluer les éventuels dégâts à charge du locataire sortant. Si cet Expert a cessé ses activités, les parties devront désigner un autre Expert au plus tard un mois avant la fin du bail. À défaut d’accord, le Juge de Paix sera saisi par la partie la plus diligente."
+},
+{
+"r": "Les compteurs devront rester ouverts jusqu’à la fin de cet état des lieux."
+},
+{
+"r": "Tant à l’entrée qu’à la sortie locative, l’Expert désigné par les parties pourra prendre une tierce décision obligatoire. Les conclusions de l’Expert lieront définitivement les parties."
+},
+{
+"n": 1,
+"r": "Cet état des lieux, même signé par un seul des preneurs s’ils sont plusieurs, ou sans la présence de la caution, est opposable à toutes les parties prenantes du présent contrat de bail."
+},
+{
+"n": 1,
+"r": "Le preneur, en signant l’état des lieux d’entrée avec le bureau désigné au §1, marque expressément son accord sur la désignation de ce même bureau pour la réalisation de l’état des lieux de sortie."
+},
+{
+"n": 1,
+"r": "Le preneur doit, à l’échéance du bail, rendre le bien loué tel qu’il l’a reçu suivant l’état des lieux, s’il a été dressé, excepté ce qui a péri ou a été dégradé par vétusté ou force majeure."
+},
+{
+"r": "Chaque partie peut requérir l’établissement d’un état des lieux de sortie contradictoire et à frais partagés."
+}
+]
+},
+{
+"t": "Entretien",
+"p": [
+{
+"n": 1,
+"r": "Les parties devront se conformer à la liste des réparations locatives et travaux d’entretien adoptée par le Gouvernement wallon en date du 28 juin 2018."
+},
+{
+"n": 1,
+"r": "Pourvu qu’il en ait bien reçu la charge, le preneur fera procéder, le cas échéant, au menu entretien annuel du chauffe-eau, de l’installation de chauffage, de la cheminée, … et en produira une attestation à la demande du bailleur."
+},
+{
+"r": "Pour sa part, le bailleur produira avant l’entrée dans les lieux du preneur la dernière attestation de contrôle et d’entretien périodique ou de réception de l’installation de chauffage et une attestation de conformité et d’entretien du chauffe-eau, de l’installation de chauffage et de la cheminée."
+},
+{
+"n": 1,
+"r": "Le preneur informera immédiatement le bailleur des travaux et réparations à charge de ce dernier. Le preneur supportera toutes les conséquences résultant de l’absence d’information ou d’information tardive du bailleur."
+},
+{
+"r": "Le preneur informera également immédiatement le bailleur de tout dégât qu’il constaterait dans les parties communes (intérieur ou extérieur), afin que le bailleur puisse agir utilement."
+},
+{
+"n": 1,
+"r": "Si, durant le bail, le bien loué a besoin de réparations urgentes et qui ne puissent être différées jusqu’à son échéance ou si des travaux économiseurs d’énergie conformes à la liste établie par arrêté du Gouvernement wallon sont réalisés, le preneur doit les souffrir, quelque incommodité qu’elles lui causent, et quoiqu’il soit privé, pendant qu’ils se font, d’une partie du bien loué."
+},
+{
+"r": "Toutefois, si ces réparations ou travaux économiseurs d’énergie durent plus de quarante jours, le loyer sera diminué proportionnellement au temps et à la partie du bien loué dont il aura été privé."
+},
+{
+"r": "Si ces réparations ou travaux économiseurs d’énergie sont de telle nature qu’ils rendent inhabitable la ou les partie(s) du bien nécessaire(s) au logement du preneur et de sa famille, celui-ci pourra faire résilier le bail."
+},
+{
+"n": 1,
+"r": "Les dégradations immobilières pour vol, par vandalisme, heurt de véhicule ou quelle qu’en soit la cause, seront à charge des preneurs."
+},
+{
+"n": 1,
+"r": "Les terrasses et emplacements privatifs sont entretenus exclusivement par le preneur."
+}
+]
+},
+{
+"t": "Modification du bien loué par le preneur",
+"p": [
+{
+"n": 1,
+"r": "Tous les travaux, embellissements, améliorations, transformations du bien loué ne pourront être effectués qu’avec l’accord écrit et préalable du bailleur. En tout état de cause, ils seront effectués par le preneur à ses frais, risques et périls."
+},
+{
+"n": 1,
+"r": "Le bailleur ne pourra en aucun cas être rendu responsable en raison des améliorations effectuées par les preneurs, même autorisées par lui, ni en raison des travaux que les preneurs effectueraient en vertu des alinéas précédents. Les preneurs seront tenus, si nécessaire, de prendre fait et cause pour le bailleur et de le garantir contre tout recours de tiers trouvant leur cause dans ces améliorations et/ou travaux."
+},
+{
+"n": 1,
+"r": "Outre la permission du bailleur, les preneurs seront également tenus d’obtenir les autorisations administratives éventuellement requises et de se conformer aux règlements applicables, pour toute amélioration qu’ils entendraient apporter aux lieux loués. Ils devront justifier de ces autorisations au bailleur, avant le début des travaux."
+},
+{
+"n": 1,
+"r": "Le bailleur se réserve cependant le droit de surveiller ou faire surveiller les travaux demandés ou entamés par les preneurs mais sans que la responsabilité du bailleur soit engagée d’aucune manière en cas de malfaçons."
+},
+{
+"n": 1,
+"r": "Dans l’hypothèse où des modifications importantes seraient apportées aux lieux loués par les preneurs en cours de bail, le bailleur se réserve la faculté de faire dresser un avenant à l’état des lieux d’entrée et ce aux frais du preneur. Dans toutes les circonstances, les preneurs restent seuls responsables du maintien des lieux loués en conformité avec le permis de bâtir et avec toute législation, règlementation, normes, consignes ou avis pouvant s’appliquer aux lieux loués pendant le bail."
+},
+{
+"n": 1,
+"r": "À la fin du bail, ou au cas où il y sera mis fin anticipativement, tous changements, embellissements et modifications autorisés ou non resteront acquis de plein droit au bailleur, sans indemnité et sans frais, et lui seront remis en bon état. Toutefois, le bailleur pourra, s’il le préfère, demander par lettre recommandée aux preneurs, que ceux-ci procèdent à l’enlèvement des aménagements ou modifications et rétablissent les lieux loués, partiellement ou intégralement, en leur parfait état originaire, et ce sans frais pour le bailleur. Il en sera de même pour toutes les installations notamment d’éclairage et de sonnerie placées par les soins des preneurs. Dans ce cas, les preneurs seront tenus d’y procéder. Les dégâts causés par l’enlèvement éventuel de ces équipements ne seront en aucun cas considérés comme usure normale."
+}
+]
+},
+{
+"t": "Cession",
+"p": [
+{
+"r": "La cession du bail est interdite, sauf accord écrit et préalable du bailleur. Dans ce cas, le cédant est déchargé de toute obligation future, sauf convention contraire incluse dans l’accord sur la cession du bail."
+}
+]
+},
+{
+"t": "Sous-location et interdiction de location via des plateformes de type Airbnb",
+"p": [
+{
+"r": "La sous-location du bien loué est interdite, sauf accord écrit et préalable du bailleur."
+},
+{
+"r": "Le preneur s’engage à ne pas sous-louer, prêter, ou mettre à disposition de manière temporaire ou permanente tout ou partie des locaux, de quelque manière que ce soit, notamment par le biais de plateformes de location de courte durée telles que Airbnb, Booking ou toute autre plateforme similaire, sans l’autorisation écrite, expresse et préalable du propriétaire."
+}
+]
+},
+{
+"t": "Animaux",
+"p": [
+{
+"r": "Le bailleur autorise / n’autorise pas (biffer la mention inutile) la présence d’animaux dans les lieux loués."
+}
+]
+},
+{
+"t": "Affichages – visites",
+"p": [
+{
+"n": 1,
+"r": "En cas de mise en vente du bien loué ou 3 mois avant l’expiration du bail, le preneur doit laisser apposer aux endroits les plus apparents des affiches annonçant la vente ou la mise en location. Il doit en outre autoriser les candidats preneurs ou acquéreurs à visiter complètement le bien 3 jours par semaine, pendant 3 heures par jour, à convenir entre les parties."
+},
+{
+"n": 1,
+"r": "Par ailleurs, le bailleur peut visiter les lieux loués une fois par an pour s’assurer qu’ils sont maintenus en bon état. Il convient du jour de cette visite avec le preneur en le prévenant au moins 8 jours à l’avance."
+}
+]
+},
+{
+"t": "Assurance",
+"p": [
+{
+"r": "Le preneur contracte une assurance incendie du bien loué préalablement à l’entrée dans les lieux. Il apporte la preuve du paiement des primes annuellement."
+},
+{
+"r": "Si le preneur reste en défaut d’apporter la preuve du paiement des primes dans le mois suivant l’entrée dans les lieux ou, ultérieurement, dans le mois suivant la date anniversaire de l’entrée dans les lieux, le bailleur peut solliciter auprès de son organisme assureur d’ajouter, au profit du preneur, une clause d’abandon de recours à son contrat d’assurance « habitation ». Dans ce cas, il peut en répercuter les coûts au preneur. La franchise peut être laissée à charge du preneur si sa responsabilité est engagée."
+}
+]
+},
+{
+"t": "Enregistrement du bail",
+"p": [
+{
+"r": "L’enregistrement, ainsi que les frais éventuels liés à un enregistrement tardif, sont à charge du bailleur."
+}
+]
+},
+{
+"t": "Protection des données et loi caméras",
+"p": [
+{
+"n": 1,
+"r": "Le bailleur a installé des caméras de surveillance dans les parties communes de l’immeuble afin de protéger les locataires d’éventuelles intrusions, vols ou autres."
+},
+{
+"r": "Ces caméras sont installées conformément à la loi du 21 mars 2007 réglant l’installation et l’utilisation des caméras de surveillance."
+},
+{
+"r": "Ces caméras sont déclarées aux services de police et sont signalées par l’intermédiaire de pictogrammes comme l’exige la législation."
+},
+{
+"n": 1,
+"r": "En signant le présent contrat de bail, le preneur marque son accord à ce que le bailleur crée un groupe WhatsApp réunissant les locataires de l’immeuble, utilisant ce faisant des données à caractère personnel."
+},
+{
+"r": "Néanmoins, le preneur marque explicitement son accord, et consent à l’utilisation de ses données personnelles (nom, prénom, numéro de téléphone), conformément au règlement général sur la protection des données (2016/679) et à la loi du 30 juillet 2018."
+}
+]
+},
+{
+"t": "Le déménagement",
+"p": [
+{
+"r": "Le déménagement doit être réalisé exclusivement par un lift, placé à l’extérieur, et les meubles ne peuvent passer par les couloirs."
+}
+]
+},
+{
+"t": "Toiture et façade",
+"p": [
+{
+"r": "Sauf accord préalable et écrit du bailleur, les preneurs ne pourront faire usage ni du toit de l’immeuble, ni de sa façade pour y installer une antenne quelconque et d’une manière plus générale pour y fixer, ou y poser quoi que ce soit."
+}
+]
+},
+{
+"t": "Dispositions diverses",
+"p": [
+{
+"n": 1,
+"r": "Les peintures sur les murs et plafonds sont réalisées au moyen de peinture EUROTEX RAL 9010, pour la finition. Si les peintures doivent être refaites en fin de location, elles doivent obligatoirement l’être avec des produits de même marque et de même teinte. Le preneur peut bénéficier des mêmes conditions (réduction) à « la centrale des peintures à Grâce-Hollogne ». Il s’engage à fournir les factures sans quoi le bailleur pourrait refaire les peintures à ses frais."
+},
+{
+"r": "Il est formellement interdit d’utiliser tout autre produit de peinture ou de tout autre papier peint. Il est interdit de tapisser."
+},
+{
+"r": "Les preneurs s’engagent à ne rien stocker dans les parties communes intérieures et extérieures. Il en va de même pour les emplacements de parking privatif ou commun. Tout ce qui est parqué doit être roulant et en ordre de marche."
+},
+{
+"r": "Les preneurs ont l’obligation de procéder au déneigement des trottoirs devant l’immeuble pris en location, les allées, les places de parking, et l’intégralité des espaces privés. Les preneurs ont également l’obligation de procéder au déneigement du domaine public conformément au règlement communal applicable. En cas de manquements à cette obligation, seule la responsabilité des preneurs sera engagée."
+},
+{
+"r": "Il est interdit de prendre du courant sur les prises des communs sauf si c’est pour l’entretien de l’immeuble. Pour les vélos, trottinettes et voitures électriques, il faut se brancher sur les prises de son logement."
+},
+{
+"n": 1,
+"r": "Les parties communiqueront par appels téléphoniques uniquement en cas d’urgence. Le reste des communications passera uniquement par voie de mails."
+}
+]
+}
+],
+"closing": "Fait à {{place}}, le {{signDate}}, en autant d’exemplaires originaux qu’il y a de parties ayant des intérêts distincts, plus un exemplaire aux fins de l’enregistrement.",
+"annexList": [
+"1. Note explicative synthétique et pédagogique des dispositions légales relatives au bail d’habitation établie par le Gouvernement wallon en application de l’article 3 §2 du décret du 15 mars 2018 relatif au bail d’habitation.",
+"2. État des lieux d’entrée."
+],
+"annex": "modeles/annexe1-bail-habitation-wallonie.json"
+}
