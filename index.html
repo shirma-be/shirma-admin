@@ -404,9 +404,8 @@ const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim()
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en Cours','Dossier reçu','Accepté','Refusé'];
-// avant la réception du dossier, une candidature ne compte qu'une seule personne physique
-const CAND_EARLY=['Nouveau','Visite planifiée'];
-const candEarly=()=>CAND_EARLY.includes($('f_status')?.value);
+// plusieurs personnes (physiques ou morales) possibles à tous les statuts de la candidature
+const candEarly=()=>false;
 const candNew=()=>($('f_status')?.value||'Nouveau')==='Nouveau';
 const QUARTERS=Array.from({length:4*15},(_,i)=>{ const h=7+Math.floor(i/4), m=(i%4)*15; return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }); // 07:00 → 21:45
 /* ---------- Nationalité : format du numéro national (personne physique) et du numéro d'entreprise (personne morale) ---------- */
@@ -555,9 +554,9 @@ function personsUI(orig,title,early){
  for(const k in idPend){ for(const v of Object.values(idPend[k])) if(v.url) URL.revokeObjectURL(v.url); delete idPend[k]; }
  for(const k in psPend) delete psPend[k];
  candOrig=orig; personsEarly=early; const list=orig.length?orig:[{}];
- $('extra').innerHTML='<section class="blk" id="personsX"><h3 class="blkh">'+esc(title)+'</h3><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><small id="cpEarly">Une seule personne physique avant le dossier. Les autres personnes s’ajoutent à partir du statut « Dossier en Cours ».</small><span class="e" id="cpErr" role="alert"></span></section>';
+ $('extra').innerHTML='<section class="blk" id="personsX"><h3 class="blkh">'+esc(title)+'</h3><div id="cpList"></div><button type="button" id="cpAdd">+ Ajouter une personne</button><span class="e" id="cpErr" role="alert"></span></section>';
  const mode=()=>{ const ea=early(), n=document.querySelectorAll('#cpList .cp').length, simple=ea&&n<2&&!document.querySelector('#cpList .pt option[value="morale"]:checked');
-  $('cpAdd').hidden=ea; $('cpEarly').hidden=!ea;
+  $('cpAdd').hidden=ea;
   for(const l of document.querySelectorAll('#cpList .pt')) l.closest('label').hidden=simple;
   for(const h of document.querySelectorAll('#cpList .cpH b')) h.textContent=simple?'Personne de contact':'Personne '+([...document.querySelectorAll('#cpList .cpH b')].indexOf(h)+1);
   for(const b of document.querySelectorAll('#cpList .cpDel')) b.hidden=n<2;
