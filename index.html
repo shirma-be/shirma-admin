@@ -498,7 +498,10 @@ function unitMissing(u){
  if(!DOCS_EE.some(d=>u[d.k+'_file'])&&!u.docs_not_applicable) m.push('documents énergie et eau');
  return m;
 }
-function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
+function bldMissing(b){ const own=bldDocMissing(b); return [...(own.length?[['Immeuble',own]]:[]),...(data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length)]; }
+/* blocs documents obligatoires de l'immeuble : au moins un document ou la case « Pas de documents » */
+const bldDocMissing=b=>Object.entries(BLD_DOCS).filter(([k,c])=>c.none&&!b[c.none]&&!((data.bldDocs||{})[k]||{})[b.id]).map(([k,c])=>c.t);
+async function loadBldDocs(){ const o={}; await Promise.all(Object.entries(BLD_DOCS).map(async([k,c])=>{ const m={}; try{ for(const r of ok(await sb.from(c.table).select('building_id'))) m[r.building_id]=(m[r.building_id]||0)+1; }catch(e){} o[k]=m; })); data.bldDocs=o; }
 /* situation du locataire : pastille orange = en renon, bleue = bail signé mais pas encore entré */
 /* couleur du nom dans la liste : en renon (orange), bail signé pas encore entré (bleu), en cours (vert) ; sorti : neutre */
 const tenNbCls=t=>{ if(t.exit_report_file) return ''; const s=tenSit(t).map(x=>x[0]); return s.includes('rn')?'nb-rn':s.includes('in')?'nb-in':'nb-ok'; };
@@ -1125,7 +1128,7 @@ const MODULES=[
    {k:'postal_code',l:'Code postal',im:'numeric',zip:'city'},{k:'city',l:'Localité'},
    {k:'country',l:'Pays',ph:'BE',def:'BE',max:2,hint:'Code à 2 lettres, ex. BE',norm:v=>v.toUpperCase()},
    {k:'barrier_code',l:'Code Barrière',max:40,opt:1,hint:'Facultatif'}],
-  more:['photo_file','photo_thumb'], extra:{render:r=>{ renderPhoto(r); $('extra').innerHTML=bdHtml(); bdInit(r); }, after:savePhoto}, onDelete:dropPhoto,
+  more:['photo_file','photo_thumb','architect_none','fire_none','technical_none','expertise_none','surveyor_none','permit_none','police_none'], extra:{render:r=>{ renderPhoto(r); $('extra').innerHTML=bdHtml(); bdInit(r); }, after:savePhoto}, onDelete:dropPhoto,
   cols:[['Photo',r=>r.photo_thumb?'<button type="button" class="thumb" data-photo="'+esc(r.id)+'" aria-label="Agrandir la photo de '+esc(r.building_code)+'">'+(thumbUrl[r.photo_thumb]?'<img src="'+esc(thumbUrl[r.photo_thumb])+'" alt="">':'')+'</button>':'<span class="nophoto" aria-hidden="true"></span>'],
    ['IPI',r=>nb(r,r.building_code),'nowrap'],['IJ',r=>esc(entName(r.legal_entity_id))],['Adresse',r=>esc(addr(r))],['IPU',r=>{const n=unitsOf(r.id).length, o=openU.has(r.id);return '<button type="button" class="ub" data-units="'+esc(r.id)+'" aria-expanded="'+o+'">Unité(s) · '+n+'</button>';},'nowrap'],['Complet',bldOkHtml,'',{key:r=>(data.unites||[]).some(u=>u.building_id===r.id)&&!bldMissing(r).length?0:1}],['Pays',r=>esc(r.country)],['Modifié le',r=>esc(dt(r.updated_at)),'nowrap']],
   keys:['building_code','street','street_number','postal_code','city','country',r=>entName(r.legal_entity_id)],
@@ -1222,7 +1225,7 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadTenPhotos(),loadIdx()]); renderHome(); if(mod) renderMod(); if(!$('v-dash').hidden) renderDash(); loadThumbs(); }
+async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadTenPhotos(),loadIdx(),loadBldDocs()]); renderHome(); if(mod) renderMod(); if(!$('v-dash').hidden) renderDash(); loadThumbs(); }
 /* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
 const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
 async function loadThumbs(){
@@ -1864,12 +1867,12 @@ const bdHtml=()=>Object.entries(BLD_DOCS).map(([k,c])=>'<section class="blk" id=
 function bdInit(r){ bdBld=r?.id||null; bdRec=r||null; for(const k in BLD_DOCS){ bdN[k]=0; bdLoad(k); } }
 async function bdLoad(k){ const c=BLD_DOCS[k], box=document.getElementById(k+'B'); if(!box) return; const bid=bdBld;
  let L=[]; if(bid){ try{ L=ok(await sb.from(c.table).select('id,file_path,file_name,created_at').eq('building_id',bid).order('created_at')); }catch(e){ L=[]; } }
- if(document.getElementById(k+'B')!==box||bdBld!==bid) return; bdN[k]=L.length;
+ if(document.getElementById(k+'B')!==box||bdBld!==bid) return; bdN[k]=L.length; if(bid){ data.bldDocs=data.bldDocs||{}; (data.bldDocs[k]=data.bldDocs[k]||{})[bid]=L.length; if(mod&&mod.id==='immeubles') renderMod(); }
  box.innerHTML='<div class="doc"><div class="dlh"><b class="dl one">'+esc(c.l)+' <span class="s">'+(L.length?'('+L.length+')':'')+'</span></b>'+(c.none&&bid?'<label class="ck2 na"><input type="checkbox" class="bdNone" data-k="'+k+'"'+(bdRec&&bdRec[c.none]?' checked':'')+'> Pas de documents</label>':'')+'</div>'+
   L.map(x=>'<div class="pebf"><span class="fn" title="'+esc(x.file_name||'')+'">'+esc(x.file_name||'Document')+'</span><span class="sp"></span><button type="button" class="docV plV" data-p="'+esc(x.file_path)+'">Voir</button><button type="button" class="del bdDel" data-k="'+k+'" data-id="'+esc(x.id)+'" data-p="'+esc(x.file_path)+'">Retirer</button></div>').join('')+
   (bid?'<label class="drop'+(L.length?' sm':'')+'" tabindex="0" aria-label="Ajouter des documents"><input type="file" multiple accept="application/pdf,.pdf,image/jpeg,image/png" hidden><b>Déposez un ou plusieurs documents ici</b><span>ou cliquez pour les choisir (PDF ou photo, 30 Mo maximum par fichier)</span></label><span class="e" id="'+k+'E" role="alert"></span>':'<p class="s">Enregistrez d’abord l’immeuble pour déposer des documents.</p>')+'</div>';
  const z=box.querySelector('.drop'); if(z){ z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over')); z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); bdUp(k,[...e.dataTransfer.files]); }); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); z.querySelector('input').click(); } }); z.querySelector('input').addEventListener('change',e=>{ bdUp(k,[...e.target.files]); e.target.value=''; }); }
- const nc=box.querySelector('.bdNone'); if(nc) nc.addEventListener('change',async()=>{ const v=nc.checked; try{ ok(await sb.from('building').update({[c.none]:v}).eq('id',bid)); if(bdRec) bdRec[c.none]=v; const rr=(data.immeubles||[]).find(x=>x.id===bid); if(rr) rr[c.none]=v; }catch(err){ nc.checked=!v; toast('Enregistrement impossible : '+(err&&err.message||err)); } if(typeof blockStatus==='function') blockStatus(); });
+ const nc=box.querySelector('.bdNone'); if(nc) nc.addEventListener('change',async()=>{ const v=nc.checked; try{ ok(await sb.from('building').update({[c.none]:v}).eq('id',bid)); if(bdRec) bdRec[c.none]=v; const rr=(data.immeubles||[]).find(x=>x.id===bid); if(rr) rr[c.none]=v; if(mod&&mod.id==='immeubles') renderMod(); }catch(err){ nc.checked=!v; toast('Enregistrement impossible : '+(err&&err.message||err)); } if(typeof blockStatus==='function') blockStatus(); });
  if(typeof blockStatus==='function') blockStatus(); }
 async function bdUp(k,files){ const c=BLD_DOCS[k], bid=bdBld, E=$(k+'E'); if(!bid||!files.length) return; const bad=files.filter(f=>!(/\.(pdf|jpe?g|png)$/i.test(f.name)||/^(application\/pdf|image\/(jpeg|png))$/.test(f.type))), big=files.filter(f=>f.size>30*1024*1024);
  if(bad.length||big.length){ if(E) E.textContent=bad.length?'Seuls les PDF et les photos JPEG ou PNG sont acceptés.':'Fichier trop lourd : 30 Mo maximum.'; return; } if(E) E.textContent='';
