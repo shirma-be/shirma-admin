@@ -2550,7 +2550,7 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
  return {D,warn}; }
 async function renderTpl(){ if(!$('tplList')) return;
  for(const h of document.querySelectorAll('#v-tpl .blkh')) if(!h.querySelector('.blkt')){ const blk=h.closest('.blk'), t=h.textContent;
-  h.innerHTML='<button type="button" class="blkt" aria-expanded="true"><span>'+esc(t)+'</span><span class="tg">Replier</span></button>';
+  h.innerHTML='<button type="button" class="blkt" aria-expanded="false"><span>'+esc(t)+'</span><span class="tg">Déplier</span></button>'; blk.classList.add('shut');
   h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut'))); }
  const phL=o=>'<ul class="tplPhL">'+Object.entries(o).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>'; $('tplPh').innerHTML=phL(TPL_PH); $('ixPh').innerHTML=phL(IX_PH);
  const boxes=[$('tplList'),$('ixTplList')]; if(!tplRows){ for(const x of boxes) x.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ for(const x of boxes) x.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
