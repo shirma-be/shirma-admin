@@ -172,6 +172,7 @@ main.band{padding-bottom:96px}
 #lkList{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
 .lk{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-weight:400!important}
 .lk input{width:22px;min-height:22px;height:22px;flex:none}.lk>span{flex:1}.lk .s,#lkList .s{color:var(--mute);font-size:13px}
+.logoPrev img{max-height:70px;max-width:100%;display:block;margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;padding:6px;background:#fff}
 .acc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:'b t t' 'i i x';gap:8px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}.acc .acB{grid-area:b}.acc .acT{grid-area:t}.acc .acI{grid-area:i}.acc .acRm{grid-area:x}.acc button,.acc select,.acc input{min-height:44px}#acList{margin-top:4px}
 .lkAdd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px}
 @media(max-width:600px){.lkAdd{grid-template-columns:minmax(0,1fr)}}
@@ -1068,7 +1069,7 @@ const MODULES=[
    {k:'admin_name',l:'Nom administrateur'},
    {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+XX XXX XXX XXX',mask:phoneFmt,show:phoneFmt,norm:phoneFmt,check:v=>phoneOk(v)?'':PHONE_ERR},
    {k:'email',l:'Adresse email',type:'email',check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email incomplète.'}],
-  block:'Identité Juridique', validate:()=>{ const e=accCheck(); if($('acErr')) $('acErr').textContent=e; return e?{__acc:e}:{}; }, vdep:[],
+  more:['logo_file','logo_file_name'], block:'Identité Juridique', validate:()=>{ const e=accCheck(); if($('acErr')) $('acErr').textContent=e; return e?{__acc:e}:{}; }, vdep:[],
   extra:{render:renderLinks, after:saveLinks},
   cols:[
    ['Identité Juridique',r=>nb(r,r.name)+(r.legal_form?'<div class="s nowrap">'+esc(r.legal_form)+'</div>':'')],
@@ -1382,7 +1383,31 @@ function accRowHtml(a){ const bk=a&&a.bank_name||'', ty=a&&a.account_type||'', o
   '<select class="acT" aria-label="Type de compte"><option value="">Type…</option>'+opt(ACC_TYPES,ty)+'</select>'+
   '<input class="acI" placeholder="IBAN (BE68 5390 0754 7034)" aria-label="IBAN" autocapitalize="characters" spellcheck="false" value="'+esc(a&&a.account_number?ibanFmt(a.account_number):'')+'">'+
   '<button type="button" class="acRm">Supprimer</button></div>'; }
-function renderLinks(r){ accDel=[];
+let logoNew=null, logoDrop=false;
+const LOGO_MAX=5*1024*1024;
+function logoUi(r){ logoNew=null; logoDrop=false; const fb=$('fields'); if(!fb) return;
+ fb.insertAdjacentHTML('beforeend','<div class="f w" id="logoW"><label for="logoPick">Logo (photo ou PDF)</label><div id="logoPrev" class="logoPrev"></div>'+
+  '<div class="lgBtns"><input type="file" id="logoIn" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" hidden><button type="button" id="logoPick">Choisir un fichier</button><button type="button" id="logoRm">Retirer le logo</button></div>'+
+  '<small id="logoH"></small><span class="e" id="logoE" role="alert"></span></div>');
+ const show=async()=>{ const P=$('logoPrev'), H=$('logoH'); $('logoRm').hidden=!(logoNew||(r&&r.logo_file&&!logoDrop)); $('logoPick').textContent=logoNew||(r&&r.logo_file&&!logoDrop)?'Remplacer le logo':'Choisir un fichier';
+  const def=logoKey(r||$('f_legal_form')&&{legal_form:$('f_legal_form').value,name:$('f_name').value});
+  H.textContent=logoNew?'Nouveau logo ('+logoNew.name+'), envoyé à l’enregistrement. Il apparaît en en-tête des baux et des courriers.':(r&&r.logo_file&&!logoDrop)?'Logo actuel ('+(r.logo_file_name||'fichier')+'). Il apparaît en en-tête des baux et des courriers.':logoDrop?'Le logo sera retiré à l’enregistrement.'+(def?' Le logo par défaut sera utilisé.':''):'Aucun logo envoyé'+(def?' : le logo par défaut '+def.toUpperCase()+' est utilisé.':' : les baux et courriers n’ont pas de logo.');
+  P.innerHTML=''; let g=null; try{ if(logoNew) g=await logoToJpeg(logoNew); else if(r&&r.logo_file&&!logoDrop) g=await entLogo(r); else if(def) g=await entLogo({name:def,legal_form:''}); }catch(err){ if(logoNew){ $('logoE').textContent='Fichier illisible : '+(err.message||err); logoNew=null; show(); return; } }
+  if(g) P.innerHTML='<img alt="Aperçu du logo" src="'+g.data+'">'; };
+ $('logoPick').addEventListener('click',()=>$('logoIn').click());
+ $('logoIn').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; $('logoE').textContent=''; if(!f) return;
+  if(!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)){ $('logoE').textContent='Format non pris en charge : envoyez une photo JPEG, PNG ou WebP, ou un PDF.'; return; }
+  if(f.size>LOGO_MAX){ $('logoE').textContent='Fichier trop lourd (5 Mo maximum).'; return; }
+  logoNew=f; logoDrop=false; show(); });
+ $('logoRm').addEventListener('click',()=>{ if(logoNew) logoNew=null; else logoDrop=true; show(); });
+ show(); }
+async function saveLogo(id,r){ if(!UUID.test(id)) return; const old=r&&r.logo_file;
+ if(logoNew){ const ext=(/\.([a-z0-9]+)$/i.exec(logoNew.name)||[,/pdf/.test(logoNew.type)?'pdf':'jpg'])[1].toLowerCase(), path='entity-logos/'+id+'/'+Date.now()+'.'+ext;
+  ok(await sb.storage.from(DOC_BUCKET).upload(path,logoNew,{contentType:logoNew.type||(ext==='pdf'?'application/pdf':'image/jpeg')}));
+  ok(await sb.from('legal_entity').update({logo_file:path,logo_file_name:logoNew.name}).eq('id',id)); if(old) sb.storage.from(DOC_BUCKET).remove([old]).catch(()=>{}); }
+ else if(logoDrop&&old){ ok(await sb.from('legal_entity').update({logo_file:null,logo_file_name:null}).eq('id',id)); sb.storage.from(DOC_BUCKET).remove([old]).catch(()=>{}); }
+ logoNew=null; logoDrop=false; }
+function renderLinks(r){ accDel=[]; logoUi(r);
  $('extra').innerHTML='<section class="blk" id="bankX"><h3 class="blkh">Comptes Bancaires</h3><div id="acList">'+accountsOf(r?r.id:null).map(accRowHtml).join('')+'</div>'+
   '<p class="s" id="acNone"'+(r&&accountsOf(r.id).length?' hidden':'')+'>Aucun compte bancaire pour cette identité juridique.</p><button type="button" id="acAdd">+ Ajouter un compte</button><span class="e" id="acErr" role="alert"></span></section>';
  const L=$('acList'), none=()=>{ $('acNone').hidden=!!L.children.length; };
@@ -1400,6 +1425,7 @@ function accCheck(){ if(!$('acList')) return ''; const rs=accRows(), seen=new Se
   if(seen.has(x.account_number)||(data.comptes||[]).some(a=>a.account_number===x.account_number&&a.id!==x.id&&!accDel.includes(a.id))) return k+'ce numéro de compte existe déjà.'; seen.add(x.account_number); }
  return ''; }
 async function saveLinks(id){
+ await saveLogo(id,cur);
  if(!UUID.test(id)||!$('acList')) return; const rs=accRows(), old=new Map((data.comptes||[]).map(a=>[a.id,a]));
  const del=accDel.filter(x=>UUID.test(x)); if(del.length) ok(await sb.from('bank_account').delete().in('id',del));
  for(const x of rs){ const row={bank_name:x.bank_name,account_type:x.account_type,account_number:x.account_number,legal_entity_id:id,is_natural_person:false};
@@ -2171,6 +2197,22 @@ async function hiSync(manual){ hiSynced=true; const S=$('hiUs'); if(S) S.textCon
 let jsPdfLoad=null, logoLoad=null;
 function jsPdfLib(){ return jsPdfLoad||(jsPdfLoad=new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='vendor/jspdf/jspdf.umd.min.js'; sc.onload=()=>window.jspdf&&window.jspdf.jsPDF?res(window.jspdf.jsPDF):rej(new Error('jspdf')); sc.onerror=()=>{ jsPdfLoad=null; rej(new Error('jspdf')); }; document.head.appendChild(sc); })); }
 const LOGO_R={shirma:933/165,straps:895/165}, logoKey=e=>/physique/i.test((e&&e.legal_form)||'')?'':/shirma/i.test((e&&e.name)||'')?'shirma':'straps'; /* logo selon l'entité : Shirma SRL → SHIRMA, Straps SRL → STRAPS, personne physique → pas de logo */
+/* logo d'une identité juridique : fichier envoyé (photo ou PDF, page 1, marges blanches rognées) ; sinon logo par défaut (Shirma / Straps) */
+async function logoToJpeg(blob){ let cv;
+ if(/pdf/i.test(blob.type)||/^%PDF/.test(await blob.slice(0,4).text())){ const lib=await pdfLib(), d=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
+  try{ const pg=await d.getPage(1), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(4,1800/v0.width)}); cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height;
+   const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height); await pg.render({canvasContext:cx,viewport:vp}).promise; } finally{ d.destroy(); } }
+ else { const im=await createImageBitmap(blob), k=Math.min(1,1800/Math.max(im.width,im.height)); cv=document.createElement('canvas'); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k);
+  const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(im,0,0,cv.width,cv.height); }
+ const W=cv.width, H=cv.height, px=cv.getContext('2d').getImageData(0,0,W,H).data; let x0=W, y0=H, x1=-1, y1=-1;
+ for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=(y*W+x)*4; if(px[i]<240||px[i+1]<240||px[i+2]<240){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+ if(x1<0) throw new Error('Le logo est vide (page blanche).');
+ const pd=Math.round(Math.max(x1-x0,y1-y0)*0.02), cx0=Math.max(0,x0-pd), cy0=Math.max(0,y0-pd), cw=Math.min(W,x1+pd+1)-cx0, ch=Math.min(H,y1+pd+1)-cy0, o=document.createElement('canvas'); o.width=cw; o.height=ch;
+ const oc=o.getContext('2d'); oc.fillStyle='#fff'; oc.fillRect(0,0,cw,ch); oc.drawImage(cv,cx0,cy0,cw,ch,0,0,cw,ch); return {data:o.toDataURL('image/jpeg',0.92), r:cw/ch}; }
+const entLogoC={};
+async function entLogo(e){ if(e&&e.logo_file){ try{ return await (entLogoC[e.logo_file]||(entLogoC[e.logo_file]=(async()=>{ const b=ok(await sb.storage.from(DOC_BUCKET).download(e.logo_file)); return logoToJpeg(b); })())); }catch(err){ delete entLogoC[e.logo_file]; } }
+ const k=logoKey(e); if(!k) return null; const d=await logoData(k); return d?{data:d,r:LOGO_R[k]}:null; }
+const logoBox=g=>{ const w=Math.min(11*g.r,90); return [w,w/g.r]; };
 function logoData(k){ logoLoad=logoLoad||{}; return logoLoad[k]||(logoLoad[k]=fetch('img/'+k+'-logo.jpg').then(r=>{ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(b=>new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); })).catch(e=>{ logoLoad[k]=null; return null; })); }
 const lEur=v=>moneyIn(v)+' €';
 const lDate=iso=>{ if(!iso) return '…'; const d=+iso.slice(8,10); return (d===1?'1er':String(d))+' '+MOIS_N[+iso.slice(5,7)-1]+' '+iso.slice(0,4); };
@@ -2241,14 +2283,14 @@ function ixLetterParas(L){
 function ixLetterObj(L){ const t=L.type, dep=/Renforcement de Caution/.test(t)&&L.c.depTop>0, retro=/Effet Rétroactif/.test(t)&&L.c.retroMonths>0&&L.c.retro>0;
  return 'Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – '+(L.u.unit_code||''); }
 async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intégrées en rouge */
- const L=ixLetterData(t,a,type,c), lk=logoKey(L.ent), [J,logo]=await Promise.all([jsPdfLib(),lk?logoData(lk):null]), PS=ixLetterParas(L); let doc, orph=false;
+ const L=ixLetterData(t,a,type,c), [J,logo]=await Promise.all([jsPdfLib(),entLogo(L.ent)]), PS=ixLetterParas(L); let doc, orph=false;
  const build=brk=>{ doc=new J({unit:'mm',format:'a4'}); orph=false; /* brk : index du paragraphe à reporter en page suivante (évite une signature seule) */
  const W=210, M=20, X1=W-M, LH=5.1, FS=10.5, B=272; let y=0;
  const ap=v=>typeof v==='string'?v.replace(/[’‘]/g,"'"):v, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(v,...r)=>T0(ap(v),...r); const wc={}; doc.getTextWidth=v=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const ch of String(ap(v))){ const kk=k+ch; w+=wc[kk]??(wc[kk]=G0(ch)); } return w; }; /* largeur sans crénage (le texte imprimé n'en a pas) ; apostrophe typographique remplacée */
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); }, vtx=(v,...r)=>{ if(prev) doc.setTextColor(...VR); doc.text(v,...r); ink(); };
  doc.setProperties({title:'Indexation du loyer – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
- const head=()=>{ if(logo) doc.addImage(logo,'JPEG',M,14,11*LOGO_R[lk],11); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
-  let yy=logo?34:22;
+ const head=()=>{ if(logo){ const [lw,lh]=logoBox(logo); doc.addImage(logo.data,'JPEG',M,14,lw,lh); } doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
+  let yy=logo?Math.max(34,14+logoBox(logo)[1]+9):22;
   if(!logo){ /* personne physique : pas de logo, nom en grand puis coordonnées */ const e=L.ent;
    doc.setFontSize(16); vc(1,ink); doc.text(L.entName,M,yy+2); yy+=9; doc.setFontSize(10);
    const ad=[[e.street,[e.street_number,e.box].filter(Boolean).join('/')].filter(Boolean).join(', '),((e.country||'BE')==='BE'&&e.postal_code?'B-':'')+[e.postal_code,e.city].filter(Boolean).join(' ')].filter(x=>x&&x!=='B-');
@@ -2456,7 +2498,7 @@ function lgAsk(m){ return new Promise(res=>{ let d=$('lgDlg'); if(!d){ document.
  $('lgDC').onclick=()=>go(m.find(tg)||m.find(x=>x[3])); $('lgDG').onclick=()=>done(true); d.oncancel=e=>{ e.preventDefault(); done(false); }; d.showModal(); $('lgDC').focus(); }); }
 async function leasePdf(prev){
  const L=leaseData(), T=LEASE_TPL[L.v.lease_type]; if(!T) throw new Error('Pas encore de modèle pour ce type de bail.');
- const lk=logoKey(L.ent), [J,logo,D]=await Promise.all([jsPdfLib(),lk?logoData(lk):null,T(L)]), doc=new J({unit:'mm',format:'a4',compress:true});
+ const [J,logo,D]=await Promise.all([jsPdfLib(),entLogo(L.ent),T(L)]), doc=new J({unit:'mm',format:'a4',compress:true});
  const W=210, M=20, X1=W-M, LH=5, FS=10, B=272; let y=0;
  const ap=s=>typeof s==='string'?s.replace(/[’‘]/g,"'"):s, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(s,...r)=>T0(ap(s),...r); const wc={}; doc.getTextWidth=s=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const c of String(ap(s))){ const kk=k+c; w+=wc[kk]??(wc[kk]=G0(c)); } return w; };
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); };
@@ -2467,7 +2509,7 @@ async function leasePdf(prev){
   for(const [w,bd,vv] of words){ doc.setFont('helvetica',bd?'bold':'normal'); const ww=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,vv]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,vv]); lw+=ww; }
   if(line.length) flush(); };
  /* en-tête : logo de l'identité juridique (aucun logo pour une personne physique) */
- y=20; if(logo){ doc.addImage(logo,'JPEG',M,14,11*LOGO_R[lk],11); y=34; }
+ y=20; if(logo){ const [lw,lh]=logoBox(logo); doc.addImage(logo.data,'JPEG',M,14,lw,lh); y=Math.max(34,14+lh+9); }
  doc.setFont('helvetica','bold'); doc.setFontSize(14); ink(); doc.text(D.title,W/2,y+2,{align:'center'}); y+=12;
  /* parties */
  rich([['Entre :',1]],M,X1-M,FS); y+=1;
