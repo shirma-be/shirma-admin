@@ -1186,7 +1186,7 @@ async function loadMod(m){
   delete errs[m.id];
  }catch(e){ data[m.id]=[]; errs[m.id]=errText(e); }
 }
-async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadTenPhotos(),loadIdx()]); renderHome(); if(mod) renderMod(); if(!$('v-dash').hidden) renderDash(); loadThumbs(); pebBackfill(); }
+async function loadAll(){ await Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadTenPhotos(),loadIdx()]); renderHome(); if(mod) renderMod(); if(!$('v-dash').hidden) renderDash(); loadThumbs(); }
 /* ---------- Photo d'un immeuble (private bucket, signed URLs) ---------- */
 const PH_BUCKET='building-photos', PH_MAX=30*1024*1024, thumbUrl={};
 async function loadThumbs(){
@@ -1926,18 +1926,6 @@ async function pebFill(f){
   put('f_peb_date',r.date&&dateIn(r.date),'date'); put('f_peb_reference',r.ref,'référence'); put('f_peb_number',r.num,'numéro');
   if(got.length){ blockStatusSoon(); toast('Lu dans le certificat PEB : '+got.join(', ')); } }
  catch(e){ console.warn('PEB',e); }
-}
-/* Once per session: fills Référence / Numéro PEB (and a missing date) from the certificates already uploaded. */
-async function pebBackfill(){
- if(pebBackfill.done) return; pebBackfill.done=1;
- const todo=(data.unites||[]).filter(u=>u.peb_file&&(!u.peb_reference||!u.peb_number||(!u.peb_date&&u.peb!=='NA'))&&/\.pdf$/i.test(u.peb_file_name||u.peb_file));
- let n=0;
- for(const u of todo){
-  try{ const r=await pebInfoOf(ok(await sb.storage.from(DOC_BUCKET).download(u.peb_file))), ch={};
-   if(r.ref&&!u.peb_reference) ch.peb_reference=r.ref; if(r.num&&!u.peb_number) ch.peb_number=r.num; if(r.date&&!u.peb_date&&u.peb!=='NA') ch.peb_date=r.date;
-   if(Object.keys(ch).length){ ok(await sb.from('unit').update(ch).eq('id',u.id)); Object.assign(u,ch); n++; } }
-  catch(e){ console.warn('PEB backfill',u.unit_code,e); } }
- if(n){ toast(n+' unité(s) complétée(s) depuis les certificats PEB (référence, numéro).',4000); if(mod&&mod.id==='unites'&&!cardMod) renderMod(); }
 }
 async function dropDocs(r){ const f=UNIT_DOCS.map(d=>r&&r[d.k+'_file']).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f); }
 /* ---------- Form ---------- */
