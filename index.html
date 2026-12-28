@@ -175,7 +175,7 @@ main.band{padding-bottom:96px}
 @media(max-width:600px){.lkAdd{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.card form{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-.okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}
+.okc{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}.okc.yes{background:#1e8e3e}.okc.no{background:#d93025}.tsit{display:inline-flex;gap:4px;align-items:center}.tsd{display:inline-block;width:14px;height:14px;border-radius:50%}.tsd.rn{background:#ea580c}.tsd.in{background:#2563eb}
 #renonX>.f,#idxX>.f{margin-top:16px;max-width:calc(50% - 7px)}#idxX>.f{margin-top:0;max-width:none}#idxX>#idxRedW{margin-top:12px;max-width:calc(50% - 7px)}#idxX>#idxRedW[hidden]{display:none}#ixHist{margin-top:16px}#ixHist .pebf .s{margin-left:8px;white-space:nowrap}#ixHist .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ixFig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ixFig .ixFigT{grid-column:1/-1;font-size:14px}.ixFig .f{display:grid;grid-template-rows:auto auto;align-content:start;gap:4px;min-width:0}.ixLet{margin-top:2px}.ixLet .lnk{background:none;border:0;padding:0;color:var(--sky,#1d6fb8);font:600 13px Inter,sans-serif;text-decoration:underline;cursor:pointer}.ixFig .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ixFigN{grid-column:1/-1;margin:-4px 0 0;font-size:12px;color:var(--muted,#6b7280)}@media(max-width:600px){.ixFig{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){#idxX>#idxRedW{max-width:none}}@media(max-width:600px){#renonX>.f,#idxX>.f{max-width:none}}
 .blk[hidden]{display:none!important}
 .bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}
@@ -465,6 +465,9 @@ function unitMissing(u){
  return m;
 }
 function bldMissing(b){ return (data.unites||[]).filter(u=>u.building_id===b.id).map(u=>[u.unit_code||u.unit_number,unitMissing(u)]).filter(x=>x[1].length); }
+/* situation du locataire : pastille orange = en renon, bleue = bail signé mais pas encore entré */
+const tenSit=t=>{ if(t.exit_report_file) return []; const r=[]; if(t.notice_post_date||t.notice_file) r.push(['rn','En renon'+(t.notice_post_date?' (renon posté le '+dateIn(t.notice_post_date)+')':'')]); if(t.lease_file&&t.move_in_date&&t.move_in_date>isoToday()) r.push(['in','Bail signé, entrée prévue le '+dateIn(t.move_in_date)]); return r; };
+const tenSitHtml=t=>{ const r=tenSit(t); return r.length?'<span class="tsit">'+r.map(([c,l])=>'<span class="tsd '+c+'" role="img" title="'+esc(l)+'" aria-label="'+esc(l)+'"></span>').join('')+'</span>':''; };
 const okDot=(ok,tip)=>ok?'<span class="okc yes" role="img" title="'+esc(tip)+'" aria-label="Complet">✓</span>':'<span class="okc no" role="img" title="'+esc(tip)+'" aria-label="Incomplet">✕</span>';
 /* statut d'une unité : Inactif (choisi), sinon calculé depuis ses locataires encore en place (sans PV de sortie) */
 const unitStatus=u=>{ if(u.status_override==='Inactif'||u.unit_type==='Commun') return 'Inactif';
@@ -1124,6 +1127,7 @@ const MODULES=[
    ['Locataire',r=>{ const ps=tenPersonsOf(r.id); return nb(r,ps.length?pName(ps[0]):'Locataire sans nom'); },'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p?pName(p):null; }}],
    ['Contact',r=>tenPersonsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join(''),'',{key:r=>{ const p=tenPersonsOf(r.id)[0]; return p&&(p.email||p.phone)||null; }}],
    ['Complet',tenOkHtml,'',{key:r=>tenComplete(r).length?1:0}],
+   ['Situation',tenSitHtml,'',{key:r=>{ const x=tenSit(r).map(z=>z[0]); return x.includes('rn')?0:x.includes('in')?1:2; }}],
    ['Origine',r=>r.candidate_id?'Candidature acceptée':'Encodé directement','',{key:r=>r.candidate_id?'Candidature acceptée':'Encodé directement'}],
    ['Locataire depuis le',r=>esc(dt(r.created_at)),'nowrap',{key:r=>r.created_at||null}]],
   keys:[r=>tenPersonsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
