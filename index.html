@@ -172,6 +172,7 @@ main.band{padding-bottom:96px}
 #lkList{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
 .lk{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-weight:400!important}
 .lk input{width:22px;min-height:22px;height:22px;flex:none}.lk>span{flex:1}.lk .s,#lkList .s{color:var(--mute);font-size:13px}
+.acc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:'b t t' 'i i x';gap:8px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}.acc .acB{grid-area:b}.acc .acT{grid-area:t}.acc .acI{grid-area:i}.acc .acRm{grid-area:x}.acc button,.acc select,.acc input{min-height:44px}#acList{margin-top:4px}
 .lkAdd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px}
 @media(max-width:600px){.lkAdd{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.card form{grid-template-columns:minmax(0,1fr)}
@@ -1067,6 +1068,7 @@ const MODULES=[
    {k:'admin_name',l:'Nom administrateur'},
    {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+XX XXX XXX XXX',mask:phoneFmt,show:phoneFmt,norm:phoneFmt,check:v=>phoneOk(v)?'':PHONE_ERR},
    {k:'email',l:'Adresse email',type:'email',check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email incomplète.'}],
+  block:'Entité Juridique', validate:()=>{ const e=accCheck(); if($('acErr')) $('acErr').textContent=e; return e?{__acc:e}:{}; }, vdep:[],
   extra:{render:renderLinks, after:saveLinks},
   cols:[
    ['Entité Juridique',r=>nb(r,r.name)+(r.legal_form?'<div class="s nowrap">'+esc(r.legal_form)+'</div>':'')],
@@ -1077,7 +1079,7 @@ const MODULES=[
    ['Comptes bancaires',r=>accountsOf(r.id).map(a=>'<div class="nowrap">'+esc(a.bank_name)+' <span class="s">'+esc(ibanFmt(a.account_number))+'</span></div>').join('')]],
   keys:['name','admin_name','city','email','legal_form','mobile_phone','enterprise_number'],
   figs:rs=>[[rs.length,'entreprises'],[rs.filter(r=>accountsOf(r.id).length).length,'avec compte bancaire'],[rs.filter(r=>r.admin_name).length,'avec administrateur']]},
- {id:'comptes', table:'public.bank_account', title:'Comptes bancaires', one:'compte bancaire', add:'Nouveau compte bancaire',
+ {id:'comptes', hidden:true, table:'public.bank_account', title:'Comptes bancaires', one:'compte bancaire', add:'Nouveau compte bancaire',
   intro:'Les comptes bancaires gérés par AppStraps, chacun pouvant être lié à une entité juridique.',
   search:'Rechercher : banque, numéro de compte ou entité',
   fields:[{k:'bank_name',l:'Nom de la banque',req:1,w:1,select:BANKS,other:1},
@@ -1372,42 +1374,38 @@ document.addEventListener('click',e=>{ if(thOpen>=0&&e.target.isConnected&&!e.ta
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&thOpen>=0){ thOpen=-1; renderMod(); } });
 
 /* ---------- Comptes liés à une entité ---------- */
-let newAccts=[];
-function renderLinks(r){
- newAccts=[]; const me=r?r.id:null;
- $('extra').innerHTML='<label>Comptes bancaires liés</label><div id="lkList"></div>'+
-  '<div class="lkAdd"><select id="lkBank" aria-label="Banque du nouveau compte"><option value="">Banque…</option>'+BANKS.map(b=>'<option>'+esc(b)+'</option>').join('')+'</select>'+
-  '<input id="lkIban" placeholder="IBAN du nouveau compte" aria-label="IBAN du nouveau compte" autocapitalize="characters">'+
-  '<button type="button" id="lkBtn">Ajouter</button></div><span class="e" id="lkErr"></span>'+
-  '<small>Cochez les comptes à lier à cette entité. Un compte ne peut être lié qu’à une seule entité.</small>';
- drawLinks(me, new Set(accountsOf(me).map(a=>a.id)));
- $('lkBtn').addEventListener('click',()=>{
-  const b=$('lkBank').value, i=ibanClean($('lkIban').value);
-  const err=!b?'Choisissez la banque.':!ibanOk(i)?'IBAN invalide.':(data.comptes||[]).some(a=>a.account_number===i)||newAccts.some(a=>a.account_number===i)?'Ce compte existe déjà : cochez-le dans la liste.':'';
-  $('lkErr').textContent=err; if(err) return;
-  newAccts.push({bank_name:b,account_number:i}); $('lkBank').value=''; $('lkIban').value='';
-  drawLinks(me, checkedIds());
- });
+/* ---------- Bloc « Comptes Bancaires » d'une entité juridique (table bank_account) ---------- */
+const ACC_TYPES=['Compte à vue','Compte d’épargne','Compte à terme','Compte-titres','Garantie locative'];
+let accDel=[];
+function accRowHtml(a){ const bk=a&&a.bank_name||'', ty=a&&a.account_type||'', opt=(L,v)=>(v&&!L.includes(v)?[v,...L]:L).map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
+ return '<div class="acc"'+(a&&a.id?' data-acc="'+esc(a.id)+'"':'')+'><select class="acB" aria-label="Banque"><option value="">Banque…</option>'+opt(BANKS,bk)+'</select>'+
+  '<select class="acT" aria-label="Type de compte"><option value="">Type…</option>'+opt(ACC_TYPES,ty)+'</select>'+
+  '<input class="acI" placeholder="IBAN (BE68 5390 0754 7034)" aria-label="IBAN" autocapitalize="characters" spellcheck="false" value="'+esc(a&&a.account_number?ibanFmt(a.account_number):'')+'">'+
+  '<button type="button" class="acRm">Supprimer</button></div>'; }
+function renderLinks(r){ accDel=[];
+ $('extra').innerHTML='<section class="blk" id="bankX"><h3 class="blkh">Comptes Bancaires</h3><div id="acList">'+accountsOf(r?r.id:null).map(accRowHtml).join('')+'</div>'+
+  '<p class="s" id="acNone"'+(r&&accountsOf(r.id).length?' hidden':'')+'>Aucun compte bancaire pour cette entité.</p><button type="button" id="acAdd">+ Ajouter un compte</button><span class="e" id="acErr" role="alert"></span></section>';
+ const L=$('acList'), none=()=>{ $('acNone').hidden=!!L.children.length; };
+ $('acAdd').addEventListener('click',()=>{ L.insertAdjacentHTML('beforeend',accRowHtml(null)); none(); L.lastElementChild.querySelector('select').focus(); blockStatusSoon(); });
+ L.addEventListener('click',e=>{ const b=e.target.closest('.acRm'); if(!b) return; const row=b.closest('.acc'); if(row.dataset.acc){ const used=(data.unites||[]).filter(u=>u.rent_account_id===row.dataset.acc).length;
+   if(used&&!confirm('Ce compte est choisi pour les loyers de '+used+' unité(s). Le supprimer ? Ces unités reprendront le premier compte de l’entité.')) return; accDel.push(row.dataset.acc); }
+  row.remove(); none(); blockStatusSoon(); });
+ L.addEventListener('input',e=>{ if(e.target.classList.contains('acI')){ const t=e.target, end=t.selectionStart===t.value.length; t.value=ibanFmt(t.value.replace(/[^A-Z0-9]/gi,'').toUpperCase().slice(0,34)); if(end) t.setSelectionRange(t.value.length,t.value.length); } $('acErr').textContent=''; blockStatusSoon(); });
+ L.addEventListener('change',blockStatusSoon);
 }
-function checkedIds(){return new Set([...document.querySelectorAll('#lkList input[data-a]:checked')].map(c=>c.dataset.a));}
-function drawLinks(me, checked){
- const all=data.comptes||[];
- const items=all.map(a=>'<label class="lk"><input type="checkbox" data-a="'+esc(a.id)+'"'+(checked.has(a.id)?' checked':'')+'><span><b>'+esc(a.bank_name)+'</b> '+esc(ibanFmt(a.account_number))+
-   (a.legal_entity_id&&a.legal_entity_id!==me?' <span class="s">(actuellement : '+esc(entName(a.legal_entity_id))+')</span>':a.is_natural_person?' <span class="s">(actuellement : personne physique)</span>':'')+'</span></label>').join('')+
-  newAccts.map((a,n)=>'<label class="lk"><input type="checkbox" checked disabled><span><b>'+esc(a.bank_name)+'</b> '+esc(ibanFmt(a.account_number))+' <span class="s">(nouveau, créé à l’enregistrement)</span></span><button type="button" class="lkRm" data-n="'+n+'">Retirer</button></label>').join('');
- $('lkList').innerHTML=items||'<p class="s">Aucun compte bancaire pour l’instant. Ajoutez-en un ci-dessous.</p>';
- for(const b of document.querySelectorAll('.lkRm')) b.addEventListener('click',e=>{e.preventDefault(); newAccts.splice(Number(b.dataset.n),1); drawLinks(me, checkedIds());});
-}
+const accRows=()=>[...document.querySelectorAll('#acList .acc')].map(el=>({id:el.dataset.acc||null,bank_name:el.querySelector('.acB').value,account_type:el.querySelector('.acT').value||null,account_number:ibanClean(el.querySelector('.acI').value).replace(/[^A-Z0-9]/g,'')}));
+function accCheck(){ if(!$('acList')) return ''; const rs=accRows(), seen=new Set();
+ for(const [n,x] of rs.entries()){ const k='Compte '+(n+1)+' : ';
+  if(!x.bank_name) return k+'choisissez la banque.'; if(!ibanOk(x.account_number)) return k+'IBAN invalide (un IBAN belge compte 16 caractères).';
+  if(seen.has(x.account_number)||(data.comptes||[]).some(a=>a.account_number===x.account_number&&a.id!==x.id&&!accDel.includes(a.id))) return k+'ce numéro de compte existe déjà.'; seen.add(x.account_number); }
+ return ''; }
 async function saveLinks(id){
- if(!UUID.test(id)) return;
- const on=[...checkedIds()].filter(x=>UUID.test(x));
- const T=sb.from('bank_account');
- let un=sb.from('bank_account').update({legal_entity_id:null}).eq('legal_entity_id',id);
- if(on.length) un=un.not('id','in','('+on.join(',')+')');
- ok(await un);
- if(on.length) ok(await sb.from('bank_account').update({is_natural_person:false,legal_entity_id:id}).in('id',on));
- if(newAccts.length) ok(await T.insert(newAccts.map(a=>({bank_name:a.bank_name,account_number:a.account_number,legal_entity_id:id}))));
- newAccts=[];
+ if(!UUID.test(id)||!$('acList')) return; const rs=accRows(), old=new Map((data.comptes||[]).map(a=>[a.id,a]));
+ const del=accDel.filter(x=>UUID.test(x)); if(del.length) ok(await sb.from('bank_account').delete().in('id',del));
+ for(const x of rs){ const row={bank_name:x.bank_name,account_type:x.account_type,account_number:x.account_number,legal_entity_id:id,is_natural_person:false};
+  if(x.id&&UUID.test(x.id)){ const o=old.get(x.id); if(!o||o.bank_name!==row.bank_name||(o.account_type||null)!==row.account_type||o.account_number!==row.account_number) ok(await sb.from('bank_account').update(row).eq('id',x.id)); }
+  else ok(await sb.from('bank_account').insert(row)); }
+ accDel=[];
 }
 /* ---------- Composition d'une unité : espaces et quantités (table unit_room) ---------- */
 const ROOM_TYPES=['Salle à Manger','Living','Cuisine','Chambre','Bureau','SDB avec WC','SDB sans WC','WC','Buanderie','Hall','Grenier','Cave','Véranda','Terrasse','Jardin','Espace de Stockage','Parking Intérieur','Parking Extérieur','Local Vélos','Local Poubelles'];
@@ -2013,6 +2011,7 @@ function blockDone(blk){
  if(blk.id==='fields'&&cardMod) return cardMod.fields.filter(f=>!f.ro&&!f.opt&&!f.blk&&!(f.skip&&f.skip())).every(f=>{ const v=$('f_'+f.k).value.trim(); return v==='__autre'?!!$('f_'+f.k+'_o').value.trim():!!v; });
  if(blk.id==='roomsX'){ const r=qa('#rmList .rm'); return r.length>0&&r.every(x=>x.querySelector('select').value&&/^([1-9]|[1-9]\d)$/.test(x.querySelector('input').value)); }
  if(blk.id==='metersX'){ const r=qa('#mtList .mt'); if(!r.length&&mtNA) return true; return r.length>0&&r.every(el=>{ const x=meterOf(el); return x.meter_number&&x.company&&!x.noName&&(!EAN_TYPES.has(x.meter_type)||(x.ean&&x.ean.length===18&&x.ean.startsWith('54')&&eanCheck(x.ean))); }); }
+ if(blk.id==='bankX') return !!document.querySelector('#acList .acc')&&!accCheck();
  if(blk.id==='finX'){ const v=finVals(); return !!v.deposit_account_entity_id&&!!v.deposit_iban&&ibanOk(v.deposit_iban)&&!!v.rent_reference&&ogmOk(v.rent_reference); }
  if(blk.id==='chgX'){ const rows=chgRows(); return rows.length?rows.every(x=>x.monthly_amount>0):chgNA; }
  if(blk.id==='bailX'){ const v=finVals(), docs=leaseDocsOk(); if(v.lease_type==='Non Applicable') return true; return docs&&!!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&(v.deposit_amount>0||v.no_deposit)&&!!v.inspection_expert_id; }
