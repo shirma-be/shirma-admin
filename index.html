@@ -293,6 +293,7 @@ main.band{padding-bottom:96px}
  <div id="msg" class="note" hidden></div>
  <div class="bar">
   <input id="q" type="search" aria-label="Rechercher">
+  <button id="arch" type="button" hidden></button>
   <button id="rf" type="button">Actualiser</button>
   <button id="add" class="pri" type="button" disabled></button>
  </div>
@@ -1198,7 +1199,9 @@ const MODULES=[
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
  {id:'candidats', table:'public.tenant_candidate', title:'Candidats Locataires', one:'candidature', add:'Nouvelle candidature', fem:true, block:'Candidature',
   /* une candidature acceptée est devenue locataire : elle quitte la liste des candidats */
-  visible:r=>r.status!=='Accepté',
+  visible:r=>r.status!=='Accepté'&&(showArch?r.status==='Refusé':r.status!=='Refusé'),
+  /* les candidats refusés sont archivés : un bouton affiche leur liste */
+  archive:{is:r=>r.status==='Refusé',show:n=>'Candidats refusés ('+n+')',back:'Retour aux candidats',title:'Candidats refusés'},
   intro:'',
   search:'Rechercher : nom, prénom, email, téléphone, unité ou statut',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')),
@@ -1387,9 +1390,12 @@ function alignUnitOk(){ for(const u of document.querySelectorAll('.uit .uok')){ 
   if(!ref||!it){ u.style.removeProperty('--okx'); continue; } it.style.setProperty('--okx',(ref.getBoundingClientRect().left-it.getBoundingClientRect().left-it.clientLeft)+'px'); it.style.setProperty('--okr','auto');
   const inf=it.querySelector(':scope>span:not(.ust):not(.uok):not(.pen)'); if(inf){ inf.style.paddingRight=''; const ov=inf.getBoundingClientRect().right-ref.getBoundingClientRect().left+10; if(ov>0) inf.style.paddingRight=ov+'px'; } } }
 addEventListener('resize',()=>alignUnitOk());
+let showArch=false, archMod=null;
 function renderMod(){
- const m=mod, rs=(data[m.id]||[]).filter(m.visible||(()=>true));
- $('mTitle').textContent=m.title; $('mIntro').textContent=m.intro||''; $('mIntro').hidden=!m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
+ if(archMod!==mod.id){ showArch=false; archMod=mod.id; }
+ const m=mod, rs=(data[m.id]||[]).filter(m.visible||(()=>true)), A=m.archive;
+ $('arch').hidden=!A; if(A){ $('arch').textContent=showArch?A.back:A.show((data[m.id]||[]).filter(A.is).length); $('arch').setAttribute('aria-pressed',String(showArch)); }
+ $('mTitle').textContent=A&&showArch?A.title:m.title; $('mIntro').textContent=m.intro||''; $('mIntro').hidden=!m.intro; $('q').placeholder=m.search; $('add').textContent=m.add;
  $('mFigs').innerHTML=m.figs(rs).map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+esc(t)+'</span></div>').join('');
  const cs=colSt(m.id);
  $('mHead').innerHTML=m.cols.map((c,i)=>{ if(!c[3]) return '<th>'+esc(c[0])+'</th>';
@@ -2949,6 +2955,7 @@ async function checkVer(){
 $('updGo').addEventListener('click',()=>location.reload());
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 window.addEventListener('focus',checkVer); setInterval(checkVer,120000);
+$('arch').addEventListener('click',()=>{ showArch=!showArch; renderMod(); });
 $('rf').addEventListener('click',async()=>{$('rf').disabled=true; await loadAll(); $('rf').disabled=false;});
 $('add').addEventListener('click',()=>openCard(null));
 /* Une erreur sous un champ disparaît dès qu'on le corrige (sauf champs validés en direct) */
