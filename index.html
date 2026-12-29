@@ -2822,8 +2822,10 @@ async function lgMail(){ const bt=$('lgBMail'), bl=bt.textContent; $('lgBE').tex
  try{ const tok=await msToken(); /* d'abord : la fenêtre de connexion Microsoft doit s'ouvrir tout de suite après le clic */
   bt.textContent='Préparation…'; const L=leaseData(), m=leaseMissing(L), {blob,name}=await leasePdf(false);
   const to=[...new Set((L.persons||[]).map(x=>String(x.email||'').trim()).filter(e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))];
-  const d=await msDraft(tok,{subject:'Bail – '+(L.u.unit_code||'')+(L.addr?' – '+L.addr:''),body:{contentType:'HTML',content:lgMailBody(L,m)},toRecipients:to.map(a=>({emailAddress:{address:a}})),
-   attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name,contentType:'application/pdf',contentBytes:await blobB64(blob)}]});
+  /* images de la signature (data:) : envoyées en pièces jointes intégrées (cid:), qu'Outlook affiche partout */
+  const inl=[]; const html=lgMailBody(L,m).replace(/src="data:(image\/[a-z+]+);base64,([^"]+)"/gi,(_,ct,b64)=>{ const id='sig'+inl.length+'@appstraps'; inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'signature'+inl.length+'.'+(ct.split('/')[1]||'png').replace('jpeg','jpg'),contentType:ct,contentBytes:b64,isInline:true,contentId:id}); return 'src="cid:'+id+'"'; });
+  const d=await msDraft(tok,{subject:'Bail – '+(L.u.unit_code||'')+(L.addr?' – '+L.addr:''),body:{contentType:'HTML',content:html},toRecipients:to.map(a=>({emailAddress:{address:a}})),
+   attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name,contentType:'application/pdf',contentBytes:await blobB64(blob)},...inl]});
   const w=d.webLink?window.open(d.webLink,'_blank'):null;
   $('lgBOk').hidden=false; $('lgBOk').innerHTML='Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+'). Relisez-le puis cliquez « Envoyer » dans Outlook.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); }
  catch(err){ const c=err&&err.errorCode; $('lgBE').textContent=c==='user_cancelled'?'Connexion à Microsoft annulée.':c==='popup_window_error'?'Le navigateur a bloqué la fenêtre de connexion Microsoft : autorisez les fenêtres pour ce site puis réessayez.':'Impossible de créer le brouillon : '+(err&&err.message||err); }
