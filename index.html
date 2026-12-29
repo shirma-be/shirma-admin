@@ -183,6 +183,7 @@ main.band{padding-bottom:96px}
 #renonX>.f,#idxX>.f{margin-top:16px;max-width:calc(50% - 7px)}#idxX>.f{margin-top:0;max-width:none}#idxX>#idxRedW{margin-top:12px;max-width:calc(50% - 7px)}#idxX>#idxRedW[hidden]{display:none}#ixHist{margin-top:16px}#ixHist .pebf .s{margin-left:8px;white-space:nowrap}#ixHist .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ixFig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.ixFig .ixFigT{grid-column:1/-1;font-size:14px}.ixFig .f{display:grid;grid-template-rows:auto auto;align-content:start;gap:4px;min-width:0}.ixLet{margin-top:2px}.ixLet .lnk{background:none;border:0;padding:0;color:var(--sky,#1d6fb8);font:600 13px Inter,sans-serif;text-decoration:underline;cursor:pointer}.ixFig .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ixFigN{grid-column:1/-1;margin:-4px 0 0;font-size:12px;color:var(--muted,#6b7280)}@media(max-width:600px){.ixFig{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){#idxX>#idxRedW{max-width:none}}@media(max-width:600px){#renonX>.f,#idxX>.f{max-width:none}}
 .blk[hidden]{display:none!important}
 .bailDocs{grid-column:1/-1;display:grid;gap:12px;margin-top:6px}.lgBtns{display:flex;flex-wrap:wrap;gap:8px}
+.lgOk{margin:0;border:1px solid light-dark(#7cc39a,#2f7a50);background:light-dark(#dcf3e5,#12331f);border-radius:10px;padding:10px 14px;font-size:14px}
 .lgMiss{border:1px solid light-dark(#e89a9a,#8a3a3a);background:light-dark(#fbd9d9,#4a1c1c);border-radius:10px;padding:10px 14px;font-size:14px}.lgMiss ul{margin:6px 0 4px;padding-left:20px;line-height:1.6}.lgMiss .lnk{text-align:left}.lgDlg{border:1px solid var(--line);border-radius:12px;padding:20px 22px;width:min(520px,94vw)}.lgDlg::backdrop{background:rgba(15,23,42,.45)}.lgDlg h2{margin:0 0 8px;font-size:18px}.lgDlg ul{margin:8px 0 16px;padding-left:20px;line-height:1.6}.lgDA{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}#lgW small{display:block;margin-top:4px}
 .lockBar{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f1f3f6;border:1px solid #dde2e8;border-radius:8px;padding:8px 12px;font-size:14px;color:#4b5563;margin-bottom:8px}
 .blk.locked .f input:disabled,.blk.locked .f select:disabled,#chgX.locked input:disabled{background:#eef1f4;color:#6b7280;cursor:not-allowed}
@@ -2747,9 +2748,9 @@ function lgWire(){ if(!$('lgW')) return; lgSync(); $('finLease').addEventListene
  setTimeout(()=>{ jsPdfLib().catch(()=>{}); try{ entLogo(leaseData().ent).catch(()=>{}); }catch(e){} },0); /* préchargement : la génération est ensuite immédiate */
  $('lgGo').addEventListener('click',lgOpen); }
 /* fenêtre du bail, sur le modèle de « Valider l'indexation » : résumé, données manquantes (cliquables), Envoyer (étape suivante) · Aperçu · Annuler · Télécharger */
-function lgOpen(){ let d=$('lgBox'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="lgBox" aria-labelledby="lgBT"><form method="dialog" id="lgBF"><h2 id="lgBT">Bail</h2><div id="lgBB"></div><span class="e" id="lgBE" role="alert"></span>'+
-  '<footer><button type="button" id="lgBMail" disabled title="Disponible dans une prochaine étape">Envoyer le bail</button><button type="button" id="lgBPrev">Aperçu du bail</button><span class="sp"></span><button type="button" id="lgBC">Annuler</button><button type="button" class="pri" id="lgBDl">Télécharger le bail (PDF)</button></footer></form></dialog>'); d=$('lgBox');
-  $('lgBC').addEventListener('click',()=>d.close()); $('lgBPrev').addEventListener('click',()=>lgRun(true)); $('lgBDl').addEventListener('click',()=>lgRun(false)); }
+function lgOpen(){ let d=$('lgBox'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="lgBox" aria-labelledby="lgBT"><form method="dialog" id="lgBF"><h2 id="lgBT">Bail</h2><div id="lgBB"></div><span class="e" id="lgBE" role="alert"></span><p class="lgOk" id="lgBOk" role="status" hidden></p>'+
+  '<footer><button type="button" id="lgBMail" title="Crée un brouillon dans Outlook, avec le bail en pièce jointe, à relire puis envoyer depuis Outlook">Envoyer le bail</button><button type="button" id="lgBPrev">Aperçu du bail</button><span class="sp"></span><button type="button" id="lgBC">Annuler</button><button type="button" class="pri" id="lgBDl">Télécharger le bail (PDF)</button></footer></form></dialog>'); d=$('lgBox');
+  $('lgBC').addEventListener('click',()=>d.close()); $('lgBPrev').addEventListener('click',()=>lgRun(true)); $('lgBMail').addEventListener('click',lgMail); $('lgBDl').addEventListener('click',()=>lgRun(false)); }
  const L=leaseData(), v=L.v, m=leaseMissing(L), nm=(L.persons||[]).map(pName).filter(Boolean), eur=x=>Number.isFinite(x)&&x>0?esc(moneyIn(x))+' €':'—';
  const tg=x=>{ const s=x[2]; if(!s) return null; const el=typeof s==='function'?s():document.querySelector(s); return el&&el.isConnected?el:null; };
  const FN={unites:'l’unité',immeubles:'l’immeuble',entites:'l’identité juridique'};
@@ -2761,7 +2762,38 @@ function lgOpen(){ let d=$('lgBox'); if(!d){ document.body.insertAdjacentHTML('b
   row('Garantie locative',v.no_deposit?'Pas de garantie':eur(v.deposit_amount))+row('Signature',esc([v.lease_signed_place,dateIn(v.lease_signed_date)].filter(Boolean).join(', le ')||'—'),'tot')+'</div>'+
   (m.length?'<div class="lgMiss"><b>Informations manquantes</b> : elles apparaîtront comme « … » dans le bail. Cliquez sur une ligne pour aller au champ.<ul>'+m.map((x,i)=>'<li>'+(tg(x)||x[3]?'<button type="button" class="lnk" data-i="'+i+'"><b>'+esc(x[0])+'</b> : '+esc(x[1])+'</button>'+(x[3]&&!tg(x)?' <span class="s">(ouvre la fiche de '+esc(FN[x[3][0]]||'')+' dans un nouvel onglet)</span>':''):'<b>'+esc(x[0])+'</b> : '+esc(x[1]))+'</li>').join('')+'</ul></div>':'<p class="note">Toutes les données nécessaires au bail sont remplies.</p>');
  $('lgBB').onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; const x=m[+b.dataset.i], el=tg(x); d.close(); if(el) goField(el); else if(x&&x[3]) goOther(...x[3]); };
- $('lgBE').textContent=''; d.showModal(); $('lgBDl').focus(); }
+ $('lgBE').textContent=''; $('lgBOk').hidden=true; d.showModal(); $('lgBDl').focus(); }
+/* ---------- Outlook (Microsoft 365) : brouillon avec le bail en pièce jointe ----------
+   Autorisation déléguée Mail.ReadWrite seulement (pas Mail.Send) : l'application crée un BROUILLON dans la boîte de l'utilisateur connecté ;
+   l'e-mail ne part que quand il clique « Envoyer » dans Outlook. clientId / tenant : inscription « AppStraps Admin » dans Entra ID (non secrets). */
+const MS_CFG={clientId:'',tenant:''}, MS_SCOPES=['Mail.ReadWrite'];
+let msalApp=null;
+function msalLib(){ return window.msal?Promise.resolve(window.msal):new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='vendor/msal/msal-browser.min.js'; sc.onload=()=>window.msal?res(window.msal):rej(new Error('msal')); sc.onerror=()=>rej(new Error('Impossible de charger la connexion Microsoft.')); document.head.append(sc); }); }
+async function msToken(){ if(!MS_CFG.clientId) throw new Error('La liaison avec Outlook n’est pas encore configurée (inscription de l’application dans Microsoft 365 à faire).');
+ const M=await msalLib(); if(!msalApp){ msalApp=new M.PublicClientApplication({auth:{clientId:MS_CFG.clientId,authority:'https://login.microsoftonline.com/'+(MS_CFG.tenant||'organizations'),redirectUri:location.origin+'/msal-redirect.html'},cache:{cacheLocation:'localStorage'}}); await msalApp.initialize(); }
+ const acc=msalApp.getAllAccounts()[0];
+ if(acc){ try{ return (await msalApp.acquireTokenSilent({scopes:MS_SCOPES,account:acc})).accessToken; }catch(e){} }
+ return (await msalApp.acquireTokenPopup({scopes:MS_SCOPES,prompt:acc?undefined:'select_account'})).accessToken; }
+const blobB64=b=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(b); });
+async function msDraft(tok,msg){ const r=await fetch('https://graph.microsoft.com/v1.0/me/messages',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(msg)});
+ if(!r.ok){ let t=''; try{ t=(await r.json()).error.message; }catch(e){} throw new Error('Outlook a refusé le brouillon ('+r.status+(t?' : '+t:'')+').'); } return r.json(); }
+/* texte de l'e-mail du bail : rappel des informations manquantes qui concernent les preneurs */
+function lgMailBody(L,m){ const v=L.v, nm=(L.persons||[]).map(pName).filter(Boolean), who=new Set(nm), h=t=>esc(t);
+ const miss=m.filter(x=>who.has(x[0]));
+ return '<p>Madame, Monsieur,</p><p>Veuillez trouver ci-joint le projet de bail ('+h(v.lease_type||'bail')+') pour le bien situé '+h(L.addr||L.u.unit_code||'')+(v.move_in_date?', avec une entrée prévue le '+h(dateIn(v.move_in_date)):'')+'.</p>'+
+  '<p>Nous vous remercions de bien vouloir le relire et de nous faire part de vos éventuelles remarques.</p>'+
+  (miss.length?'<p>Pour finaliser le bail, il nous manque encore les informations suivantes :</p><ul>'+miss.map(x=>'<li>'+h(x[0])+' : '+h(x[1])+'</li>').join('')+'</ul><p>Pourriez-vous nous les communiquer en réponse à cet e-mail ?</p>':'')+
+  '<p>Bien à vous,</p><p>'+h(L.signer||L.entName||'')+(L.signer&&!entPhys(L.ent)?'<br>'+h(L.entName):'')+'</p>'; }
+async function lgMail(){ const bt=$('lgBMail'), bl=bt.textContent; $('lgBE').textContent=''; $('lgBOk').hidden=true; bt.disabled=true; bt.textContent='Connexion à Outlook…';
+ try{ const tok=await msToken(); /* d'abord : la fenêtre de connexion Microsoft doit s'ouvrir tout de suite après le clic */
+  bt.textContent='Préparation…'; const L=leaseData(), m=leaseMissing(L), {blob,name}=await leasePdf(false);
+  const to=[...new Set((L.persons||[]).map(x=>String(x.email||'').trim()).filter(e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))];
+  const d=await msDraft(tok,{subject:'Bail – '+(L.u.unit_code||'')+(L.addr?' – '+L.addr:''),body:{contentType:'HTML',content:lgMailBody(L,m)},toRecipients:to.map(a=>({emailAddress:{address:a}})),
+   attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name,contentType:'application/pdf',contentBytes:await blobB64(blob)}]});
+  const w=d.webLink?window.open(d.webLink,'_blank'):null;
+  $('lgBOk').hidden=false; $('lgBOk').innerHTML='Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+'). Relisez-le puis cliquez « Envoyer » dans Outlook.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); }
+ catch(err){ const c=err&&err.errorCode; $('lgBE').textContent=c==='user_cancelled'?'Connexion à Microsoft annulée.':c==='popup_window_error'?'Le navigateur a bloqué la fenêtre de connexion Microsoft : autorisez les fenêtres pour ce site puis réessayez.':'Impossible de créer le brouillon : '+(err&&err.message||err); }
+ finally{ bt.disabled=false; bt.textContent=bl; } }
 /* le PDF est généré AVANT d'ouvrir l'onglet de l'aperçu (sinon onglet vide la 1re fois : la page de l'app passe en arrière-plan) */
 async function lgRun(prev){ const bt=$(prev?'lgBPrev':'lgBDl'), bl=bt.textContent; $('lgBE').textContent=''; bt.disabled=true; bt.textContent='Préparation…';
  try{ const {blob,name}=await leasePdf(prev); if(prev){ const u=URL.createObjectURL(blob), w=window.open(u,'_blank'); if(!w) dlBlob(blob,name); setTimeout(()=>URL.revokeObjectURL(u),60000); } else { dlBlob(blob,name); $('lgBox').close(); } }
