@@ -388,7 +388,7 @@ let ZIPS=null; const zips=()=>ZIPS||(ZIPS=fetch('vendor/be-postcodes.json').then
 async function fillCity(f){
  const pc=$('f_'+f.k).value.trim(), c=$('f_'+f.zip), box=$('zc_'+f.zip), land=($('f_country')?$('f_country').value:'BE').trim().toUpperCase();
  box.innerHTML=''; if(!/^\d{4}$/.test(pc)||(land&&land!=='BE')) return;
- const list=(await zips())[pc]||[]; if($('f_'+f.k).value.trim()!==pc) return;
+ const list=((await zips())[pc]||[]).map(n=>placeCap(n.toLocaleLowerCase('fr'))); if($('f_'+f.k).value.trim()!==pc) return;
  if(list.length===1) c.value=list[0];
  else if(list.length>1){ if(!list.includes(c.value)) c.value='';
   box.innerHTML='<span>Plusieurs localités pour '+esc(pc)+' :</span>'+list.map(n=>'<button type="button" data-city="'+esc(n)+'"'+(n===c.value?' aria-pressed="true"':'')+'>'+esc(n)+'</button>').join('');
@@ -539,6 +539,16 @@ const upName=v=>String(v||'').trim().toLocaleUpperCase('fr');
 const PLACE_SMALL=new Set(['de','du','des','la','le','les','sur','sous','aux','au','à','et','en','lez','lès']);
 const cap1=w=>w.charAt(0).toLocaleUpperCase('fr')+w.slice(1);
 const placeCap=v=>String(v||'').replace(/[^\s-]+/g,(w,off)=>{ const lw=w.toLocaleLowerCase('fr'); if(off>0&&PLACE_SMALL.has(lw)) return lw; const m=/^([ldLD]['’])(.+)$/.exec(w); if(m&&off>0) return m[1].toLowerCase()+cap1(m[2]); return cap1(w); });
+/* orthographe des adresses : types de voie (premier mot de la rue) et localités belges (liste bpost), accents compris */
+const STREET_TYPES=['Rue','Ruelle','Chaussée','Avenue','Boulevard','Place','Placette','Route','Chemin','Allée','Impasse','Quai','Clos','Square','Drève','Sentier','Thier','Voie','Cour','Cité','Venelle','Passage','Galerie','Esplanade','Parvis','Rond-point','Carrefour','Faubourg','Quartier','Hameau','Lotissement','Résidence','Domaine','Parc','Promenade','Pont','Montée','Descente','Côte','Voisinage','Tienne','Ry','Rivage','Berge'];
+const levD=(a,b)=>{ if(a===b) return 0; const m=a.length,n=b.length; let r=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const q=[i]; for(let j=1;j<=n;j++) q[j]=Math.min(r[j]+1,q[j-1]+1,r[j-1]+(a[i-1]===b[j-1]?0:1)); r=q; } return r[n]; };
+const normK=t=>deacc(t).toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
+/* mot proche d'un mot connu : même initiale ; aucune faute admise jusqu'à 4 lettres (seulement les accents), 1 jusqu'à 6, sinon 2 */
+const nearOf=(w,list)=>{ const k=normK(w); if(!k) return null; let best=null,bd=9; for(const x of list){ const kx=normK(x); if(kx===k) return x; if(kx[0]!==k[0]) continue; const d=levD(k,kx); if(d<bd){ bd=d; best=x; } } const L=normK(best||'').length; return best&&bd<=(L<=4?0:L<=6?1:2)?best:null; };
+const fixStreet=v=>{ const m=/^(\s*)([^\s]+)(.*)$/s.exec(String(v||'')); if(!m) return v; const t=nearOf(m[2],STREET_TYPES); return t&&t!==m[2]?m[1]+t+m[3]:v; };
+let CITY_IDX=null; const cityIdx=async()=>{ if(CITY_IDX) return CITY_IDX; const z=await zips(), o={}; for(const l of Object.values(z)) for(const c of l) o[normK(c)]=placeCap(c.toLocaleLowerCase('fr')); if(Object.keys(z).length) CITY_IDX=o; return o; };
+/* localité : même nom sans accents → orthographe officielle ; sinon faute proche d'une localité du code postal */
+async function fixCity(v,pc){ const k=normK(v); if(!k) return v; const ix=await cityIdx(); if(ix[k]) return ix[k]; if(/^\d{4}$/.test(pc||'')){ const l=((await zips())[pc]||[]).map(c=>placeCap(c.toLocaleLowerCase('fr'))); const n=nearOf(v,l); if(n) return n; } return v; }
 const capName=v=>String(v||'').trim().toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr'));
 const pName=x=>x.person_type==='morale'?(x.company_name||''):[upName(x.last_name),capName(x.first_name)].filter(Boolean).join(' ');
 /* représentant : nom / prénom ; anciennes fiches → mots en MAJUSCULES = nom */
@@ -612,7 +622,7 @@ async function psTake(c,files){ const P=psP(c.dataset.k), bad=[]; c.querySelecto
 async function cpCity(c){
  const pc=c.querySelector('.apc').value.trim(), ci=c.querySelector('.aci'), dl=c.querySelector('datalist'); dl.innerHTML='';
  if(c.querySelector('.aco').value!=='BE'||!/^\d{4}$/.test(pc)) return;
- const list=(await zips())[pc]||[]; if(c.querySelector('.apc').value.trim()!==pc) return;
+ const list=((await zips())[pc]||[]).map(n=>placeCap(n.toLocaleLowerCase('fr'))); if(c.querySelector('.apc').value.trim()!==pc) return;
  if(list.length===1) ci.value=list[0]; else if(list.length>1){ if(!list.includes(ci.value)) ci.value=''; dl.innerHTML=list.map(n=>'<option value="'+esc(n)+'">').join(''); }
 }
 let personsEarly=()=>false, personsDraw=null;
@@ -1242,6 +1252,13 @@ const MODULES=[
 ];
 /* adresses (immeubles, identités juridiques) : majuscule à chaque mot, comme pour les personnes */
 for(const m of MODULES) for(const f of m.fields) if((f.k==='street'||f.k==='city')&&!f.norm) f.norm=placeCap;
+document.addEventListener('change',async e=>{ const el=e.target; if(!el.matches) return; let u;
+ if(el.matches('#f_street, .cp input.ast')) u=fixStreet(el.value);
+ else if(el.matches('#f_city')){ const be=!$('f_country')||!$('f_country').value.trim()||$('f_country').value.trim().toUpperCase()==='BE'; if(!be) return; u=await fixCity(el.value,($('f_postal_code')||{}).value); }
+ else if(el.matches('.cp input.aci')){ const c=el.closest('.cp'); if(c.querySelector('.aco').value!=='BE') return; u=await fixCity(el.value,c.querySelector('.apc').value.trim()); }
+ else if(el.matches('.cp input.bp')){ const ix=await cityIdx(); u=ix[normK(el.value)]||el.value; }
+ else return;
+ if(u&&u!==el.value){ el.value=u; el.dispatchEvent(new Event('input',{bubbles:true})); } },true);
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('#f_street, #f_city')) return; const v=el.value, u=placeCap(v); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
 const byId=Object.fromEntries(MODULES.map(m=>[m.id,m]));
 const label=m=>r=>m.id==='comptes'&&r.account_number?r.bank_name+' · '+ibanFmt(r.account_number):m.id==='immeubles'?(r.building_code||ipOf(r)):m.id==='unites'?(r.unit_code||ipuOf(r)):m.id==='candidats'?candLabel(r):m.id==='locataires'?tenLabel(r):r[m.fields[0].k];
@@ -2105,7 +2122,7 @@ function buildForm(m){
   (f.opts?'<select id="f_'+f.k+'" name="'+f.k+'"><option value="">'+esc(f.none||'Aucune')+'</option>'+f.opts().map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select>':
   f.select?'<select id="f_'+f.k+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">'+esc(typeof f.empty==='function'?f.empty():f.empty||'Choisir…')+'</option>'+f.select.map(o=>'<option value="'+esc(o)+'">'+esc((f.labels&&f.labels[o])||o)+'</option>').join('')+(f.other?'<option value="__autre">'+esc(f.otherL||'Autre banque…')+'</option>':'')+'</select>'+
    (f.other?'<input id="f_'+f.k+'_o" placeholder="'+esc(f.otherPh||'Nom de la banque')+'" hidden style="margin-top:6px">':''):
-  '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+(f.ro?' readonly':'')+'>')+
+  '<input id="f_'+f.k+'" name="'+f.k+'" type="'+(f.type||'text')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.max?' maxlength="'+f.max+'"':'')+(f.max>=200?' spellcheck="true"':'')+(f.list?' list="dl_'+f.k+'"':'')+(f.req?' required':'')+(f.ro?' readonly':'')+'>')+
   (f.list?'<datalist id="dl_'+f.k+'">'+f.list.map(o=>'<option>'+esc(o)+'</option>').join('')+'</datalist>':'')+
   (f.hint?'<small>'+esc(f.hint)+'</small>':'')+'<span class="e"></span></div>').join('');
  for(const f of m.fields) if(f.other) $('f_'+f.k).addEventListener('change',e=>{const o=$('f_'+f.k+'_o'); o.hidden=e.target.value!=='__autre'; if(!o.hidden) o.focus();});
