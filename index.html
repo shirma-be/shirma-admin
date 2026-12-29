@@ -2291,7 +2291,7 @@ function entHead(doc,o){ const e=o.ent||{}, phys=entPhys(e), M=o.M, X1=o.X1, top
  else if(phys){ doc.setFont('helvetica','normal'); doc.setFontSize(24); col([0,0,0]); doc.text(nameTc(e.name)||'…',M,top+7.6,{charSpace:.35}); }
  if(o.date){ doc.setFont('helvetica','normal'); doc.setFontSize(10.5); col([0,0,0]); doc.text(o.date,X1,top+3.6,{align:'right'}); }
  let y=top+H+(phys?1.7:2); const bar=c=>{ doc.setFillColor(...c); doc.rect(M,y,X1-M,.21,'F'); y+=.21; };
- if(phys){ bar([0,0,0]); y+=.32; bar([0,0,0]); } else { bar([227,38,43]); bar([58,63,158]); }
+ if(phys){ bar([0,0,0]); y+=.3; bar([0,0,0]); } else { bar([227,38,43]); y+=.3; bar([58,63,158]); } /* deux filets fins, environ 0,5 mm d'axe à axe : rouge au-dessus du bleu (sociétés), deux noirs (personne physique) */
  const it=entHeadItems(e); let fs=8.5; doc.setFont('helvetica','normal');
  const tw=()=>{ doc.setFontSize(fs); return it.reduce((a,t)=>a+doc.getTextWidth(t),0); }; while(it.length>1&&tw()+(it.length-1)*2>X1-M&&fs>6) fs-=.25;
  let gap=it.length>1?(X1-M-tw())/(it.length-1):0; const spread=gap<=14; if(!spread) gap=5; const by=y+1.8+2.9; let x=M; col(phys?[0,0,0]:[107,107,107]);
