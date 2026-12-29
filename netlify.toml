@@ -20,6 +20,13 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# Formulaire en ligne des candidats (page publique)
+[[headers]]
+  for = "/candidat.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+    X-Robots-Tag = "noindex, nofollow"
+
 # pdf.js (lecture de la date des certificats PEB) : modules ES
 [[headers]]
   for = "/vendor/pdfjs/*"
