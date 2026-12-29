@@ -2911,7 +2911,7 @@ let goAfter=null;
 /* données rechargées au retour sur l'onglet, et toutes les 30 secondes quand la page est affichée (ex. formulaire rempli en ligne par un candidat) */
 let bgLoad=false;
 function bgRefresh(){ if(document.visibilityState!=='visible'||!signedIn||busy||bgLoad) return; bgLoad=true;
- Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges()]).then(()=>{ if(mod&&!document.body.classList.contains('open')&&!document.querySelector('dialog[open]')) renderMod(); if(!$('v-dash').hidden&&!document.querySelector('dialog[open]')) renderDash(); }).catch(()=>{}).finally(()=>{ bgLoad=false; }); }
+ Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadIdx(),loadBldDocs()]).then(()=>{ if(!mod&&$('v-dash').hidden) renderHome(); if(mod&&!document.body.classList.contains('open')&&!document.querySelector('dialog[open]')) renderMod(); if(!$('v-dash').hidden&&!document.querySelector('dialog[open]')) renderDash(); }).catch(()=>{}).finally(()=>{ bgLoad=false; }); }
 document.addEventListener('visibilitychange',bgRefresh); setInterval(bgRefresh,30000);
 async function leasePdf(prev){
  const L=leaseData(), T=LEASE_TPL[L.v.lease_type]; if(!T) throw new Error('Pas encore de modèle pour ce type de bail.');
