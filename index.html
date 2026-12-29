@@ -93,7 +93,7 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
 #rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px;width:190px;justify-content:space-between}
-#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows .nb.nb-new{background:#fff;border-color:#c9d1db;color:#1f2937}#rows .nb.nb-ye{background:#fdf3c4;border-color:#e3c65a;color:#713f12}#rows .nb.nb-ko{background:#fbdcdc;border-color:#e89a9a;color:#7f1d1d}.okc.or{background:#ea580c}.candc{display:inline-flex;align-items:center;gap:8px}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows .nb.nb-new{background:#fff;border-color:#c9d1db;color:#1f2937}#rows .nb.nb-ye{background:#fdf3c4;border-color:#e3c65a;color:#713f12}#rows .nb.nb-ko{background:#fbdcdc;border-color:#e89a9a;color:#7f1d1d}.okc.or{background:#ea580c}.candc{display:inline-flex;align-items:center;gap:8px}.impe{font-size:22px;line-height:1}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=entites] .nb{width:180px;justify-content:space-between}#rows[data-m=entites] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=immeubles] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
@@ -443,7 +443,8 @@ const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* couleur du bouton candidat selon le statut, pastille selon l'impression */
 const CAND_CLS={'Nouveau':'nb-new','Visite planifiée':'nb-in','Dossier en cours':'nb-rn','Dossier reçu':'nb-ye','Accepté':'nb-ok','Refusé':'nb-ko'};
 const IMPRESSIONS=['Vert','Orange','Rouge'];
-const impDot=v=>{ const m={Vert:['yes','✓'],Orange:['or','!'],Rouge:['no','✕']}[v]; return m?'<span class="okc '+m[0]+'" role="img" title="Impression : '+v+'" aria-label="Impression : '+v+'">'+m[1]+'</span>':''; };
+const IMP_EMO={Vert:'😊',Orange:'😐',Rouge:'😞'}, IMP_TXT={Vert:'bonne',Orange:'mitigée',Rouge:'mauvaise'};
+const impDot=v=>IMP_EMO[v]?'<span class="impe" role="img" title="Impression '+IMP_TXT[v]+'" aria-label="Impression '+IMP_TXT[v]+'">'+IMP_EMO[v]+'</span>':'';
 const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en cours','Dossier reçu','Accepté','Refusé'];
 // plusieurs personnes (physiques ou morales) possibles à tous les statuts de la candidature
 const candEarly=()=>false;
@@ -1204,7 +1205,7 @@ const MODULES=[
   fields:[
    {k:'unit_id',l:'Unité souhaitée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'status',l:'Statut',req:1,w:1,def:'Nouveau',select:CAND_STATUS},
-   {k:'impression',l:'Impression du Candidat',w:1,opt:1,select:IMPRESSIONS},
+   {k:'impression',l:'Impression sur le Candidat',w:1,opt:1,select:IMPRESSIONS,labels:IMP_EMO},
    {k:'visit_date',blk:1,l:'Date de la Visite',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/01/2027).',get:x=>({visit_date:candNew()||!x?null:dateIso(x)}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
    {k:'visit_time',blk:1,l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
    {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
