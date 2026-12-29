@@ -48,7 +48,7 @@
 "r": "Comme précisé dans le bail, le preneur versera au bailleur une garantie équivalente à {{depMonths}} mois de loyer, soit **{{deposit}}**."
 },
 {
-"r": "Ce montant peut être versé en tout ou en partie lors de la signature du bail. Le solde devra impérativement être payé au plus tard le jour de la remise des clés, sur le compte caution : **{{depIban}}** au nom de **{{depName}}**."
+"r": "Ce montant peut être versé en tout ou en partie lors de la signature du bail. Le solde devra impérativement être payé au plus tard le jour de la remise des clés, sur le compte caution : **{{depIban}}**."
 },
 {
 "h": 1,
@@ -132,10 +132,7 @@
 "if": "objets"
 },
 {
-"r": "**Documents joints :** le bail signé, la preuve d’enregistrement du bail et le certificat PEB."
-},
-{
-"r": "Je reste naturellement à votre disposition pour toute question d’ici là. Vous pouvez me joindre au {{phone}}."
+"r": "Pourriez-vous m’accuser réception de ce mail, merci."
 }
 ]
 }
