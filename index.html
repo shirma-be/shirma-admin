@@ -562,6 +562,9 @@ function idSlot(k,side,path){ const pe=(idPend[k]||{})[side], nm=side==='front'?
   :'<label class="drop idD"><input type="file" class="idIn sr" accept="image/*,.heic,.heif,application/pdf,.pdf"><b>Glissez la photo ou le PDF</b><span>ou cliquez pour le choisir</span></label>';
  return '<div class="idS" data-side="'+side+'"><span class="idL">'+nm+'</span>'+inner+'<span class="e idE" role="alert"></span></div>'; }
 function cpUnNa(c,cls){ const b=c.querySelector(cls); if(b) b.checked=false; blockStatusSoon(); }
+/* bloc Personnes complet : tous les champs affichés de chaque personne sont remplis, sauf la boîte */
+const CP_REQ=['ln','fn','cn','rln','rfn','nat','nid','bp','em','ph','ast','anr','apc','aci','aco'];
+const cpFull=c=>CP_REQ.every(k=>{ const el=c.querySelector('.'+k); return !el||el.closest('[hidden]')||String(el.value||'').trim(); });
 function cpDocsOk(c){ const k=c.dataset.k, P=idPend[k]||{}, mo=c.querySelector('.pt').value==='morale', nI=c.querySelector('.nIdc'), nP=c.querySelector('.nInc');
  const has=sd=>{ const pe=P[sd]; if(pe&&pe.blob) return true; if(pe&&pe.drop) return false; return !!c.dataset[sd==='front'?'icf':'icb']; }, pdf=sd=>{ const pe=P[sd]; if(pe&&pe.blob) return !!pe.pdf; if(pe&&pe.drop) return false; return /\.pdf$/i.test(c.dataset[sd==='front'?'icf':'icb']||''); };
  const idOk=mo||(nI&&nI.checked)||(has('front')&&has('back'))||pdf('front')||pdf('back');
@@ -2137,7 +2140,7 @@ function blockDone(blk){
  if(blk.id==='bailX'){ const v=finVals(), docs=leaseDocsOk(); if(v.lease_type==='Non Applicable') return true; return docs&&!!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&(v.deposit_amount>0||v.no_deposit)&&!!v.inspection_expert_id; }
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
- if(blk.id==='personsX') return !personsCheck(personsEarly())&&qa('#cpList .cp').every(c=>c.querySelector('.pt').value==='morale'||(c.querySelector('.bp')?.value||'').trim())&&(!mod||mod.id!=='locataires'||qa('#cpList .cp').every(cpDocsOk));
+ if(blk.id==='personsX') return !personsCheck(personsEarly())&&qa('#cpList .cp').every(cpFull)&&(!mod||mod.id!=='locataires'||qa('#cpList .cp').every(cpDocsOk));
  if(blk.id==='edlX'||blk.id==='edlOX'){ const k=blk.id==='edlX'?'in':'out'; return (edlCount(k)>0||!!naSt[EDLS[k].kind+'_no_photos'])&&TEN_DOCS.filter(d=>d.blk===EDLS[k].blk).every(d=>{ if(d.na&&naSt[d.na]) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='idxX'){ const t=$('idxType').value; if(t!==IDX_RED) return !!t; const v=moneyParse($('idxRed').value); return Number.isFinite(v)&&v>0; }
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
