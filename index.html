@@ -173,6 +173,7 @@ main.band{padding-bottom:96px}
 #lkList{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
 .lk{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-weight:400!important}
 .lk input{width:22px;min-height:22px;height:22px;flex:none}.lk>span{flex:1}.lk .s,#lkList .s{color:var(--mute);font-size:13px}
+.sigEd{min-height:70px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;color:#000;font:14px Calibri,Arial,sans-serif;outline:none}.sigEd:focus{border-color:var(--accent,#f60)}.sigEd:empty::before{content:attr(data-ph);color:#999}.sigEd img{max-width:100%}
 .logoPrev img{max-height:70px;max-width:100%;display:block;margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;padding:6px;background:#fff}
 .acc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:'b t t' 'i i x';gap:8px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}.acc .acB{grid-area:b}.acc .acT{grid-area:t}.acc .acI{grid-area:i}.acc .acRm{grid-area:x}.acc button,.acc select,.acc input{min-height:44px}#acList{margin-top:4px}
 .lkAdd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px}
@@ -1122,7 +1123,7 @@ const MODULES=[
    {k:'admin_name',l:'Nom administrateur'},
    {k:'mobile_phone',l:'Numéro GSM',type:'tel',ph:'+XX XXX XXX XXX',mask:phoneFmt,show:phoneFmt,norm:phoneFmt,check:v=>phoneOk(v)?'':PHONE_ERR},
    {k:'email',l:'Adresse email',type:'email',check:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'':'Adresse email incomplète.'}],
-  more:['logo_file','logo_file_name'], block:'Identité Juridique', validate:()=>{ const e=accCheck(); if($('acErr')) $('acErr').textContent=e; return e?{__acc:e}:{}; }, vdep:[],
+  more:['logo_file','logo_file_name','email_signature'], block:'Identité Juridique', validate:()=>{ const e=accCheck(); if($('acErr')) $('acErr').textContent=e; return e?{__acc:e}:{}; }, vdep:[],
   extra:{render:renderLinks, after:saveLinks},
   cols:[
    ['Identité Juridique',r=>nb(r,r.name)+(r.legal_form?'<div class="s nowrap">'+esc(r.legal_form)+'</div>':'')],
@@ -1467,7 +1468,38 @@ async function saveLogo(id,r){ if(!UUID.test(id)) return; const old=r&&r.logo_fi
   ok(await sb.from('legal_entity').update({logo_file:path,logo_file_name:logoNew.name}).eq('id',id)); if(old) sb.storage.from(DOC_BUCKET).remove([old]).catch(()=>{}); }
  else if(logoDrop&&old){ ok(await sb.from('legal_entity').update({logo_file:null,logo_file_name:null}).eq('id',id)); sb.storage.from(DOC_BUCKET).remove([old]).catch(()=>{}); }
  logoNew=null; logoDrop=false; }
-function renderLinks(r){ accDel=[]; logoUi(r);
+/* ---------- Signature des e-mails (HTML collé depuis Outlook), nettoyée : balises de mise en forme seulement ---------- */
+const SIG_TAGS=new Set(['P','DIV','SPAN','BR','B','STRONG','I','EM','U','A','IMG','TABLE','TBODY','THEAD','TR','TD','TH','FONT','UL','OL','LI','HR','SMALL','SUP','SUB','H1','H2','H3','H4','CENTER']);
+const SIG_ATTR=new Set(['style','href','src','alt','width','height','color','face','size','align','valign','colspan','rowspan','cellpadding','cellspacing','border','bgcolor']);
+function sigClean(html){ if(!html) return ''; const d=new DOMParser().parseFromString('<div>'+html+'</div>','text/html'), root=d.body.firstChild; let lost=0;
+ const walk=n=>{ for(const c of [...n.childNodes]){ if(c.nodeType===8){ c.remove(); continue; } if(c.nodeType!==1) continue;
+   const t=c.tagName; if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|FORM|INPUT|BUTTON|TEXTAREA|SELECT|META|LINK|TITLE|HEAD|SVG|MATH)$/.test(t)){ c.remove(); continue; }
+   walk(c); if(!SIG_TAGS.has(t)){ c.replaceWith(...c.childNodes); continue; }
+   for(const a of [...c.attributes]){ const k=a.name.toLowerCase(), v=a.value.trim();
+    if(!SIG_ATTR.has(k)) c.removeAttribute(a.name);
+    else if(k==='href'&&!/^(https?:|mailto:|tel:)/i.test(v)) c.removeAttribute(a.name);
+    else if(k==='src'&&!/^(https:|data:image\/(png|jpe?g|gif|webp);base64,)/i.test(v)) c.removeAttribute(a.name);
+    else if(k==='style'&&/expression|url\s*\(|javascript:|@import|behavior/i.test(v)) c.removeAttribute(a.name); }
+   if(t==='A'&&c.getAttribute('href')){ c.setAttribute('target','_blank'); c.setAttribute('rel','noopener'); }
+   if(t==='IMG'&&!c.getAttribute('src')){ c.remove(); lost++; } } };
+ walk(root); sigClean.lost=lost; const out=root.innerHTML.trim(); return root.textContent.trim()||root.querySelector('img')?out:''; }
+const sigVal=()=>{ const e=$('sigEd'); return e?(sigClean(e.innerHTML)||null):null; };
+function sigUi(r){ const fb=$('fields'); if(!fb) return;
+ fb.insertAdjacentHTML('beforeend','<div class="f w" id="sigW"><label id="sigL">Signature des e-mails</label><div id="sigEd" class="sigEd" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="sigL" data-ph="Collez ici votre signature Outlook"></div>'+
+  '<small>Dans Outlook, ouvrez un e-mail que vous avez envoyé, sélectionnez votre signature (logo compris), copiez-la (Ctrl+C) et collez-la ici (Ctrl+V). Elle est ajoutée en bas des brouillons créés par « Envoyer le bail ».</small>'+
+  '<div><button type="button" class="lnk" id="sigClr">Effacer la signature</button></div><span class="e" id="sigE" role="alert"></span></div>');
+ const ed=$('sigEd'); ed.innerHTML=sigClean(r&&r.email_signature||'');
+ const imgFile=f=>new Promise((ok_,ko)=>{ if(f.size>400*1024) return ko(new Error('image trop lourde (400 Ko maximum)')); const fr=new FileReader(); fr.onload=()=>ok_(fr.result); fr.onerror=()=>ko(fr.error); fr.readAsDataURL(f); });
+ ed.addEventListener('paste',async e=>{ const cd=e.clipboardData; if(!cd) return; e.preventDefault(); $('sigE').textContent='';
+  const html=cd.getData('text/html'), files=[...cd.files||[]].filter(f=>/^image\/(png|jpeg|gif|webp)$/.test(f.type));
+  let frag='';
+  if(html){ frag=sigClean(html); if(sigClean.lost) $('sigE').textContent='Une image de la signature n’a pas pu être reprise (image locale). Copiez la signature depuis un e-mail envoyé, ou collez le logo seul ensuite.'; }
+  else if(files.length){ try{ frag=(await Promise.all(files.map(imgFile))).map(u=>'<img src="'+u+'" alt="">').join(''); }catch(err){ $('sigE').textContent='Image non reprise : '+err.message+'.'; } }
+  else frag=esc(cd.getData('text/plain')).replace(/\n/g,'<br>');
+  if(frag) document.execCommand('insertHTML',false,frag); blockStatusSoon(); });
+ ed.addEventListener('input',blockStatusSoon);
+ $('sigClr').addEventListener('click',()=>{ ed.innerHTML=''; $('sigE').textContent=''; ed.focus(); blockStatusSoon(); }); }
+function renderLinks(r){ accDel=[]; logoUi(r); sigUi(r);
  $('extra').innerHTML='<section class="blk" id="bankX"><h3 class="blkh">Comptes Bancaires</h3><div id="acList">'+accountsOf(r?r.id:null).map(accRowHtml).join('')+'</div>'+
   '<p class="s" id="acNone"'+(r&&accountsOf(r.id).length?' hidden':'')+'>Aucun compte bancaire pour cette identité juridique.</p><button type="button" id="acAdd">+ Ajouter un compte</button><span class="e" id="acErr" role="alert"></span></section>';
  const L=$('acList'), none=()=>{ $('acNone').hidden=!!L.children.length; };
@@ -1486,6 +1518,7 @@ function accCheck(){ if(!$('acList')) return ''; const rs=accRows(), seen=new Se
  return ''; }
 async function saveLinks(id){
  await saveLogo(id,cur);
+ if(UUID.test(id)&&$('sigEd')){ const v=sigVal(); if(v!==((cur&&cur.email_signature)||null)) ok(await sb.from('legal_entity').update({email_signature:v}).eq('id',id)); }
  if(!UUID.test(id)||!$('acList')) return; const rs=accRows(), old=new Map((data.comptes||[]).map(a=>[a.id,a]));
  const del=accDel.filter(x=>UUID.test(x)); if(del.length) ok(await sb.from('bank_account').delete().in('id',del));
  for(const x of rs){ const row={bank_name:x.bank_name,account_type:x.account_type,account_number:x.account_number,legal_entity_id:id,is_natural_person:false};
@@ -2784,7 +2817,7 @@ function lgMailBody(L,m){ const v=L.v, nm=(L.persons||[]).map(pName).filter(Bool
   '<p>Nous vous remercions de bien vouloir le relire et de nous faire part de vos éventuelles remarques.</p>'+
   (miss.length?'<p>Pour finaliser le bail, il nous manque encore les informations suivantes vous concernant :</p>'+li(miss)+'<p>Pourriez-vous nous les communiquer en réponse à cet e-mail ?</p>':'')+
   (rest.length?'<p>'+(miss.length?'Par ailleurs, les':'Les')+' éléments suivants ne sont pas encore repris dans ce projet (indiqués « … ») et seront complétés dans la version définitive :</p>'+li(rest):'')+
-  '<p>Bien à vous,</p><p>'+h(L.signer||L.entName||'')+(L.signer&&!entPhys(L.ent)?'<br>'+h(L.entName):'')+'</p>'; }
+  (sigClean(L.ent&&L.ent.email_signature)?'<p>Bien à vous,</p><br>'+sigClean(L.ent.email_signature):'<p>Bien à vous,</p><p>'+h(L.signer||L.entName||'')+(L.signer&&!entPhys(L.ent)?'<br>'+h(L.entName):'')+'</p>'); }
 async function lgMail(){ const bt=$('lgBMail'), bl=bt.textContent; $('lgBE').textContent=''; $('lgBOk').hidden=true; bt.disabled=true; bt.textContent='Connexion à Outlook…';
  try{ const tok=await msToken(); /* d'abord : la fenêtre de connexion Microsoft doit s'ouvrir tout de suite après le clic */
   bt.textContent='Préparation…'; const L=leaseData(), m=leaseMissing(L), {blob,name}=await leasePdf(false);
