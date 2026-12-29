@@ -2848,7 +2848,9 @@ async function leasePdf(prev){
  if(D.annexList){ need(10+D.annexList.length*10); rich([['Annexes :',1]],M,X1-M,FS); y+=1; for(const t of D.annexList) { rich([[t]],M+4,X1-M-4,FS); y+=1; } }
  if(D.annex){ newPage(); doc.setFont('helvetica','bold'); doc.setFontSize(12); ink(); const tl=doc.splitTextToSize(D.annex.title.replace(/[’‘]/g,"'"),X1-M); doc.text(tl,W/2,y,{align:'center'}); y+=tl.length*5.5+4;
   for(const q of D.annex.paras){ const r=q.r.map(([t,b])=>[t,b?1:0]); if(q.h){ need(14); y+=q.h===1?2:1; rich(r.map(([t])=>[t,1]),M,X1-M,q.h===1?11:10); y+=1; } else { rich(r,M,X1-M,9.5); y+=1.5; } } }
- const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
+ const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'});
+  /* paraphes : texte grisé vertical dans la marge droite de chaque page */
+  doc.setFontSize(9); doc.setTextColor(185,190,196); doc.text('Paraphe du bailleur',W-8,150,{angle:90}); doc.text('Paraphe du preneur',W-8,235,{angle:90}); }
  return {blob:doc.output('blob'),name:docName({date:L.v.lease_signed_date||isoToday(),type:leaseDocType(L.v.lease_type),code:L.u.unit_code,names:nmNames((L.persons||[]).slice(0,1))})};
 }
 const lgHtml=()=>'<div class="f w" id="lgW"><label>Modèle de bail</label><div class="lgBtns"><button type="button" id="lgGo">Générer le bail…</button></div><small id="lgH"></small><span class="e" id="lgE" role="alert"></span></div>';
