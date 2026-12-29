@@ -2297,7 +2297,7 @@ function entHead(doc,o){ const e=o.ent||{}, phys=entPhys(e), M=o.M, X1=o.X1, top
  if(phys){ bar([0,0,0]); y+=.3; bar([0,0,0]); } else { bar([227,38,43]); y+=.3; bar([58,63,158]); } /* deux filets fins, environ 0,5 mm d'axe à axe : rouge au-dessus du bleu (sociétés), deux noirs (personne physique) */
  const it=entHeadItems(e); let fs=8.5; doc.setFont('helvetica','normal');
  const tw=()=>{ doc.setFontSize(fs); return it.reduce((a,t)=>a+doc.getTextWidth(t),0); }; while(it.length>1&&tw()+(it.length-1)*2>X1-M&&fs>6) fs-=.25;
- let gap=it.length>1?(X1-M-tw())/(it.length-1):0; const spread=gap<=14; if(!spread) gap=5; const by=y+1.8+2.9; let x=M; col(phys?[0,0,0]:[107,107,107]);
+ let gap=it.length>1?(X1-M-tw())/(it.length-1):0; const spread=gap<=14; if(!spread) gap=5; const by=y+.9+2.9; let x=M; col(phys?[0,0,0]:[140,140,140]);
  for(const [i,t] of it.entries()){ if(spread&&i===it.length-1&&i>0) doc.text(t,X1,by,{align:'right'}); else doc.text(t,x,by); x+=doc.getTextWidth(t)+gap; }
  doc.setTextColor(20,28,40); return by; }
 function logoData(k){ logoLoad=logoLoad||{}; return logoLoad[k]||(logoLoad[k]=fetch('img/'+k+'-logo.jpg').then(r=>{ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(b=>new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); })).catch(e=>{ logoLoad[k]=null; return null; })); }
