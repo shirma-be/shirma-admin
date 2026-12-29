@@ -6,7 +6,7 @@
 "attach": [
 "lease"
 ],
-"source": "RECAPITULATIF_APPART / RECAPITULATIF_GARAGE (fournis le 29.12.2026)",
+"source": "RECAPITULATIF_APPART / _GARAGE / _ENTREPOT_AVANT_ENTREE (fournis le 29.12.2026)",
 "paras": [
 {
 "r": "Votre convention d’occupation commence le **{{moveIn}}**. Pour bien commencer la location, en toute clarté, je vous résume l’essentiel :"

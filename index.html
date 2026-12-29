@@ -2846,8 +2846,8 @@ function lgWire(){ if(!$('lgW')) return; lgSync(); $('finLease').addEventListene
 /* fenêtre du bail, sur le modèle de « Valider l'indexation » : résumé, données manquantes (cliquables), Envoyer (étape suivante) · Aperçu · Annuler · Télécharger */
 /* ---------- Récapitulatif Avant Entrée : e-mail aux nouveaux locataires, une semaine avant l'entrée ----------
    modèle choisi selon le type d'unité ; brouillon Outlook (relu avant l'envoi) avec le bail signé, la preuve d'enregistrement et le PEB */
-const RC_JSON={'Appartement / Maison':'modeles/recap-appartement.json','Garage':'modeles/recap-garage.json'};
-const RC_OF={Appartement:'Appartement / Maison',Maison:'Appartement / Maison',Garage:'Garage'};
+const RC_JSON={'Appartement / Maison':'modeles/recap-appartement.json','Garage':'modeles/recap-garage.json','Hall / Entrepôt':'modeles/recap-hall.json'};
+const RC_OF={Appartement:'Appartement / Maison',Maison:'Appartement / Maison',Garage:'Garage',Hall:'Hall / Entrepôt'};
 const RC_PH={moveIn:'date d’entrée',edlDate:'date de l’état des lieux',edlTime:'heure de l’état des lieux',expert:'expert de l’état des lieux',rent:'loyer (ou redevance) mensuel',rentCharges:'« + … de charges, soit … charges comprises » (vide sans charges)',dueDay:'jour d’échéance du loyer (« 1er », « 5 »…)',iban:'compte du loyer',ogm:'communication structurée',deposit:'montant de la garantie',depMonths:'nombre de mois de garantie',depIban:'compte de la garantie',depName:'titulaire du compte de la garantie',phone:'téléphone de l’identité juridique',unit:'code de l’unité',addr:'adresse du bien'};
 const dayShift=(iso,n)=>{ const d=new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
 const rcDue=t=>{ if(!t.move_in_date||t.recap_sent_at||t.exit_report_file||t.lease_type==='Non Applicable') return false; const td=isoToday(); return td>=dayShift(t.move_in_date,-7)&&td<=dayShift(t.move_in_date,7); };
