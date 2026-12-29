@@ -718,7 +718,7 @@ const imwKey=t=>normK(t).replace(/^(rue|avenue|av\.?|chaussee|place|boulevard|bd
 function imwUnits(o){ if(!o.street) return null; const k=imwKey(o.street), B=(data.immeubles||[]).filter(b=>imwKey(b.street)===k&&(!o.zip||!b.postal_code||String(b.postal_code)===o.zip));
  if(!B.length) return {B:[],exact:false}; const ex=B.filter(b=>String(b.street_number||'').toLowerCase().replace(/\s/g,'')===String(o.num||'').toLowerCase()); return ex.length?{B:ex,exact:true}:{B,exact:false}; }
 function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$('imwZ')) return;
- f.insertAdjacentHTML('beforebegin','<div class="f w" id="imwF"><label class="drop" id="imwZ" tabindex="0" aria-label="Glisser un e-mail de candidature Immoweb"><input type="file" id="imwI" class="sr" accept=".msg,.eml,.txt,.htm,.html,message/rfc822,text/plain,text/html"><b>Glissez ici l’e-mail de candidature Immoweb</b><span>ou cliquez pour choisir le fichier (.msg ou .eml), ou collez son texte (Ctrl+V)</span></label><span class="s" id="imwH" role="status"></span></div>');
+ f.insertAdjacentHTML('beforebegin','<div class="f w" id="imwF"><label class="drop" id="imwZ" tabindex="0" aria-label="Glisser un e-mail de candidature Immoweb"><input type="file" id="imwI" class="sr" accept=".msg,.eml,.txt,.htm,.html,message/rfc822,text/plain,text/html"><b>Glissez ici l’e-mail de candidature Immoweb</b><span>ou cliquez pour choisir le fichier (.msg ou .eml)</span></label><textarea id="imwT" rows="2" aria-label="Coller le texte de l’e-mail Immoweb" placeholder="… ou collez ici le texte de l’e-mail (dans l’e-mail : Ctrl+A puis Ctrl+C, ici : Ctrl+V)" style="margin-top:8px"></textarea><span class="s" id="imwH" role="status"></span></div>');
  const sel=$('f_unit_id'), all=[...sel.options].map(x=>x.cloneNode(true)), z=$('imwZ'), H=$('imwH');
  const unfilter=()=>{ const v=sel.value; sel.replaceChildren(...all.map(x=>x.cloneNode(true))); sel.value=v; };
  const apply=t=>{ const o=imwParse(t); if(!o.last_name&&!o.email&&!o.phone){ H.textContent='Aucune donnée de candidat trouvée dans cet e-mail. Vérifiez qu’il s’agit bien d’une demande Immoweb (« Un visiteur souhaite plus d’informations »).'; return; }
@@ -733,11 +733,14 @@ function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$
   else if(o.street) msg+='Aucun immeuble ne correspond à l’adresse du bien ('+esc([o.street,o.num].filter(Boolean).join(' '))+') : toutes les unités restent dans la liste.';
   H.innerHTML=msg; if($('imwAll')) $('imwAll').addEventListener('click',()=>{ unfilter(); H.textContent='Toutes les unités sont de nouveau dans la liste.'; }); };
  const take=async fl=>{ if(!fl) return; try{ apply(await imwFile(fl)); }catch(e){ H.textContent='Impossible de lire ce fichier. Collez plutôt le texte de l’e-mail (Ctrl+A puis Ctrl+C dans l’e-mail, Ctrl+V ici).'; } };
- z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
- z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); const dt=e.dataTransfer; if(dt.files&&dt.files.length) return take(dt.files[0]); const t=dt.getData('text/html')||dt.getData('text/plain'); if(t) apply(t); });
+ z.addEventListener('dragover',e=>{ e.preventDefault(); try{ e.dataTransfer.dropEffect='copy'; }catch(x){} z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
+ z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); const dt=e.dataTransfer, types=[...(dt.types||[])];
+  const fl=(dt.files&&dt.files[0])||[...(dt.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).find(Boolean); if(fl) return take(fl);
+  const t=dt.getData('text/html')||dt.getData('text/plain'); if(t&&/@|Nom\s*:/i.test(t)) return apply(t);
+  H.textContent='Outlook n’a transmis que '+(t?'l’objet ou un lien de l’e-mail':'une référence vers l’e-mail')+', pas son contenu (c’est le cas avec le nouvel Outlook et Outlook sur le web). Ouvrez l’e-mail, faites Ctrl+A puis Ctrl+C, et collez-le dans le champ ci-dessous (Ctrl+V). Autre solution : dans Outlook, Fichier > Enregistrer sous, puis glissez le fichier enregistré.'+(types.length?' (Données reçues : '+types.join(', ')+')':''); });
  $('imwI').addEventListener('change',e=>{ const fl=e.target.files[0]; e.target.value=''; take(fl); });
  const paste=e=>{ const cd=e.clipboardData; if(!cd) return; const t=cd.getData('text/html')||cd.getData('text/plain'); if(!t) return; e.preventDefault(); apply(t); };
- z.addEventListener('paste',paste); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('imwI').click(); } });
+ z.addEventListener('paste',paste); $('imwT').addEventListener('paste',e=>{ paste(e); setTimeout(()=>{ $('imwT').value=''; },0); }); $('imwT').addEventListener('input',e=>{ const v=e.target.value; if(v.length>40&&/@|Nom\s*:/i.test(v)){ apply(v); e.target.value=''; } }); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('imwI').click(); } });
 }
 function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
 /* ---------- Lecture d'un bail scanné (OCR) : repérage des données ---------- */
