@@ -2299,7 +2299,7 @@ function blockDone(blk){
  if(blk.id==='bailX'){ const v=finVals(), docs=leaseDocsOk(); if(v.lease_type==='Non Applicable') return true; return docs&&!!v.lease_type&&!!v.move_in_date&&!!v.move_out_date&&v.move_out_date>v.move_in_date&&v.rent_amount>0&&!!v.rent_due_day&&(v.deposit_amount>0||v.no_deposit)&&!!v.inspection_expert_id; }
  if(blk.id==='ocrX') return !!ocrLease;
  if(blk.id==='visitX') return !!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value;
- if(blk.id==='personsX') return !personsCheck(personsEarly())&&qa('#cpList .cp').every(cpFull)&&(!mod||mod.id!=='locataires'||qa('#cpList .cp').every(cpDocsOk));
+ if(blk.id==='personsX') return !personsCheck(personsEarly())&&qa('#cpList .cp').every(cpFull)&&qa('#cpList .cp').every(cpDocsOk);
  if(blk.id==='edlX'||blk.id==='edlOX'){ const k=blk.id==='edlX'?'in':'out'; return (edlCount(k)>0||!!naSt[EDLS[k].kind+'_no_photos'])&&TEN_DOCS.filter(d=>d.blk===EDLS[k].blk).every(d=>{ if(d.na&&naSt[d.na]) return true; const st=docSt[d.k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); }); }
  if(blk.id==='idxX'){ const t=$('idxType').value; if(t!==IDX_RED) return !!t; const v=moneyParse($('idxRed').value); return Number.isFinite(v)&&v>0; }
  if(blk.id==='renonX'){ const v=$('renonDate').value.trim(); return ['renon','renonEnv'].every(k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); })&&!!v&&!!dateIso(v); }
