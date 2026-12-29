@@ -2275,6 +2275,28 @@ const entLogoC={};
 async function entLogo(e){ if(e&&e.logo_file){ try{ return await (entLogoC[e.logo_file]||(entLogoC[e.logo_file]=(async()=>{ const b=ok(await sb.storage.from(DOC_BUCKET).download(e.logo_file)); return logoToJpeg(b); })())); }catch(err){ delete entLogoC[e.logo_file]; } }
  const k=logoKey(e); if(!k) return null; const d=await logoData(k); return d?{data:d,r:LOGO_R[k]}:null; }
 const logoBox=g=>{ const w=Math.min(11*g.r,90); return [w,w/g.r]; };
+/* en-tête des documents PDF (baux, courriers), copie des modèles NEW_SHIRMA_SRL / NEW_STRAPS_SRL / NEW_MATHIEU_STRAPS :
+   société : logo à gauche, date à droite, double filet rouge + bleu, ligne de coordonnées grises (nom · TVA · adresse · localité · mobile · e-mail) ;
+   personne physique : pas de logo, nom en grand, double filet noir, coordonnées en noir (sans TVA). Retourne la ligne de base des coordonnées (mm). */
+const entPhys=e=>/physique/i.test((e&&e.legal_form)||'');
+const nameTc=t=>String(t||'').toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+function entHeadItems(e){ e=e||{}; const phys=entPhys(e), d=String(e.enterprise_number||'').replace(/\D/g,'');
+ const st=[[e.street,String(e.street_number||'').toUpperCase()].filter(Boolean).join(' '),e.box].filter(Boolean).join(' / ');
+ const loc=(((e.country||'BE')==='BE'&&e.postal_code)?'B-':'')+[e.postal_code,e.city].filter(Boolean).join(' ');
+ const tel=e.mobile_phone||e.phone;
+ return [phys?nameTc(e.name):e.name, !phys&&d?'TVA BE '+(d.length===10?d.slice(0,4)+' '+d.slice(4,7)+' '+d.slice(7):d):'', st, loc.replace(/^B-$/,''), tel?(e.mobile_phone?'Mobile : ':'Tél. : ')+tel:'', e.email].filter(Boolean); }
+function entHead(doc,o){ const e=o.ent||{}, phys=entPhys(e), M=o.M, X1=o.X1, top=15, H=9.3, red=o.prev?[200,20,20]:null;
+ const col=c=>doc.setTextColor(...(red||c));
+ if(!phys&&o.logo) doc.addImage(o.logo.data,'JPEG',M,top,Math.min(H*o.logo.r,72),H);
+ else if(phys){ doc.setFont('helvetica','normal'); doc.setFontSize(24); col([0,0,0]); doc.text(nameTc(e.name)||'…',M,top+7.6,{charSpace:.35}); }
+ if(o.date){ doc.setFont('helvetica','normal'); doc.setFontSize(10.5); col([0,0,0]); doc.text(o.date,X1,top+3.6,{align:'right'}); }
+ let y=top+H+(phys?1.7:2); const bar=c=>{ doc.setFillColor(...c); doc.rect(M,y,X1-M,.21,'F'); y+=.21; };
+ if(phys){ bar([0,0,0]); y+=.32; bar([0,0,0]); } else { bar([227,38,43]); bar([58,63,158]); }
+ const it=entHeadItems(e); let fs=8.5; doc.setFont('helvetica','normal');
+ const tw=()=>{ doc.setFontSize(fs); return it.reduce((a,t)=>a+doc.getTextWidth(t),0); }; while(it.length>1&&tw()+(it.length-1)*2>X1-M&&fs>6) fs-=.25;
+ let gap=it.length>1?(X1-M-tw())/(it.length-1):0; const spread=gap<=14; if(!spread) gap=5; const by=y+1.8+2.9; let x=M; col(phys?[0,0,0]:[107,107,107]);
+ for(const [i,t] of it.entries()){ if(spread&&i===it.length-1&&i>0) doc.text(t,X1,by,{align:'right'}); else doc.text(t,x,by); x+=doc.getTextWidth(t)+gap; }
+ doc.setTextColor(20,28,40); return by; }
 function logoData(k){ logoLoad=logoLoad||{}; return logoLoad[k]||(logoLoad[k]=fetch('img/'+k+'-logo.jpg').then(r=>{ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(b=>new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); })).catch(e=>{ logoLoad[k]=null; return null; })); }
 const lEur=v=>moneyIn(v)+' €';
 const lDate=iso=>{ if(!iso) return '…'; const d=+iso.slice(8,10); return (d===1?'1er':String(d))+' '+MOIS_N[+iso.slice(5,7)-1]+' '+iso.slice(0,4); };
@@ -2338,15 +2360,7 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
  const ap=v=>typeof v==='string'?v.replace(/[’‘]/g,"'"):v, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(v,...r)=>T0(ap(v),...r); const wc={}; doc.getTextWidth=v=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const ch of String(ap(v))){ const kk=k+ch; w+=wc[kk]??(wc[kk]=G0(ch)); } return w; }; /* largeur sans crénage (le texte imprimé n'en a pas) ; apostrophe typographique remplacée */
  const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); }, vtx=(v,...r)=>{ if(prev) doc.setTextColor(...VR); doc.text(v,...r); ink(); };
  doc.setProperties({title:'Indexation du loyer – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
- const head=()=>{ if(logo){ const [lw,lh]=logoBox(logo); doc.addImage(logo.data,'JPEG',M,14,lw,lh); } doc.setFont('helvetica','normal'); doc.setFontSize(9.5); mut();
-  let yy=logo?Math.max(34,14+logoBox(logo)[1]+9):22;
-  if(!logo){ /* personne physique : pas de logo, nom en grand puis coordonnées */ const e=L.ent;
-   doc.setFontSize(16); vc(1,ink); doc.text(L.entName,M,yy+2); yy+=9; doc.setFontSize(10);
-   const ad=[[e.street,[e.street_number,e.box].filter(Boolean).join('/')].filter(Boolean).join(', '),((e.country||'BE')==='BE'&&e.postal_code?'B-':'')+[e.postal_code,e.city].filter(Boolean).join(' ')].filter(x=>x&&x!=='B-');
-   const R=[...ad.map(x=>['',x]),...(L.entTel?[['Mobile : ',L.entTel]]:[]),...(L.entMail?[['E-mail : ',L.entMail]]:[])];
-   for(const [k,v] of R){ ink(); doc.text(k,M,yy); vc(1,ink); doc.text(v,M+doc.getTextWidth(k),yy); yy+=4.8; } ink(); }
-  else { for(const l of [L.entName,...L.entAddr,L.entTel,L.entMail].filter(Boolean)){ vc(1,mut); doc.text(l,M,yy); yy+=4.4; } } mut();
-  doc.setDrawColor(20,28,40); doc.setLineWidth(.3); doc.line(M,yy-1.6,M+70,yy-1.6); ink(); return yy+4; };
+ const head=dt=>entHead(doc,{ent:L.ent,logo,prev,M,X1,date:dt?(L.ent.city||'Engis')+', le '+lDate(L.today):''})+6;
  const newPage=()=>{ doc.addPage(); y=20; };
  const need=hh=>{ if(y+hh>B) newPage(); };
  /* texte riche avec retour à la ligne : segments [texte, gras] */
@@ -2354,11 +2368,10 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
   let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd,v] of line){ doc.setFont('helvetica',bd?'bold':'normal'); vc(v,()=>doc.setTextColor(cur)); if(!/^\s+$/.test(w)) doc.text(w,x,y); x+=doc.getTextWidth(w); } doc.setTextColor(cur); y+=LH; line=[]; lw=0; };
   for(const [w,bd,v] of words){ doc.setFont('helvetica',bd?'bold':'normal'); const ww=doc.getTextWidth(w); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,v]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,v]); lw+=ww; }
   if(line.length) flush(); };
- y=head();
- /* date et destinataire */
- doc.setFont('helvetica','normal'); doc.setFontSize(FS); vtx((L.ent.city||'Engis')+', le '+lDate(L.today),X1,22,{align:'right'});
- let ry=44; doc.setFont('helvetica','bold'); for(const n of (L.names.length?L.names:['Locataire'])){ vtx(n,118,ry); ry+=5; }
- doc.setFont('helvetica','normal'); const ra=[[L.b.street,[L.b.street_number,L.u.unit_number].filter(Boolean).join('/')].filter(Boolean).join(' '),[L.b.postal_code,L.b.city].filter(Boolean).join(' ')].filter(Boolean); for(const l of ra){ vtx(l,118,ry); ry+=5; }
+ y=head(1);
+ /* destinataire (colonne de droite, comme les modèles) */
+ const RX=M+93.5; let ry=y+8; doc.setFontSize(12); doc.setFont('helvetica','bold'); for(const n of (L.names.length?L.names:['Locataire'])){ vtx(n,RX,ry); ry+=5.2; }
+ doc.setFont('helvetica','normal'); const ra=[[L.b.street,[L.b.street_number,L.u.unit_number].filter(Boolean).join('/')].filter(Boolean).join(' '),[L.b.postal_code,L.b.city].filter(Boolean).join(' ')].filter(Boolean); for(const l of ra){ vtx(l,RX,ry); ry+=5.2; }
  y=Math.max(y,ry)+8;
  { const o=ixLetterObj(L), k=o.lastIndexOf(' – '); rich([[o.slice(0,k+3),1],[o.slice(k+3),1,1]],M,X1-M,11); } y+=3;
  rich([['Madame, Monsieur,']],M,X1-M,FS); y+=2;
@@ -2367,7 +2380,7 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
   if(q.h){ need(14); y+=1; rich(q.runs,M,X1-M,11); y+=1.5; continue; }
   if(q.b){ need(LH); doc.setFont('helvetica','bold'); doc.setFontSize(FS); doc.setTextColor(30,110,190); doc.text('•',M+1,y); ink(); rich(q.runs,M+6,X1-M-6,FS); y+=1.2; continue; }
   rich(q.runs,M,X1-M,FS); y+=2.4; }
- { const pg=doc.getNumberOfPages(); need(30); if(doc.getNumberOfPages()>pg) orph=true; } y+=2; rich([['Bien à vous,',1]],M,X1-M,FS); y+=10; rich([[L.signer,0,1]],M,X1-M,FS); rich([['Administrateur']],M,X1-M,FS);
+ { const pg=doc.getNumberOfPages(); need(30); if(doc.getNumberOfPages()>pg) orph=true; } y+=2; rich([['Bien à vous,',1]],M,X1-M,FS); y+=10; rich([[L.signer,0,1]],M,X1-M,FS); if(!entPhys(L.ent)) rich([['Administrateur']],M,X1-M,FS);
  /* dernière page : détail du calcul */
  doc.addPage(); y=head(); rich([['Annexe – Détail du calcul d’indexation du loyer',1]],M,X1-M,13); y+=2;
  mut(); rich([[(L.u.unit_code||'')+' · '+(L.names.join(', ')||'')+' · '+L.addr,0,1]],M,X1-M,9.5); ink(); y+=4;
@@ -2703,7 +2716,7 @@ async function leasePdf(prev){
   for(const [w,bd,vv] of words){ doc.setFont('helvetica',bd?'bold':'normal'); const ww=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,vv]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,vv]); lw+=ww; }
   if(line.length) flush(); };
  /* en-tête : logo de l'identité juridique (aucun logo pour une personne physique) */
- y=20; if(logo){ const [lw,lh]=logoBox(logo); doc.addImage(logo.data,'JPEG',M,14,lw,lh); y=Math.max(34,14+lh+9); }
+ y=entHead(doc,{ent:L.ent,logo,prev,M,X1})+14;
  doc.setFont('helvetica','bold'); doc.setFontSize(14); ink(); doc.text(D.title,W/2,y+2,{align:'center'}); y+=12;
  /* parties */
  rich([['Entre :',1]],M,X1-M,FS); y+=1;
