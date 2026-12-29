@@ -259,7 +259,7 @@ main.band{padding-bottom:96px}
 </div>
 
 <dialog id="ixDlg" aria-labelledby="ixT"><form method="dialog" id="ixF"><h2 id="ixT">Valider l’indexation</h2><div id="ixB"></div>
- <footer><button type="button" id="ixMail" disabled title="Disponible dans une prochaine étape">Envoyer le courrier</button><button type="button" id="ixPrev">Aperçu du courrier</button><span class="sp"></span><button type="button" id="ixC">Annuler</button><button type="button" class="pri" id="ixV">Valider l’indexation</button></footer></form></dialog>
+ <footer><button type="button" id="ixMail" disabled>Envoyer le courrier</button><button type="button" id="ixPrev">Aperçu du courrier</button><span class="sp"></span><button type="button" id="ixC">Annuler</button><button type="button" class="pri" id="ixV">Valider l’indexation</button></footer></form></dialog>
 
 <div class="view" id="v-tpl" hidden>
 <section class="band top">
@@ -2822,12 +2822,17 @@ function lgMailBody(L,m){ const v=L.v, nm=(L.persons||[]).map(pName).filter(Bool
   (miss.length?'<p>Pour finaliser le bail, il nous manque encore les informations suivantes vous concernant :</p>'+li(miss)+'<p>Pourriez-vous nous les communiquer en réponse à cet e-mail ?</p>':'')+
   (rest.length?'<p>'+(miss.length?'Par ailleurs, les':'Les')+' éléments suivants ne sont pas encore repris dans ce projet (indiqués « … ») et seront complétés dans la version définitive :</p>'+li(rest):'')+
   (sigClean(L.ent&&L.ent.email_signature)?'<p>Bien à vous,</p><br>'+sigClean(L.ent.email_signature):'<p>Bien à vous,</p><p>'+h(L.signer||L.entName||'')+(L.signer&&!entPhys(L.ent)?'<br>'+h(L.entName):'')+'</p>'); }
+/* images de signature (data:) → pièces jointes intégrées (cid:), affichées par tous les clients de messagerie */
+function msInline(h){ const inl=[]; const html=h.replace(/src="data:(image\/[a-z+]+);base64,([^"]+)"/gi,(_,ct,b64)=>{ const id='sig'+inl.length+'@appstraps'; inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'signature'+inl.length+'.'+(ct.split('/')[1]||'png').replace('jpeg','jpg'),contentType:ct,contentBytes:b64,isInline:true,contentId:id}); return 'src="cid:'+id+'"'; }); return {html,inl}; }
+const mailSign=(ent,signer,entName)=>sigClean(ent&&ent.email_signature)?'<p>Bien à vous,</p><br>'+sigClean(ent.email_signature):'<p>Bien à vous,</p><p>'+esc(signer||entName||'')+(signer&&!entPhys(ent)?'<br>'+esc(entName):'')+'</p>';
+const mailTo=ps=>[...new Set((ps||[]).map(x=>String(x.email||'').trim()).filter(e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))];
+const msErr=err=>{ const c=err&&err.errorCode; return c==='user_cancelled'?'Connexion à Microsoft annulée.':c==='popup_window_error'?'Le navigateur a bloqué la fenêtre de connexion Microsoft : autorisez les fenêtres pour ce site puis réessayez.':'Impossible de créer le brouillon : '+(err&&err.message||err); };
 async function lgMail(){ const bt=$('lgBMail'), bl=bt.textContent; $('lgBE').textContent=''; $('lgBOk').hidden=true; bt.disabled=true; bt.textContent='Connexion à Outlook…';
  try{ const tok=await msToken(); /* d'abord : la fenêtre de connexion Microsoft doit s'ouvrir tout de suite après le clic */
   bt.textContent='Préparation…'; const L=leaseData(), m=leaseMissing(L), {blob,name}=await leasePdf(false);
   const to=[...new Set((L.persons||[]).map(x=>String(x.email||'').trim()).filter(e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))];
   /* images de la signature (data:) : envoyées en pièces jointes intégrées (cid:), qu'Outlook affiche partout */
-  const inl=[]; const html=lgMailBody(L,m).replace(/src="data:(image\/[a-z+]+);base64,([^"]+)"/gi,(_,ct,b64)=>{ const id='sig'+inl.length+'@appstraps'; inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'signature'+inl.length+'.'+(ct.split('/')[1]||'png').replace('jpeg','jpg'),contentType:ct,contentBytes:b64,isInline:true,contentId:id}); return 'src="cid:'+id+'"'; });
+  const {html,inl}=msInline(lgMailBody(L,m));
   const d=await msDraft(tok,{subject:'Bail – '+(L.u.unit_code||'')+(L.addr?' – '+L.addr:''),body:{contentType:'HTML',content:html},toRecipients:to.map(a=>({emailAddress:{address:a}})),
    attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name,contentType:'application/pdf',contentBytes:await blobB64(blob)},...inl]});
   const w=d.webLink?window.open(d.webLink,'_blank'):null;
@@ -2852,13 +2857,25 @@ function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('
   if(c.retroMonths!=null) h+=row('Rappel rétroactif ('+c.retroMonths+' mois, 3 maximum)',esc(moneyIn(c.retro))+' €'); }
  $('ixCalc').innerHTML=h+(c.notes.length?'<ul class="ixN">'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');
  const bad=type===IDX_RED&&!(Number.isFinite(red)&&red>0); $('ixRedE').textContent=type===IDX_RED&&$('ixRed').value.trim()&&!Number.isFinite(red)?'Montant invalide (ex. 25,00).':'';
- $('ixV').disabled=!type||bad||c.missing.length>0; $('ixPrev').disabled=$('ixV').disabled; ixCur.c=c; }
-function ixOpen(t,a){ ixCur={t,a};
+ $('ixV').disabled=!type||bad||c.missing.length>0; $('ixPrev').disabled=$('ixV').disabled; $('ixMail').disabled=$('ixV').disabled; ixCur.c=c; }
+function ixMailBody(L){ const {c}=L, h=esc, ch=c.charges||0;
+ return '<p>Madame, Monsieur,</p><p>Veuillez trouver ci-joint notre courrier relatif à l’indexation annuelle du loyer '+h(L.unitWhat)+' '+h(L.addr||L.u.unit_code||'')+'.</p>'+
+  '<p>À partir du '+h(dateIn(L.a))+', le loyer mensuel s’élève à <b>'+h(moneyIn(c.newRent))+' €</b>'+(ch>0?' hors charges, soit '+h(moneyIn(r2(c.newRent+ch)))+' € charges comprises':'')+'. Le détail du calcul figure en annexe du courrier.</p>'+
+  '<p>Nous vous remercions d’adapter votre ordre permanent en conséquence.</p>'+mailSign(L.ent,L.signer,L.entName); }
+async function ixMail(){ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const bt=$('ixMail'), bl=bt.textContent; $('ixE').textContent=''; $('ixOk').hidden=true; bt.disabled=true; bt.textContent='Connexion à Outlook…';
+ try{ const tok=await msToken(); bt.textContent='Préparation…';
+  const D=ixLetterData(t,a,type,c), P=await ixLetterPdf(t,a,type,c,false), to=mailTo(tenPersonsOf(t.id)), {html,inl}=msInline(ixMailBody(D));
+  const d=await msDraft(tok,{subject:'Indexation du loyer – '+(D.u.unit_code||'')+(D.addr?' – '+D.addr:''),body:{contentType:'HTML',content:html},toRecipients:to.map(x=>({emailAddress:{address:x}})),
+   attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name:P.name,contentType:'application/pdf',contentBytes:await blobB64(P.blob)},...inl]});
+  if(d.webLink) window.open(d.webLink,'_blank');
+  $('ixOk').hidden=false; $('ixOk').innerHTML='Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+'). Relisez-le puis cliquez « Envoyer » dans Outlook. N’oubliez pas de valider l’indexation ici.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); }
+ catch(err){ $('ixE').textContent=msErr(err); } finally{ bt.disabled=false; bt.textContent=bl; } }
+function ixOpen(t,a){ ixCur={t,a}; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },0); /* préchargement du générateur PDF */
  $('ixT').textContent='Valider l’indexation : '+unitCodeOf(t)+' · '+tenLabel(t);
  $('ixB').innerHTML='<p class="dsub">Date anniversaire de l’entrée : <b>'+esc(dateIn(a))+'</b>. Confirmez le type d’indexation'+(t.indexation_type?'':' (aucun type choisi dans la fiche du locataire)')+'.</p>'+
   '<div class="f"><label for="ixType">Type d’indexation</label><select id="ixType"><option value="">Choisir…</option>'+IDX_TYPES.map(x=>'<option'+(x===(t.indexation_type||'')?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
   '<div class="f" id="ixRedW" hidden><label for="ixRed">Montant de la Réduction</label><div class="amt"><input id="ixRed" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(t.indexation_reduction))+'"></div><span class="e" id="ixRedE" role="alert"></span></div>'+
-  '<div id="ixCalc" class="ixCalc"></div><span class="e" id="ixE" role="alert"></span>';
+  '<div id="ixCalc" class="ixCalc"></div><span class="e" id="ixE" role="alert"></span><div class="lgOk" id="ixOk" role="status" hidden></div>';
  $('ixType').addEventListener('change',ixDraw); $('ixRed').addEventListener('input',ixDraw); $('ixRed').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); });
  ixDraw(); $('ixDlg').showModal(); }
 /* nom de famille : toujours en majuscules, même tapé en minuscules */
@@ -2866,9 +2883,11 @@ document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.ma
 $('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitIcs({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('ixRows').addEventListener('click',e=>{ const b=e.target.closest('.ixGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) ixOpen(t,b.dataset.a); });
 $('ixC').addEventListener('click',()=>$('ixDlg').close());
-$('ixPrev').addEventListener('click',async()=>{ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const w=window.open('','_blank'); $('ixPrev').disabled=true;
- try{ const L=await ixLetterPdf(t,a,type,c,true), u=URL.createObjectURL(L.blob); if(w) w.location=u; else dlBlob(L.blob,L.name); setTimeout(()=>URL.revokeObjectURL(u),60000); }
- catch(err){ if(w) w.close(); $('ixE').textContent='Aperçu impossible : '+(err&&err.message||err); } finally{ $('ixPrev').disabled=false; } });
+$('ixMail').addEventListener('click',ixMail);
+$('ixPrev').addEventListener('click',async()=>{ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const bt=$('ixPrev'), bl=bt.textContent; bt.disabled=true; bt.textContent='Préparation…';
+ /* d'abord le PDF, puis l'onglet sur le fichier prêt (sinon le premier clic ouvre une page blanche) */
+ try{ const L=await ixLetterPdf(t,a,type,c,true), u=URL.createObjectURL(L.blob), w=window.open(u,'_blank'); if(!w) dlBlob(L.blob,L.name); setTimeout(()=>URL.revokeObjectURL(u),60000); }
+ catch(err){ $('ixE').textContent='Aperçu impossible : '+(err&&err.message||err); } finally{ bt.disabled=false; bt.textContent=bl; } });
 $('ixV').addEventListener('click',async()=>{ const {t,a,c}=ixCur, type=$('ixType').value; if(!c||c.missing.length||!type) return; $('ixV').disabled=true; $('ixE').textContent='';
  try{ const iso=k=>k+'-01';
   const row=ok(await sb.from('rent_indexation').insert({tenant_id:t.id,anniversary:a,indexation_type:type,reduction:c.reduction,base_rent:c.base,base_index_month:iso(c.bm),base_index:c.ib,new_index_month:iso(c.nm),new_index:c.inew,indexed_rent:c.indexed,previous_rent:c.prev,new_rent:c.newRent,deposit_topup:c.depTop??null,retro_months:c.retroMonths??null,retro_amount:c.retro??null,charges:c.charges}).select('id').single());
