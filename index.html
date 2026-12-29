@@ -2418,7 +2418,7 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
   rich(q.runs,M,X1-M,FS); y+=2.4; }
  { const pg=doc.getNumberOfPages(); need(30); if(doc.getNumberOfPages()>pg) orph=true; } y+=2; rich([['Bien à vous,',1]],M,X1-M,FS); y+=10; rich([[L.signer,0,1]],M,X1-M,FS); if(!entPhys(L.ent)) rich([['Administrateur']],M,X1-M,FS);
  /* dernière page : détail du calcul */
- doc.addPage(); y=head(); rich([['Annexe – Détail du calcul d’indexation du loyer',1]],M,X1-M,13); y+=2;
+ doc.addPage(); y=head()+8; rich([['Annexe – Détail du calcul d’indexation du loyer',1]],M,X1-M,13); y+=2;
  mut(); rich([[(L.u.unit_code||'')+' · '+(L.names.join(', ')||'')+' · '+L.addr,0,1]],M,X1-M,9.5); ink(); y+=4;
  const rows=[['Loyer fixé à la signature du contrat de bail',lEur(Number(t.rent_amount))],['Date de la signature du contrat',dateIn(t.lease_signed_date)||'— (date d’entrée utilisée)'],['Date d’entrée en vigueur du contrat',dateIn(t.move_in_date)],['Année pour laquelle l’indexation est demandée',a.slice(0,4)],['Résidence principale','Région wallonne'],['Performance énergétique des bâtiments (PEB)',L.u.peb||'—'],['Type de bail',t.lease_type||'—']];
  doc.setFontSize(10); for(const [k,v] of rows){ need(9); doc.setFillColor(243,246,250); doc.rect(M,y-5,X1-M,8,'F'); doc.setFont('helvetica','normal'); mut(); doc.text(k,M+3,y); ink(); doc.setFont('helvetica','bold'); if(v==='Région wallonne') doc.text(v,X1-3,y,{align:'right'}); else vtx(String(v),X1-3,y,{align:'right'}); y+=9.5; }
