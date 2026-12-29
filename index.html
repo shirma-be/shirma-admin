@@ -2727,6 +2727,9 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
  for(const q of D.paras) if(q.r) q.r=q.r.replace(/\{\{\s*(\w+)\s*\}\}/g,'{{$1}}');
  const gone=[...new Set(orig.paras.filter(q=>q.k).map(q=>q.k))].filter(k=>!D.paras.some(q=>q.k===k)); if(gone.length) warn.push('bloc automatique retiré : '+gone.map(k=>IX_BLK[k]).join(', '));
  if(orig.source) D.source=orig.source; if(orig.mail){ D.mail=1; D.subject=orig.subject; D.attach=orig.attach; }
+ { const vars=x=>x.paras.some(q=>/\{\{\w+\}\}/.test(q.r||'')), dots=D.paras.filter(q=>/…{2,}|\.{4,}|…\s*€|\+\+\+…/.test(q.r||'')).length;
+   if(vars(orig)&&!vars(D)) throw new Error('ce fichier ne contient aucune donnée entre accolades (par exemple {{moveIn}}) : les montants, dates et comptes resteraient vides (« … »). Partez du fichier obtenu avec « Télécharger (Word) », modifiez-le, puis déposez-le.');
+   if(dots) warn.push(dots+' paragraphe'+(dots>1?'s contiennent':' contient')+' des pointillés (« …… ») : ils resteront tels quels. Remplacez-les par la donnée entre accolades si elle doit être remplie automatiquement.'); }
  return {D,warn}; }
 async function renderTpl(){ if(!$('tplList')) return;
  foldBlocks('#v-tpl');
