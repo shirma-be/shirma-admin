@@ -93,7 +93,7 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
 #rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px;width:190px;justify-content:space-between}
-#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows .nb.nb-new{background:#fff;border-color:#c9d1db;color:#1f2937}#rows .nb.nb-ye{background:#fdf3c4;border-color:#e3c65a;color:#713f12}#rows .nb.nb-ko{background:#fbdcdc;border-color:#e89a9a;color:#7f1d1d}.okc.or{background:#ea580c}.candc{display:inline-flex;align-items:center;gap:8px}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=entites] .nb{width:180px;justify-content:space-between}#rows[data-m=entites] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=immeubles] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
@@ -440,7 +440,11 @@ const bldOf=id=>(data.immeubles||[]).find(b=>b.id===id);
 const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim(); return b&&n?b.building_code+'.'+n:'';};
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
-const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en Cours','Dossier reçu','Accepté','Refusé'];
+/* couleur du bouton candidat selon le statut, pastille selon l'impression */
+const CAND_CLS={'Nouveau':'nb-new','Visite planifiée':'nb-in','Dossier en cours':'nb-rn','Dossier reçu':'nb-ye','Accepté':'nb-ok','Refusé':'nb-ko'};
+const IMPRESSIONS=['Vert','Orange','Rouge'];
+const impDot=v=>{ const m={Vert:['yes','✓'],Orange:['or','!'],Rouge:['no','✕']}[v]; return m?'<span class="okc '+m[0]+'" role="img" title="Impression : '+v+'" aria-label="Impression : '+v+'">'+m[1]+'</span>':''; };
+const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en cours','Dossier reçu','Accepté','Refusé'];
 // plusieurs personnes (physiques ou morales) possibles à tous les statuts de la candidature
 const candEarly=()=>false;
 const candNew=()=>($('f_status')?.value||'Nouveau')==='Nouveau';
@@ -1074,7 +1078,7 @@ function personsErr(early){
 function personsCheck(early){
  const rows=cpRows(); let err='';
  if(!rows.length) err='Ajoutez au moins une personne.';
- else if(early&&(rows.length>1||rows[0].person_type!=='physique')) err='Au statut « '+$('f_status').value+' », la candidature ne compte qu’une seule personne physique. Passez au statut « Dossier en Cours » pour en ajouter d’autres, ou retirez-les.';
+ else if(early&&(rows.length>1||rows[0].person_type!=='physique')) err='Au statut « '+$('f_status').value+' », la candidature ne compte qu’une seule personne physique. Passez au statut « Dossier en cours » pour en ajouter d’autres, ou retirez-les.';
  else for(const [i,x] of rows.entries()){
   if(x.person_type==='physique'&&(!x.last_name||!x.first_name)){ err='Personne '+(i+1)+' : le nom et le prénom sont obligatoires.'; break; }
   if(x.person_type==='morale'&&!x.company_name){ err='Personne '+(i+1)+' : la dénomination de la société est obligatoire.'; break; }
@@ -1200,6 +1204,7 @@ const MODULES=[
   fields:[
    {k:'unit_id',l:'Unité souhaitée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'status',l:'Statut',req:1,w:1,def:'Nouveau',select:CAND_STATUS},
+   {k:'impression',l:'Impression du Candidat',w:1,opt:1,select:IMPRESSIONS},
    {k:'visit_date',blk:1,l:'Date de la Visite',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/01/2027).',get:x=>({visit_date:candNew()||!x?null:dateIso(x)}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
    {k:'visit_time',blk:1,l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
    {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
@@ -1207,7 +1212,7 @@ const MODULES=[
   validate:()=>({...visitErr(),...candErr(),...finErr(),...chgErr()}), vdep:[],
   more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name'],
   extra:{render:renderCandPersons, row:()=>({...finRow(),...chgRow()}), after:saveCandPersons},
-  cols:[['Candidats',r=>nb(r,candFirst(r))],
+  cols:[['Candidats',r=>'<span class="candc">'+nb(r,candFirst(r),CAND_CLS[r.status]||'','Statut : '+(r.status||'—')+' · cliquer pour modifier')+impDot(r.impression)+'</span>'],
    ['Contact',r=>personsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
    ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap'],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+(r.visit_agent_id?' · '+esc(agName((data.agents||[]).find(a=>a.id===r.visit_agent_id))):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,key:r=>r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):null,sortLabels:['Visite la plus proche d’abord','Visite la plus lointaine d’abord']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap']],
   keys:['status',r=>personsOf(r.id).map(x=>[x.last_name,x.first_name,x.company_name,x.enterprise_number,x.national_number,x.representative,x.email,x.phone,x.city].join(' ')).join(' '),r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code],
@@ -1375,7 +1380,7 @@ function renderHome(){
 
 /* ---------- Module view ---------- */
 // le nom / code principal de chaque ligne est un bouton encadré qui ouvre la fiche
-const nb=(r,t,c)=>'<button type="button" class="nb'+(c?' '+c:'')+'" data-edit="'+esc(r.id)+'" title="Modifier '+esc(t||'')+'"><span class="t">'+esc(t||'—')+'</span><span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
+const nb=(r,t,c,tip)=>'<button type="button" class="nb'+(c?' '+c:'')+'" data-edit="'+esc(r.id)+'" title="'+esc(tip||'Modifier '+(t||''))+'"><span class="t">'+esc(t||'—')+'</span><span class="pen" aria-hidden="true">✎</span><span class="sr"> : modifier</span></button>';
 /* pastille d'une unité alignée verticalement sur la colonne « Complet » de l'immeuble */
 function alignUnitOk(){ for(const u of document.querySelectorAll('.uit .uok')){ const tr=u.closest('tr'), row=tr&&tr.previousElementSibling, ref=row&&[...row.querySelectorAll('.okc')].pop(), it=u.closest('.uit');
   if(!ref||!it){ u.style.removeProperty('--okx'); continue; } it.style.setProperty('--okx',(ref.getBoundingClientRect().left-it.getBoundingClientRect().left-it.clientLeft)+'px'); it.style.setProperty('--okr','auto');
