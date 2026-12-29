@@ -97,7 +97,7 @@ let zipsP=null; const zips=()=>zipsP||(zipsP=fetch('vendor/be-postcodes.json').t
 let P=[], K=0, DOCS=true;
 function natOpts(v){ return NATS.map(([c,l])=>'<option value="'+c+'"'+(c===(v||'BE')?' selected':'')+'>'+esc(l)+'</option>').join(''); }
 function personHtml(p,i){ const mo=p.person_type==='morale', k=p._k;
- const fld=(cl,l,v,o)=>'<label'+(o&&o.w?' class="w"':'')+'>'+l+(o&&o.h?' <span class="h">'+o.h+'</span>':'')+'<input class="'+cl+'" value="'+esc(v||'')+'"'+(o&&o.a?' '+o.a:'')+'><span class="e"></span></label>';
+ const fld=(cl,l,v,o)=>'<label'+(o&&o.w?' class="w"':'')+'><span>'+l+(o&&o.h?' <span class="h">('+o.h+')</span>':'')+'</span><input class="'+cl+'" value="'+esc(v||'')+'"'+(o&&o.a?' '+o.a:'')+'><span class="e"></span></label>';
  return '<section class="card per" data-k="'+k+'"><div class="pH"><h2>Personne '+(i+1)+'</h2>'+(p.id?'':'<button type="button" class="lnk rm">Retirer</button>')+'</div>'+
   '<div class="seg" style="margin:8px 0 4px"><label><input type="radio" name="t'+k+'" value="physique"'+(mo?'':' checked')+'> Particulier</label><label><input type="radio" name="t'+k+'" value="morale"'+(mo?' checked':'')+'> Société</label></div>'+
   '<div class="pp"'+(mo?' hidden':'')+'><h3>Identité</h3><div class="g">'+
