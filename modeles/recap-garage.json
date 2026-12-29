@@ -1,0 +1,88 @@
+{
+"kind": "letter",
+"mail": 1,
+"title": "Récapitulatif Avant Entrée – Garage",
+"subject": "Informations pratiques et confirmation de l’état des lieux",
+"attach": [
+"lease"
+],
+"source": "RECAPITULATIF_APPART / RECAPITULATIF_GARAGE (fournis le 29.12.2026)",
+"paras": [
+{
+"r": "Votre convention d’occupation commence le **{{moveIn}}**. Pour bien commencer la location, en toute clarté, je vous résume l’essentiel :"
+},
+{
+"h": 1,
+"r": "1. État des lieux d’entrée"
+},
+{
+"r": "L’état des lieux est prévu le **{{edlDate}}** à **{{edlTime}}**, sauf avis contraire de votre part."
+},
+{
+"r": "Il sera réalisé par **{{expert}}**."
+},
+{
+"h": 1,
+"r": "2. Versement de la redevance"
+},
+{
+"r": "La redevance mensuelle est de **{{rent}}**{{rentCharges}} (indexée selon les règles en vigueur), à payer à l’avance chaque mois sur le compte suivant : **{{iban}}**"
+},
+{
+"r": "Communication structurée : **{{ogm}}**"
+},
+{
+"h": 1,
+"r": "3. Garantie"
+},
+{
+"r": "Comme précisé dans la convention, le preneur versera au bailleur une garantie équivalente à {{depMonths}} mois de redevance, soit **{{deposit}}**."
+},
+{
+"r": "Ce montant peut être versé en tout ou en partie lors de la signature de la convention. Le solde devra impérativement être payé au plus tard le jour de l’état des lieux, sur le compte de garantie : **{{depIban}}** au nom de **{{depName}}**."
+},
+{
+"h": 1,
+"r": "4. Assurance"
+},
+{
+"r": "Comme prévu dans la convention, vous devez prévenir votre assureur et être couvert par une assurance responsabilité civile qui comprend les risques d’incendie liés à l’occupation du garage. Je peux vous demander la preuve de cette couverture à tout moment."
+},
+{
+"h": 1,
+"r": "5. Consommation d’électricité"
+},
+{
+"r": "Votre consommation est comptée par le décompteur situé dans le coffret à disjoncteurs des parties communes. Elle est entièrement à votre charge. L’index de départ est celui constaté à la signature de la convention, et le relevé est fait chaque année."
+},
+{
+"h": 1,
+"r": "6. Remise de la télécommande et paiement de la première redevance"
+},
+{
+"r": "La télécommande de la porte sectionnelle vous sera remise après l’état des lieux, une fois la première redevance (point 2) et la garantie de {{depMonths}} mois (point 3) versées."
+},
+{
+"h": 1,
+"r": "7. Explications lors de la remise de la télécommande"
+},
+{
+"r": "Je vous expliquerai le fonctionnement de la porte sectionnelle et de la télécommande, ainsi que toutes les informations utiles pour bien utiliser le garage."
+},
+{
+"h": 1,
+"r": "L’état des lieux d’entrée : détail pratique"
+},
+{
+"b": 1,
+"r": "Il est réalisé le jour annoncé ci-dessus, avec une description très précise et des photos."
+},
+{
+"b": 1,
+"r": "Dans les jours qui suivent l’état des lieux, le rapport vous sera transmis par e-mail, en PDF."
+},
+{
+"r": "Je reste naturellement à votre disposition pour toute question d’ici là. Vous pouvez me joindre au {{phone}}."
+}
+]
+}
