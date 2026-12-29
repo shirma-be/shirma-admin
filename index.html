@@ -476,10 +476,13 @@ const personsOf=id=>(data.candPersons||[]).filter(x=>x.candidate_id===id).sort((
 async function loadTenPersons(){ try{ data.tenPersons=ok(await sb.from('tenant_person').select('id,tenant_id,position,person_type,no_id_card,no_income_docs,nationality,national_number,birth_place,last_name,first_name,company_name,enterprise_number,representative,rep_last_name,rep_first_name,payslips,email,phone,street,street_number,box,postal_code,city,country,id_card_front,id_card_back')); }catch(e){ data.tenPersons=[]; } }
 async function loadTenPhotos(){ try{ data.tenPhotos=ok(await sb.from('tenant_photo_count').select('tenant_id,kind,n')); }catch(e){ data.tenPhotos=[]; } }
 /* fiche locataire complète : tous les blocs verts, sauf l'état des lieux de sortie (et l'aide à la lecture du bail) */
+/* personne complète : mêmes champs obligatoires que le bloc Personnes (tout sauf la boîte) */
+const personFull=x=>{ const f=v=>String(v||'').trim(); const mo=x.person_type==='morale', rp=repSplit(x);
+ return (mo?[x.company_name,x.enterprise_number,rp[0],rp[1]]:[x.last_name,x.first_name,x.national_number,x.birth_place]).concat([x.nationality,x.email,x.phone,x.street,x.street_number,x.postal_code,x.city,x.country]).every(f); };
 function tenComplete(r){
  const miss=[], ps=tenPersonsOf(r.id), u=(data.unites||[]).find(x=>x.id===r.unit_id);
  if(!r.unit_id) miss.push('unité louée');
- if(!ps.length||ps.some(x=>x.person_type==='morale'?!x.company_name:!(x.last_name&&x.first_name))) miss.push('personnes');
+ if(!ps.length||ps.some(x=>!personFull(x))) miss.push('personnes');
  else if(ps.some(x=>!(x.no_income_docs||(x.payslips||[]).length)||(x.person_type!=='morale'&&!(x.no_id_card||(x.id_card_front&&x.id_card_back)||/\.pdf$/i.test(x.id_card_front||'')||/\.pdf$/i.test(x.id_card_back||''))))) miss.push('pièces des personnes');
  const regNo=u&&['Commerce','Hall','Garage'].includes(u.unit_type);
  const cs=(data.tenCharges||[]).filter(x=>x.tenant_id===r.id);
