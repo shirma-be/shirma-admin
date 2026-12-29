@@ -252,6 +252,13 @@ main.band{padding-bottom:96px}
   <tbody id="rcRows"></tbody>
  </table>
  </section>
+ <section class="blk dblk"><h2 class="blkh">Formulaires Candidats Reçus <span class="dCnt" id="cfCnt"></span></h2>
+ <p class="dsub">Candidats qui ont rempli le formulaire en ligne (statut « Dossier reçu ») : vérifiez leur dossier, puis changez le statut de la candidature.</p>
+ <table class="stack ixT">
+  <thead><tr><th>Reçu le</th><th>Unité</th><th>Candidats</th><th></th></tr></thead>
+  <tbody id="cfRows"></tbody>
+ </table>
+ </section>
  <section class="blk dblk"><h2 class="blkh">Visites Planifiées <span class="dCnt" id="vpCnt"></span></h2>
  <p class="dsub">Candidatures au statut « Visite planifiée », de la plus proche à la plus lointaine.</p>
  <table class="stack ixT">
@@ -688,8 +695,28 @@ function renderCandPersons(r){
  for(const k of ['visit_date','visit_time','visit_agent_id']) for(const ev of ['input','change']) $('f_'+k).addEventListener(ev,icsOn); icsOn(); setTimeout(icsOn,0);
  $('visitIcs').addEventListener('click',()=>visitIcs({id:r&&r.id,date:dateIso($('f_visit_date').value.trim()),time:$('f_visit_time').value,agent_id:$('f_visit_agent_id').value,unit_id:$('f_unit_id')?.value||(r&&r.unit_id),label:candLabel(r),phones:candPhones(r&&r.id)}));
  $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
- if(!(r&&r.id)) imwUI();
+ if(!(r&&r.id)) imwUI(); cfUI(r);
 }
+/* ---------- Formulaire en ligne : le candidat complète lui-même son dossier ---------- */
+const cfDT=d=>{ const x=new Date(d); return isNaN(x)?'':x.toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit',year:'numeric'})+' à '+x.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'}); };
+let cfAuto=false;
+function cfUI(r){ const f=$('f_notes')&&$('f_notes').closest('.f'); if(!f) return; const id=r&&r.id; cfAuto=false;
+ if(!id){ f.insertAdjacentHTML('afterend','<div class="f w" id="cfF"><label class="ck2"><input type="checkbox" id="cfAuto" checked> Après l’enregistrement, préparer l’e-mail avec le formulaire en ligne (brouillon Outlook à relire)</label><span class="s">Le candidat y complète lui-même ses données et joint sa carte d’identité et ses preuves de revenus.</span></div>'); return; }
+ const st=r.form_submitted_at?'Formulaire rempli par le candidat le '+cfDT(r.form_submitted_at)+'.':r.form_sent_at?(new Date(r.form_expires_at)>new Date()?'Formulaire envoyé le '+cfDT(r.form_sent_at)+', pas encore rempli (lien valable jusqu’au '+dateIn(String(r.form_expires_at).slice(0,10))+').':'Le lien du formulaire envoyé le '+cfDT(r.form_sent_at)+' a expiré.'):'';
+ f.insertAdjacentHTML('afterend','<div class="f w" id="cfF"><span class="dl">Formulaire en ligne</span><div class="cfB"><button type="button" id="cfGo">'+(r.form_sent_at?'Renvoyer le formulaire en ligne':'Envoyer le formulaire en ligne')+'</button> <button type="button" class="lnk" id="cfCopy">Copier le lien</button></div><span class="s" id="cfS">'+esc(st||'Le candidat y complète lui-même ses données et joint sa carte d’identité et ses preuves de revenus.')+'</span><span class="e" id="cfE" role="alert"></span></div>');
+ $('cfGo').addEventListener('click',()=>cfSend(id,$('cfGo'))); $('cfCopy').addEventListener('click',async()=>{ $('cfE').textContent=''; try{ const u=await cfLink(id); await navigator.clipboard.writeText(u); $('cfS').textContent='Lien copié : collez-le dans un e-mail ou un SMS au candidat. Il est valable 30 jours.'; }catch(e){ $('cfE').textContent='Impossible de créer le lien : '+(e&&e.message||e); } }); }
+async function cfLink(id){ const t=ok(await sb.rpc('cand_form_link',{p_candidate:id})); const r=(data.candidats||[]).find(x=>x.id===id); if(r){ r.form_sent_at=new Date().toISOString(); r.form_submitted_at=null; r.form_expires_at=new Date(Date.now()+30*864e5).toISOString(); } return location.origin+'/candidat.html?t='+t; }
+async function cfSend(id,bt){ const bl=bt&&bt.textContent, E=$('cfE'); if(E) E.textContent=''; if(bt){ bt.disabled=true; bt.textContent='Connexion à Outlook…'; }
+ try{ const tok=await msToken(), url=await cfLink(id), r=ok(await sb.from('tenant_candidate').select('unit_id').eq('id',id).single())||{}, to=mailTo(ok(await sb.from('tenant_candidate_person').select('email').eq('candidate_id',id)));
+  const u=(data.unites||[]).find(x=>x.id===r.unit_id)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E2=data.entites||[], ent=E2.find(x=>x.id===b.legal_entity_id)||E2.find(x=>sigClean(x.email_signature))||{};
+  const addr=[[b.street,b.street_number].filter(Boolean).join(' '),[b.postal_code,b.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const html='<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4"><p>Bonjour,</p><p>Nous vous remercions pour votre intérêt'+(addr?' pour le bien situé '+esc(addr):'')+'.</p><p>Afin de constituer votre dossier de candidature, nous vous invitons à compléter vos informations et à joindre vos documents (carte d’identité recto et verso, preuves de revenus) via le formulaire sécurisé ci-dessous :</p><p><a href="'+esc(url)+'">Compléter mon dossier de candidature</a></p><p>Ce lien vous est personnel et reste valable 30 jours. Si vous êtes plusieurs à signer le bail, vous pouvez ajouter chaque personne dans le même formulaire.</p>'+mailSign(ent,ent.admin_name||'',(entPhys(ent)&&ent.admin_name)||ent.name||'')+'</div>';
+  const d=await msDraft(tok,{subject:'Votre dossier de candidature'+(addr?' – '+addr:''),body:{contentType:'HTML',content:html},toRecipients:to.map(a=>({emailAddress:{address:a}}))});
+  if(d.webLink) window.open(d.webLink,'_blank');
+  const m='Brouillon créé dans Outlook'+(to.length?'':' (sans destinataire : aucune adresse e-mail dans la candidature)')+' : relisez-le puis cliquez « Envoyer » dans Outlook.';
+  if($('cfS')&&bt) $('cfS').innerHTML=esc(m)+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); else toast(m,6000); }
+ catch(err){ const m=msErr(err).replace('Impossible de créer le brouillon','Impossible de préparer l’e-mail'); if(E&&bt) E.textContent=m; else toast(m,8000); }
+ finally{ if(bt){ bt.disabled=false; bt.textContent=bl; } } }
 /* ---------- E-mail de candidature Immoweb : préremplissage du candidat ---------- */
 function imwText(t){ return String(t||'').replace(/<(br|\/p|\/div|\/tr|\/h\d|\/li|\/td)\b[^>]*>/gi,'\n').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ')
  .replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&euro;/g,'€').replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n))
@@ -1196,7 +1223,7 @@ function personsCheck(early){
  return err;
 }
 async function saveCandPersons(id){
- const st=$('f_status')?.value; await savePersons('tenant_candidate_person','candidate_id',id); await saveCharges(id); await saveLease(id);
+ const st=$('f_status')?.value, cfGo=!!($('cfAuto')&&$('cfAuto').checked); if(cfGo) setTimeout(()=>cfSend(id),1500); await savePersons('tenant_candidate_person','candidate_id',id); await saveCharges(id); await saveLease(id);
  if(st!=='Accepté') return; const had=(data.locataires||[]).some(t=>t.candidate_id===id);
  ok(await sb.rpc('tenant_from_candidate',{p_candidate:id}));
  if(!had) setTimeout(()=>toast('Candidature acceptée : copiée dans les Locataires'),1800);
@@ -1317,7 +1344,7 @@ const MODULES=[
    {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>({...visitErr(),...candErr(),...finErr(),...chgErr()}), vdep:[],
-  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name'],
+  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name','form_sent_at','form_submitted_at','form_expires_at'],
   extra:{render:renderCandPersons, row:()=>({...finRow(),...chgRow()}), after:saveCandPersons},
   cols:[['Candidats',r=>'<span class="candc">'+nb(r,candFirst(r),CAND_CLS[r.status]||'','Statut : '+(r.status||'—')+' · cliquer pour modifier')+impDot(r.impression)+'</span>'],
    ['Contact',r=>personsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
@@ -2406,13 +2433,16 @@ function renderDash(){ foldBlocks('#v-dash');
  $('rcRows').innerHTML=R.length?R.map(t=>{ const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, lab=RC_OF[u.unit_type];
    return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(t.move_in_date))+(t.move_in_date<td?' <span class="ixLate">entré</span>':t.move_in_date===td?' <span class="vpToday">aujourd’hui</span>':'')+'</td><td>'+(lab?esc(lab):'<span class="ixMiss">Modèle à venir ('+esc(u.unit_type||'type ?')+')</span>')+'</td><td><button type="button" class="pri rcGo" data-t="'+esc(t.id)+'">Préparer</button></td></tr>'; }).join('')
   :'<tr><td colspan="5" class="ixNone">Aucun récapitulatif à envoyer pour le moment.</td></tr>';
+ const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&r.status==='Dossier reçu').sort((x,y)=>String(y.form_submitted_at).localeCompare(String(x.form_submitted_at)));
+ $('cfCnt').textContent=F.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+F.length+'</b><span>formulaire'+(F.length>1?'s':'')+' reçu'+(F.length>1?'s':'')+'</span></div>');
+ $('cfRows').innerHTML=F.map(r=>'<tr><td>'+esc(cfDT(r.form_submitted_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td class="nowrap"><button type="button" class="vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join('');
  const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée').sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
  $('vpCnt').textContent=V.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+V.length+'</b><span>visite'+(V.length>1?'s':'')+' planifiée'+(V.length>1?'s':'')+'</span></div>');
  $('vpRows').innerHTML=V.length?V.map(r=>{ const ag=(data.agents||[]).find(a=>a.id===r.visit_agent_id);
    return '<tr><td>'+(r.visit_date?esc(dateIn(r.visit_date))+(r.visit_date<td?' <span class="ixLate">passée</span>':r.visit_date===td?' <span class="vpToday">aujourd’hui</span>':''):'<span class="ixMiss">date à fixer</span>')+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td class="nowrap"><button type="button" class="vpGo" data-c="'+esc(r.id)+'">Ouvrir</button>'+(r.visit_date&&r.visit_time&&r.visit_agent_id?' <button type="button" class="vpIcs" data-c="'+esc(r.id)+'" title="Ajouter la visite au calendrier Outlook">Outlook</button>':'')+'</td></tr>'; }).join('')
   :'<tr><td colspan="6" class="ixNone">Aucune visite planifiée pour le moment.</td></tr>';
  /* un bloc sans tâche (compteur à 0) est masqué */
- { let any=false; for(const id of ['ixCnt','rcCnt','vpCnt']){ const n=Number($(id).textContent)||0, sec=$(id).closest('section'); sec.hidden=!n; any=any||n>0; } $('dEmpty').hidden=any; }
+ { let any=false; for(const id of ['ixCnt','rcCnt','cfCnt','vpCnt']){ const n=Number($(id).textContent)||0, sec=$(id).closest('section'); sec.hidden=!n; any=any||n>0; } $('dEmpty').hidden=any; }
  const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
  const miss=[...new Set(T.flatMap(({t,a})=>ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction)).missing))].sort();
  $('hiMiss').innerHTML=miss.length?'<p class="note err">Indices manquants pour calculer les indexations : '+esc(miss.map(ymLabel).join(', '))+'. Vous les trouvez sur le site de Statbel (indice santé, base 2013).</p>':'';
@@ -3110,6 +3140,7 @@ function ixOpen(t,a){ ixCur={t,a}; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },
 /* nom de famille : toujours en majuscules, même tapé en minuscules */
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ast, .cp input.aci, .cp input.bp')) return; const v=el.value, u=placeCap(v); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ln, .cp input.rln, .cp input.fn, .cp input.rfn')) return; const v=el.value, u=/fn$/.test(el.className.split(' ')[0])?v.replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr')):v.toLocaleUpperCase('fr'); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
+$('cfRows').addEventListener('click',e=>{ const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitIcs({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('rcRows').addEventListener('click',e=>{ const b=e.target.closest('.rcGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) rcOpen(t); });
 $('ixRows').addEventListener('click',e=>{ const b=e.target.closest('.ixGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) ixOpen(t,b.dataset.a); });
