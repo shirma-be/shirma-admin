@@ -2677,11 +2677,11 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
  const lng=v.lease_type==='Bail Longue Durée (9 Ans)'||v.lease_type==='Bail Courte Durée (1 An)'||v.lease_type==='Bail Commercial';
  if(dep&&!L.u.deposit_account_entity_id) m.push(['Finance (unité)','nom du compte caution']);
  const hall=v.lease_type==='Convention Hall';
- if(hall){ if(!roomsOf(L.u.id).length) m.push(['Composition (unité)','pièces du logement']); if(!v.move_out_date) m.push(['Bail','date de sortie','#finOut']); if(!v.rent_due_day) m.push(['Bail','loyer dû au plus tard le','#finDue']); if(!v.inspection_expert_id) m.push(['Bail','expert de l’état des lieux','#finExp']); }
+ if(hall){ if(!roomsOf(L.u.id).length) m.push(['Composition (unité)','pièces du logement']); if(!v.move_out_date) m.push(['Bail','date de sortie','#finOut']); if(!v.rent_due_day) m.push(['Bail','loyer dû au plus tard le','#finDue']); if(!v.inspection_expert_id) m.push(['Bail','expert de l’état des lieux','#finExp']); if(!v.inspection_date) m.push(['Bail','date de l’état des lieux','#finEdlDate']); if(!v.inspection_time) m.push(['Bail','heure de l’état des lieux','#finEdlTime']); }
  if(lng){ if(!roomsOf(L.u.id).length) m.push(['Composition (unité)','pièces du logement']);
   if(!L.u.peb) m.push(['Unité','classe PEB']); else if(L.u.peb!=='NA'){ if(!L.u.peb_date) m.push(['Unité','date du certificat PEB']); if(lng&&!L.u.peb_number) m.push(['Unité','numéro PEB']); }
   if(!metersOf(L.u.id).length&&!L.u.meters_not_applicable) m.push(['Compteurs (unité)','numéros des compteurs']);
-  if(!v.move_out_date) m.push(['Bail','date de sortie','#finOut']); if(!v.rent_due_day) m.push(['Bail','loyer dû au plus tard le','#finDue']); if(!v.inspection_expert_id) m.push(['Bail','expert de l’état des lieux','#finExp']); }
+  if(!v.move_out_date) m.push(['Bail','date de sortie','#finOut']); if(!v.rent_due_day) m.push(['Bail','loyer dû au plus tard le','#finDue']); if(!v.inspection_expert_id) m.push(['Bail','expert de l’état des lieux','#finExp']); if(!v.inspection_date) m.push(['Bail','date de l’état des lieux','#finEdlDate']); if(!v.inspection_time) m.push(['Bail','heure de l’état des lieux','#finEdlTime']); }
  if(dep&&!L.u.deposit_iban) m.push(['Finance (unité)','numéro du compte caution (IBAN)']);
  /* données d'une autre fiche : lien qui ouvre cette fiche (nouvel onglet) sur le champ */
  const U=['unites',L.u.id], B=['immeubles',L.b.id], E=['entites',L.ent.id], GO={'identité juridique (bailleur)':[...B,'#f_legal_entity_id'],'Immeuble|adresse':[...B,'#f_street'],'numéro de l’emplacement':[...U,'#f_unit_number'],
