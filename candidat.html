@@ -93,6 +93,8 @@ const cap1=w=>w?w.charAt(0).toLocaleUpperCase('fr')+w.slice(1).toLocaleLowerCase
 const placeCap=v=>String(v||'').trim().replace(/\s+/g,' ').replace(/[^\s-]+/g,(w,off)=>{ const lw=w.toLocaleLowerCase('fr'); if(off>0&&PLACE_SMALL.has(lw)) return lw; const m=/^([ldLD]['’])(.+)$/.exec(w); if(m&&off>0) return m[1].toLowerCase()+cap1(m[2]); return cap1(w); });
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const up=s=>String(s||'').trim().replace(/\s+/g,' ').toLocaleUpperCase('fr');
+const normK=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
+let CITY_IDX=null; const cityIdx=async()=>{ if(CITY_IDX) return CITY_IDX; const z=await zips(), o={}; for(const l of Object.values(z)) for(const c of l) o[normK(c)]=placeCap(c); if(Object.keys(z).length) CITY_IDX=o; return o; };
 let zipsP=null; const zips=()=>zipsP||(zipsP=fetch('vendor/be-postcodes.json').then(r=>r.json()).catch(()=>({})));
 let P=[], K=0, DOCS=true;
 function natOpts(v){ return NATS.map(([c,l])=>'<option value="'+c+'"'+(c===(v||'BE')?' selected':'')+'>'+esc(l)+'</option>').join(''); }
@@ -158,7 +160,8 @@ async function submit(e){ e.preventDefault(); $('gErr').textContent=''; const ba
   for(const p of P){ const mo=p.person_type==='morale', x={id:p.id||null,person_type:p.person_type};
    for(const k of ['last_name','first_name','birth_place','company_name','enterprise_number','rep_last_name','rep_first_name','street','street_number','box','postal_code','city','phone','email','nationality','national_number','country']) x[k]=p[k]||'';
    if(mo){ x.last_name=x.first_name=x.birth_place=x.national_number=''; } else { x.company_name=x.enterprise_number=x.rep_last_name=x.rep_first_name=''; x.last_name=up(x.last_name); x.first_name=cap(x.first_name); x.birth_place=placeCap(x.birth_place); if(x.nationality==='BE') x.national_number=nnFmt(x.national_number); }
-   x.rep_last_name=up(x.rep_last_name); x.rep_first_name=cap(x.rep_first_name); x.street=placeCap(x.street); x.city=placeCap(x.city); x.phone=phoneFmt(x.phone); x.email=x.email.toLowerCase(); if(x.country==='XX') x.country='';
+   x.rep_last_name=up(x.rep_last_name); x.rep_first_name=cap(x.rep_first_name); x.street=placeCap(x.street); x.city=placeCap(x.city); x.street_number=up(x.street_number); x.box=up(x.box);
+   { const ix=await cityIdx(); if(x.birth_place) x.birth_place=ix[normK(x.birth_place)]||x.birth_place; if(x.city&&(x.country||'BE')==='BE') x.city=ix[normK(x.city)]||x.city; } x.phone=phoneFmt(x.phone); x.email=x.email.toLowerCase(); if(x.country==='XX') x.country='';
    const prog=()=>{ bt.textContent='Envoi des documents ('+(++n)+'/'+tot+')…'; };
    if(!mo){ if(p.files.front){ prog(); x.id_card_front=await upload(p.files.front,'recto'); } if(p.files.back){ prog(); x.id_card_back=await upload(p.files.back,'verso'); } }
    x.payslips_add=[]; for(const f of p.files.inc){ prog(); x.payslips_add.push({path:await upload(f,mo?'bilan':'fiche-de-paie'),name:f.name}); }
