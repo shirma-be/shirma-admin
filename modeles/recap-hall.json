@@ -1,0 +1,123 @@
+{
+"kind": "letter",
+"mail": 1,
+"title": "Récapitulatif Avant Entrée – Hall / Entrepôt",
+"subject": "Informations pratiques et confirmation de l’état des lieux",
+"attach": [
+"lease"
+],
+"source": "RECAPITULATIF_APPART / _GARAGE / _ENTREPOT_AVANT_ENTREE (fournis le 29.12.2026)",
+"paras": [
+{
+"r": "Votre bail commence le **{{moveIn}}**. Pour bien commencer la location, en toute clarté, je vous résume l’essentiel :"
+},
+{
+"h": 1,
+"r": "1. Enregistrement du bail"
+},
+{
+"r": "Comme prévu à l’article 19 du bail, l’enregistrement du bail, ainsi que les droits et amendes éventuels, sont à votre charge."
+},
+{
+"h": 1,
+"r": "2. État des lieux d’entrée"
+},
+{
+"r": "L’état des lieux est prévu le **{{edlDate}}** à **{{edlTime}}**, sauf avis contraire de votre part."
+},
+{
+"r": "Il sera réalisé par **{{expert}}**."
+},
+{
+"h": 1,
+"r": "3. Versement des loyers"
+},
+{
+"r": "Le loyer mensuel est de **{{rent}}**, à verser au plus tard le **{{dueDay}}** de chaque mois sur le compte suivant : **{{iban}}**"
+},
+{
+"r": "Communication structurée : **{{ogm}}**"
+},
+{
+"r": "Ce loyer comprend les charges et taxes prévues dans le bail (article 3)."
+},
+{
+"h": 1,
+"r": "4. Garantie locative"
+},
+{
+"r": "Comme précisé dans le bail, vous verserez, avant la remise des clés, une garantie locative de **{{deposit}}**. Elle doit être versée sur un compte rubriqué au nom du preneur : **{{depIban}}**. Cette garantie vous sera restituée à la fin du bail, une fois toutes vos obligations remplies."
+},
+{
+"h": 1,
+"r": "5. Assurances"
+},
+{
+"r": "Comme prévu à l’article 6 du bail, vous devez souscrire une assurance « intégrale incendie » pour le bien loué, ainsi qu’une assurance pour vos meubles et autres objets. Merci de m’envoyer les attestations avant la remise des clés. Je pourrai ensuite vous demander la preuve du paiement des primes à tout moment."
+},
+{
+"h": 1,
+"r": "6. Points d’attention"
+},
+{
+"r": "La porte arrière du hall est une issue de secours : rien ne doit être déposé sur le dégagement derrière. Il en va de même pour les emplacements de parking à l’avant et pour toute surface au-delà de ceux-ci."
+},
+{
+"r": "Le déneigement des trottoirs, des allées, des parkings et des espaces devant le bâtiment est à votre charge."
+},
+{
+"h": 1,
+"r": "7. Remise des clés et paiement du premier loyer"
+},
+{
+"r": "Les clés vous seront remises lors de la réalisation de l’état des lieux, une fois le premier mois de loyer (point 3) et la garantie locative (point 4) versés."
+},
+{
+"r": "Les frais de l’état des lieux sont partagés à parts égales (50 % chacun), soit environ 170 € pour vous. Vous recevrez la facture par e-mail, à payer par virement bancaire."
+},
+{
+"h": 1,
+"r": "8. Reprise des compteurs (eau, gaz, électricité)"
+},
+{
+"r": "Les formulaires de reprise des énergies seront remplis lors de l’état des lieux et vous seront envoyés par mail. Pensez aussi à choisir votre fournisseur d’énergie et d’internet."
+},
+{
+"h": 1,
+"r": "9. Explications lors de la remise des clés"
+},
+{
+"r": "Je vous expliquerai le fonctionnement des équipements ainsi que toutes les informations utiles pour une bonne prise en main des lieux."
+},
+{
+"h": 1,
+"r": "L’état des lieux d’entrée : détail pratique"
+},
+{
+"b": 1,
+"r": "Il est réalisé le jour annoncé ci-dessus, avec une description très précise et des photos."
+},
+{
+"b": 1,
+"r": "Dans les jours qui précèdent l’état des lieux, l’expert prépare le rapport."
+},
+{
+"b": 1,
+"r": "Une fois l’état des lieux réalisé, la facture est envoyée par e-mail aux deux parties."
+},
+{
+"b": 1,
+"r": "Dès réception du paiement, le rapport complet est transmis aux deux parties."
+},
+{
+"h": 1,
+"r": "L’état des lieux de sortie : détail pratique"
+},
+{
+"r": "Même pratique qu’à l’état des lieux d’entrée, mais le paiement vous sera demandé (en liquide avec reçu, ou via Bancontact ou QR code) lors de l’état des lieux de sortie, afin que le dossier puisse être clôturé immédiatement."
+},
+{
+"r": "Pourriez-vous m’accuser réception de ce mail, merci."
+}
+]
+}
