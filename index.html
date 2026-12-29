@@ -717,6 +717,22 @@ function imwParse(t){ t=imwText(t); const L=t.split('\n').map(x=>x.trim()).filte
 const imwKey=t=>normK(t).replace(/^(rue|avenue|av\.?|chaussee|place|boulevard|bd|quai|route|chemin|allee|impasse|clos|square)\s+(de la |de l'|des |du |de |d')?/,'').replace(/[^a-z0-9]/g,'');
 function imwUnits(o){ if(!o.street) return null; const k=imwKey(o.street), B=(data.immeubles||[]).filter(b=>imwKey(b.street)===k&&(!o.zip||!b.postal_code||String(b.postal_code)===o.zip));
  if(!B.length) return {B:[],exact:false}; const ex=B.filter(b=>String(b.street_number||'').toLowerCase().replace(/\s/g,'')===String(o.num||'').toLowerCase()); return ex.length?{B:ex,exact:true}:{B,exact:false}; }
+async function imwGraph(strs,apply,H){ let tok; try{ tok=await msToken(); }catch(e){ if(e&&/popup|interaction/i.test(String(e.errorCode||e.message))){ H.innerHTML='Outlook demande de vous reconnecter. <button type="button" class="lnk" id="imwCo">Se connecter à Outlook</button> puis glissez à nouveau l’e-mail.'; $('imwCo').addEventListener('click',async()=>{ try{ await msToken(); H.textContent='Connecté : glissez à nouveau l’e-mail.'; }catch(x){ H.textContent=msErr(x); } }); return; } throw e; }
+ const G=async u=>{ const r=await fetch('https://graph.microsoft.com/v1.0/me/'+u,{headers:{Authorization:'Bearer '+tok,Prefer:'outlook.body-content-type="html"'}}); if(!r.ok) throw new Error('Outlook a répondu '+r.status); return r.json(); };
+ const open=async id=>{ const m=await G('messages/'+encodeURIComponent(id)+'?$select=subject,body,receivedDateTime'); apply(m.body&&m.body.content||''); };
+ /* 1. identifiant de l'e-mail dans les données glissées */
+ const ids=[...new Set(strs.join(' ').match(/[A-Za-z0-9+\/_-]{60,}={0,2}/g)||[])].slice(0,6);
+ for(const id of ids){ for(const v of [id,id.replace(/\//g,'-').replace(/\+/g,'_')]){ try{ return await open(v); }catch(x){} } }
+ /* 2. derniers e-mails Immoweb : on reprend celui dont l'objet correspond, sinon on propose la liste */
+ const L=(await G('messages?$search='+encodeURIComponent('"immoweb"')+'&$top=25&$select=id,subject,receivedDateTime,bodyPreview,from')).value||[];
+ const R=L.filter(m=>/immoweb/i.test(((m.from||{}).emailAddress||{}).address||'')||/visiteur|immoweb/i.test(m.subject||'')).sort((a,b)=>String(b.receivedDateTime).localeCompare(String(a.receivedDateTime)));
+ if(!R.length){ H.textContent='Aucun e-mail Immoweb trouvé dans votre boîte Outlook. Copiez le texte de l’e-mail et collez-le dans le champ ci-dessous.'; return; }
+ const txt=normK(strs.join(' ')), hit=R.filter(m=>{ const nm=(String(m.bodyPreview||'').match(/Nom\s*:\s*([^\n\r]+?)\s*(T[ée]l|$)/i)||[])[1]; return nm&&txt.includes(normK(nm.split(',')[0])); });
+ if(hit.length===1) return open(hit[0].id);
+ const who=m=>{ const nm=(String(m.bodyPreview||'').match(/Nom\s*:\s*(.+?)\s*(T[ée]l[ée]phone|Adresse|$)/i)||[])[1]; return nm||m.subject||'(sans objet)'; };
+ H.innerHTML='Quel e-mail Immoweb voulez-vous reprendre ?<span style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px">'+(hit.length?hit:R).slice(0,8).map(m=>'<button type="button" class="lnk imwPick" data-id="'+esc(m.id)+'">'+esc(fmtDT(m.receivedDateTime))+' · '+esc(who(m))+'</button>').join('')+'</span>';
+ H.querySelectorAll('.imwPick').forEach(b=>b.addEventListener('click',async()=>{ H.textContent='Lecture de l’e-mail dans Outlook…'; try{ await open(b.dataset.id); }catch(x){ H.textContent='Impossible de lire cet e-mail : '+(x.message||x); } })); }
+const fmtDT=d=>{ const x=new Date(d); return isNaN(x)?'':x.toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'}); };
 function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$('imwZ')) return;
  f.insertAdjacentHTML('beforebegin','<div class="f w" id="imwF"><label class="drop" id="imwZ" tabindex="0" aria-label="Glisser un e-mail de candidature Immoweb"><input type="file" id="imwI" class="sr" accept=".msg,.eml,.txt,.htm,.html,message/rfc822,text/plain,text/html"><b>Glissez ici l’e-mail de candidature Immoweb</b><span>ou cliquez pour choisir le fichier (.msg ou .eml)</span></label><textarea id="imwT" rows="2" aria-label="Coller le texte de l’e-mail Immoweb" placeholder="… ou collez ici le texte de l’e-mail (dans l’e-mail : Ctrl+A puis Ctrl+C, ici : Ctrl+V)" style="margin-top:8px"></textarea><span class="s" id="imwH" role="status"></span></div>');
  const sel=$('f_unit_id'), all=[...sel.options].map(x=>x.cloneNode(true)), z=$('imwZ'), H=$('imwH');
@@ -734,10 +750,12 @@ function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$
   H.innerHTML=msg; if($('imwAll')) $('imwAll').addEventListener('click',()=>{ unfilter(); H.textContent='Toutes les unités sont de nouveau dans la liste.'; }); };
  const take=async fl=>{ if(!fl) return; try{ apply(await imwFile(fl)); }catch(e){ H.textContent='Impossible de lire ce fichier. Collez plutôt le texte de l’e-mail (Ctrl+A puis Ctrl+C dans l’e-mail, Ctrl+V ici).'; } };
  z.addEventListener('dragover',e=>{ e.preventDefault(); try{ e.dataTransfer.dropEffect='copy'; }catch(x){} z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
- z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); const dt=e.dataTransfer, types=[...(dt.types||[])];
+ z.addEventListener('drop',async e=>{ e.preventDefault(); z.classList.remove('over'); const dt=e.dataTransfer, types=[...(dt.types||[])];
   const fl=(dt.files&&dt.files[0])||[...(dt.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).find(Boolean); if(fl) return take(fl);
-  const t=dt.getData('text/html')||dt.getData('text/plain'); if(t&&/@|Nom\s*:/i.test(t)) return apply(t);
-  H.textContent='Outlook n’a transmis que '+(t?'l’objet ou un lien de l’e-mail':'une référence vers l’e-mail')+', pas son contenu (c’est le cas avec le nouvel Outlook et Outlook sur le web). Ouvrez l’e-mail, faites Ctrl+A puis Ctrl+C, et collez-le dans le champ ci-dessous (Ctrl+V). Autre solution : dans Outlook, Fichier > Enregistrer sous, puis glissez le fichier enregistré.'+(types.length?' (Données reçues : '+types.join(', ')+')':''); });
+  const strs=types.filter(t=>t!=='Files').map(t=>{ try{ return dt.getData(t)||''; }catch(x){ return ''; } }).filter(Boolean);
+  const t=dt.getData('text/html')||dt.getData('text/plain'); if(t&&/Nom\s*:/i.test(imwText(t))&&/@/.test(t)) return apply(t);
+  /* nouvel Outlook / Outlook web : seule une référence est glissée, on lit l'e-mail dans la boîte Outlook */
+  H.textContent='Lecture de l’e-mail dans Outlook…'; try{ await imwGraph(strs,apply,H); }catch(err){ H.textContent=(err&&err.errorCode?msErr(err).replace('Impossible de créer le brouillon','Impossible de lire l’e-mail'):'Impossible de lire l’e-mail dans Outlook : '+(err&&err.message||err))+' Vous pouvez aussi copier le texte de l’e-mail et le coller dans le champ ci-dessous.'; } });
  $('imwI').addEventListener('change',e=>{ const fl=e.target.files[0]; e.target.value=''; take(fl); });
  const paste=e=>{ const cd=e.clipboardData; if(!cd) return; const t=cd.getData('text/html')||cd.getData('text/plain'); if(!t) return; e.preventDefault(); apply(t); };
  z.addEventListener('paste',paste); $('imwT').addEventListener('paste',e=>{ paste(e); setTimeout(()=>{ $('imwT').value=''; },0); }); $('imwT').addEventListener('input',e=>{ const v=e.target.value; if(v.length>40&&/@|Nom\s*:/i.test(v)){ apply(v); e.target.value=''; } }); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('imwI').click(); } });
