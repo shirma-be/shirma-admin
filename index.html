@@ -910,6 +910,13 @@ function renderCandLease(r){
  if(r&&(data.locataires||[]).some(t=>t.candidate_id===r.id)) $('bailX').insertAdjacentHTML('beforeend','<p class="s bailNote">Cette candidature est devenue locataire : modifiez le bail et les charges sur la fiche du locataire.</p>');
 }
 /* chez le locataire, Charges et Bail sont figés une fois le bail signé déposé ; « Corriger » les déverrouille */
+/* date d'envoi du Récapitulatif Avant Entrée (bouton « Marquer comme envoyé » du Dashboard), avec annulation */
+function rcSentLine(r){ const B=$('bailX'); if(!B) return; B.querySelectorAll('.rcSent').forEach(x=>x.remove()); if(!r||!r.recap_sent_at) return;
+ const d=new Date(r.recap_sent_at), when=d.toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit',year:'numeric'})+' à '+d.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'});
+ B.insertAdjacentHTML('beforeend','<div class="bsep rcSent"></div><p class="s rcSent">Récapitulatif avant entrée marqué comme envoyé le '+esc(when)+'. <button type="button" class="lnk" id="rcUndo" title="Efface la date : le locataire réapparaît dans le Dashboard s’il entre dans les 7 jours">Annuler</button></p>');
+ $('rcUndo').addEventListener('click',async e=>{ const bt=e.currentTarget; bt.disabled=true;
+  try{ ok(await sb.from('tenant').update({recap_sent_at:null}).eq('id',r.id)); r.recap_sent_at=null; const t=(data.locataires||[]).find(x=>x.id===r.id); if(t) t.recap_sent_at=null; rcSentLine(r); toast('Récapitulatif avant entrée : marquage annulé'); }
+  catch(err){ bt.disabled=false; toast('Échec : '+(err&&err.message||err)); } }); }
 function lockBail(){
  const parts=[['chgX',$('chgX')],['bailX',$('bailX')]];
  for(const [id,b] of parts){ if(!b) continue; b.classList.add('locked');
@@ -921,7 +928,7 @@ function lockBail(){
 function renderLease(r){
  for(const d of TEN_DOCS) docSt[d.k]={new:null,drop:false,cur:r&&r[d.col]?{path:r[d.col],name:r[d.col+'_name']||d.name}:null};
  naSt={}; for(const c of NA_COLS) naSt[c]=!!(r&&r[c]); naSt.__orig={...naSt};
- renderBail(r); if(r&&r.lease_file) lockBail();
+ renderBail(r); if(r&&r.lease_file) lockBail(); rcSentLine(r);
  $('extra').insertAdjacentHTML('beforeend',
   '<section class="blk" id="edlX"><h3 class="blkh">État des Lieux d’Entrée</h3>'+TEN_DOCS.filter(d=>d.blk==='edl').map(docH).join('')+edlHtml('in')+'</section>'+
   '<section class="blk" id="idxX"><h3 class="blkh">Indexation</h3><div class="f"><label for="idxType">Type d’indexation</label><select id="idxType"><option value="">Choisir…</option>'+IDX_TYPES.map(t=>'<option'+(r&&r.indexation_type===t?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div><div class="f" id="idxRedW"'+(r&&r.indexation_type===IDX_RED?'':' hidden')+'><label for="idxRed">Montant de la Réduction</label><div class="amt"><input id="idxRed" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(r?.indexation_reduction))+'"></div><span class="e" id="idxRedE" role="alert"></span></div><div class="ixFig" id="idxFig"></div><div class="doc ixHist" id="ixHist"></div></section>'+
