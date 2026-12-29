@@ -1,0 +1,141 @@
+{
+"kind": "letter",
+"mail": 1,
+"title": "Récapitulatif Avant Entrée – Appartement / Maison",
+"subject": "Informations pratiques et confirmation de l’état des lieux",
+"attach": [
+"lease",
+"registration",
+"peb"
+],
+"source": "RECAPITULATIF_APPART / RECAPITULATIF_GARAGE (fournis le 29.12.2026)",
+"paras": [
+{
+"r": "Votre bail commence le **{{moveIn}}**. Pour bien commencer la location, en toute clarté, je vous résume l’essentiel :"
+},
+{
+"h": 1,
+"r": "1. Enregistrement du bail"
+},
+{
+"r": "Vous trouverez ci-joint la preuve de l’enregistrement du bail."
+},
+{
+"h": 1,
+"r": "2. État des lieux d’entrée"
+},
+{
+"r": "L’état des lieux est prévu le **{{edlDate}}** à **{{edlTime}}**, sauf avis contraire de votre part."
+},
+{
+"r": "Il sera réalisé par **{{expert}}**."
+},
+{
+"h": 1,
+"r": "3. Versement des loyers"
+},
+{
+"r": "Le loyer mensuel est de **{{rent}}**{{rentCharges}}, à verser au plus tard le **{{dueDay}}** de chaque mois sur le compte suivant : **{{iban}}**"
+},
+{
+"r": "Communication structurée : **{{ogm}}**"
+},
+{
+"h": 1,
+"r": "4. Garantie locative"
+},
+{
+"r": "Comme précisé dans le bail, le preneur versera au bailleur une garantie équivalente à {{depMonths}} mois de loyer, soit **{{deposit}}**."
+},
+{
+"r": "Ce montant peut être versé en tout ou en partie lors de la signature du bail. Le solde devra impérativement être payé au plus tard le jour de la remise des clés, sur le compte caution : **{{depIban}}** au nom de **{{depName}}**."
+},
+{
+"h": 1,
+"r": "5. Assurance incendie"
+},
+{
+"r": "Comme prévu dans le bail, vous devez souscrire une assurance incendie pour le bien loué avant d’entrer dans les lieux. Merci de m’en envoyer l’attestation, puis, chaque année, la preuve du paiement de la prime."
+},
+{
+"h": 1,
+"r": "6. Domiciliation"
+},
+{
+"r": "Le bail est un bail de résidence principale : pensez à déclarer votre nouvelle adresse à la commune après votre arrivée."
+},
+{
+"h": 1,
+"r": "7. Remise des clés et paiement du premier loyer"
+},
+{
+"r": "Les clés vous seront remises lors de la réalisation de l’état des lieux, une fois le premier mois de loyer (point 3) et les {{depMonths}} mois de garantie locative (point 4) versés."
+},
+{
+"r": "Vous recevrez aussi par e-mail la facture de l’expert, à payer par virement bancaire."
+},
+{
+"h": 1,
+"r": "8. Reprise des compteurs (eau, gaz, électricité)"
+},
+{
+"r": "Les formulaires de reprise des énergies seront remplis lors de l’état des lieux et vous seront envoyés par mail."
+},
+{
+"r": "Le preneur sortant aura déjà complété sa partie lors de son état des lieux de sortie. Pensez aussi à choisir votre fournisseur d’énergie (gaz, électricité) et d’internet."
+},
+{
+"h": 1,
+"r": "9. Explications lors de la remise des clés"
+},
+{
+"r": "Je vous expliquerai le fonctionnement du thermostat, des équipements de cuisine, ainsi que toutes les informations utiles pour une bonne prise en main du logement."
+},
+{
+"h": 1,
+"r": "L’état des lieux d’entrée : détail pratique"
+},
+{
+"b": 1,
+"r": "Il est réalisé le jour annoncé ci-dessus, avec une description très précise et des photos."
+},
+{
+"b": 1,
+"r": "Dans les jours qui précèdent l’état des lieux, l’expert prépare le rapport."
+},
+{
+"b": 1,
+"r": "Une fois l’état des lieux réalisé, la facture est envoyée par e-mail aux deux parties."
+},
+{
+"b": 1,
+"r": "Dès réception du paiement, le rapport complet est transmis aux deux parties."
+},
+{
+"h": 1,
+"r": "L’état des lieux de sortie : détail pratique"
+},
+{
+"r": "Même pratique qu’à l’état des lieux d’entrée, mais le paiement vous sera demandé (en liquide avec reçu, ou via Bancontact ou QR code) lors de l’état des lieux de sortie, afin que le dossier puisse être clôturé immédiatement."
+},
+{
+"h": 1,
+"r": "Reprise d’objets du preneur précédent",
+"if": "objets"
+},
+{
+"r": "Si vous souhaitez reprendre certains objets du preneur précédent (lampes, meubles, tringles ou rideaux), je peux vous mettre en contact avec lui/elle.",
+"if": "objets"
+},
+{
+"r": "Je ne pourrai pas être tenu responsable en cas de panne, de défaut, ni pour toute garantie. Le logement est loué sans tenir compte de ces objets : l’état des lieux sera réalisé comme s’ils n’étaient pas présents. Ils restent votre propriété et, à la fin du bail, vous devrez les enlever comme s’ils n’avaient jamais été là (y compris la remise en état des murs).",
+"if": "objets"
+},
+{
+"r": "**Documents joints :** le bail signé, la preuve d’enregistrement du bail et le certificat PEB."
+},
+{
+"r": "Je reste naturellement à votre disposition pour toute question d’ici là. Vous pouvez me joindre au {{phone}}."
+}
+]
+}
