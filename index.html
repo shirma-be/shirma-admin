@@ -2766,7 +2766,7 @@ function lgOpen(){ let d=$('lgBox'); if(!d){ document.body.insertAdjacentHTML('b
 /* ---------- Outlook (Microsoft 365) : brouillon avec le bail en pièce jointe ----------
    Autorisation déléguée Mail.ReadWrite seulement (pas Mail.Send) : l'application crée un BROUILLON dans la boîte de l'utilisateur connecté ;
    l'e-mail ne part que quand il clique « Envoyer » dans Outlook. clientId / tenant : inscription « AppStraps Admin » dans Entra ID (non secrets). */
-const MS_CFG={clientId:'',tenant:''}, MS_SCOPES=['Mail.ReadWrite'];
+const MS_CFG={clientId:'3f3bd86f-400e-4d99-94fb-b9c91d9cdd95',tenant:'7a60caaf-506a-4ccc-b879-388bdf903b12'}, MS_SCOPES=['Mail.ReadWrite'];
 let msalApp=null;
 function msalLib(){ return window.msal?Promise.resolve(window.msal):new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='vendor/msal/msal-browser.min.js'; sc.onload=()=>window.msal?res(window.msal):rej(new Error('msal')); sc.onerror=()=>rej(new Error('Impossible de charger la connexion Microsoft.')); document.head.append(sc); }); }
 async function msToken(){ if(!MS_CFG.clientId) throw new Error('La liaison avec Outlook n’est pas encore configurée (inscription de l’application dans Microsoft 365 à faire).');
