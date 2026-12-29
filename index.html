@@ -688,6 +688,56 @@ function renderCandPersons(r){
  for(const k of ['visit_date','visit_time','visit_agent_id']) for(const ev of ['input','change']) $('f_'+k).addEventListener(ev,icsOn); icsOn(); setTimeout(icsOn,0);
  $('visitIcs').addEventListener('click',()=>visitIcs({id:r&&r.id,date:dateIso($('f_visit_date').value.trim()),time:$('f_visit_time').value,agent_id:$('f_visit_agent_id').value,unit_id:$('f_unit_id')?.value||(r&&r.unit_id),label:candLabel(r),phones:candPhones(r&&r.id)}));
  $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
+ if(!(r&&r.id)) imwUI();
+}
+/* ---------- E-mail de candidature Immoweb : préremplissage du candidat ---------- */
+function imwText(t){ return String(t||'').replace(/<(br|\/p|\/div|\/tr|\/h\d|\/li|\/td)\b[^>]*>/gi,'\n').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ')
+ .replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&euro;/g,'€').replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n))
+ .replace(/\r/g,'').replace(/[ \t\u00a0]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim(); }
+function imwQP(t){ const b=[]; t=t.replace(/=\r?\n/g,''); for(let i=0;i<t.length;i++){ if(t[i]==='='&&/^[0-9A-F]{2}$/i.test(t.substr(i+1,2))){ b.push(parseInt(t.substr(i+1,2),16)); i+=2; } else b.push(t.charCodeAt(i)&255); } return new TextDecoder('utf-8').decode(new Uint8Array(b)); }
+async function imwFile(f){ const buf=new Uint8Array(await f.arrayBuffer()), nm=(f.name||'').toLowerCase();
+ if(/\.msg$/.test(nm)||(buf[0]===0xD0&&buf[1]===0xCF)){ /* Outlook .msg : le texte est stocké en UTF-16 */ return new TextDecoder('utf-16le').decode(buf).replace(/[^\n\r\t\u0020-\u007E\u00A0-\u024F\u2010-\u2026\u20AC]+/g,'\n'); }
+ const raw=new TextDecoder('utf-8').decode(buf); if(!/^[\w-]+:/m.test(raw.slice(0,2000))||!/content-type/i.test(raw)) return raw;
+ /* .eml : on décode chaque partie MIME */ let out=''; for(const part of raw.split(/\r?\n--[^\r\n]+/)){ const k=part.search(/\r?\n\r?\n/); if(k<0) continue; const h=part.slice(0,k), body=part.slice(k).trim();
+  if(!/content-type:\s*text\//i.test(h)&&!/^content-type/im.test(h)) continue; const enc=(h.match(/content-transfer-encoding:\s*([\w-]+)/i)||[])[1]||'';
+  try{ out+='\n'+(/base64/i.test(enc)?new TextDecoder('utf-8').decode(Uint8Array.from(atob(body.replace(/\s+/g,'')),c=>c.charCodeAt(0))):/quoted/i.test(enc)?imwQP(body):body); }catch(e){} }
+ return out||raw; }
+function imwParse(t){ t=imwText(t); const L=t.split('\n').map(x=>x.trim()).filter(Boolean), d=t, o={};
+ const get=re=>{ const m=d.match(re); return m?m[1].trim():''; };
+ const nm=get(/\bNom\s*:\s*([^\n]+)/i).replace(/\s*(T[ée]l[ée]phone|Adresse).*$/i,'');
+ if(nm){ const p=nm.split(','); if(p.length>1){ o.last_name=p[0].trim(); o.first_name=p.slice(1).join(' ').trim(); } else o.last_name=nm; }
+ o.phone=get(/T[ée]l[ée]phone\s*:\s*(\+?[\d][\d .\/()-]{5,}\d)/i);
+ o.email=get(/(?:Adresse\s+)?e?-?mail\s*:\s*<?([^\s<>"]+@[^\s<>"]+?\.[a-z]{2,})/i)||((d.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).find(x=>!/immoweb|straps/i.test(x))||'');
+ o.ref=get(/N°\s*(\d{5,})/i);
+ const ci=L.findIndex((x,i)=>/^\d{4}\s+\S/.test(x)&&L[i+1]&&/\d/.test(L[i+1])&&!/:/.test(L[i+1]));
+ if(ci>=0){ o.zip=L[ci].slice(0,4); o.city=L[ci].slice(5).trim(); const m=L[ci+1].match(/^(.*?\D)\s*(\d+\s*[A-Za-z]?)\b/); if(m){ o.street=m[1].trim(); o.num=m[2].replace(/\s/g,''); } }
+ const di=L.findIndex(x=>/^D[ée]tails de la demande/i.test(x));
+ if(di>=0){ const q=[]; for(const x of L.slice(di+1)){ if(/^immoweb\b|^un visiteur souhaite|^©|tous droits|d[ée]sinscri|confidenti|^-{2,}/i.test(x)) break; q.push(x); if(q.join(' ').length>700) break; } o.msg=q.join(' ').trim(); }
+ return o; }
+const imwKey=t=>normK(t).replace(/^(rue|avenue|av\.?|chaussee|place|boulevard|bd|quai|route|chemin|allee|impasse|clos|square)\s+(de la |de l'|des |du |de |d')?/,'').replace(/[^a-z0-9]/g,'');
+function imwUnits(o){ if(!o.street) return null; const k=imwKey(o.street), B=(data.immeubles||[]).filter(b=>imwKey(b.street)===k&&(!o.zip||!b.postal_code||String(b.postal_code)===o.zip));
+ if(!B.length) return {B:[],exact:false}; const ex=B.filter(b=>String(b.street_number||'').toLowerCase().replace(/\s/g,'')===String(o.num||'').toLowerCase()); return ex.length?{B:ex,exact:true}:{B,exact:false}; }
+function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$('imwZ')) return;
+ f.insertAdjacentHTML('beforebegin','<div class="f w" id="imwF"><label class="drop" id="imwZ" tabindex="0" aria-label="Glisser un e-mail de candidature Immoweb"><input type="file" id="imwI" class="sr" accept=".msg,.eml,.txt,.htm,.html,message/rfc822,text/plain,text/html"><b>Glissez ici l’e-mail de candidature Immoweb</b><span>ou cliquez pour choisir le fichier (.msg ou .eml), ou collez son texte (Ctrl+V)</span></label><span class="s" id="imwH" role="status"></span></div>');
+ const sel=$('f_unit_id'), all=[...sel.options].map(x=>x.cloneNode(true)), z=$('imwZ'), H=$('imwH');
+ const unfilter=()=>{ const v=sel.value; sel.replaceChildren(...all.map(x=>x.cloneNode(true))); sel.value=v; };
+ const apply=t=>{ const o=imwParse(t); if(!o.last_name&&!o.email&&!o.phone){ H.textContent='Aucune donnée de candidat trouvée dans cet e-mail. Vérifiez qu’il s’agit bien d’une demande Immoweb (« Un visiteur souhaite plus d’informations »).'; return; }
+  const c=document.querySelector('#cpList .cp'), put=(cl,v,fm)=>{ const i=c&&c.querySelector('.'+cl); if(i&&v&&!i.value.trim()){ i.value=fm?fm(v):v; i.dispatchEvent(new Event('input',{bubbles:true})); return 1; } return 0; };
+  if($('personsX')) setBlock($('personsX'),false);
+  put('ln',o.last_name,upName); put('fn',o.first_name,capName); put('ph',o.phone,phoneFmt); put('em',(o.email||'').toLowerCase());
+  const n=$('f_notes'); if(n&&!n.value.trim()&&(o.msg||o.ref)){ n.value=('Demande Immoweb'+(o.ref?' n°'+o.ref:'')+(o.street?' ('+[o.street,o.num].filter(Boolean).join(' ')+(o.city?', '+o.city:'')+')':'')+(o.msg?' : '+o.msg:'')).slice(0,1000); n.dispatchEvent(new Event('input',{bubbles:true})); }
+  unfilter(); const U=imwUnits(o); let msg='Candidat prérempli depuis l’e-mail Immoweb : vérifiez les données. ';
+  if(U&&U.B.length){ const ids=new Set(U.B.map(b=>b.id)), keep=new Set((data.unites||[]).filter(u=>ids.has(u.building_id)).map(u=>String(u.id)));
+   for(const x of [...sel.options]) if(x.value&&!keep.has(x.value)&&x.value!==sel.value) x.remove();
+   msg+='La liste des unités est limitée '+(U.exact?'à l’immeuble ':'aux immeubles de la même rue que ')+esc([o.street,o.num].filter(Boolean).join(' ')+(o.city?', '+o.city:''))+'. <button type="button" class="lnk" id="imwAll">Afficher toutes les unités</button>'; }
+  else if(o.street) msg+='Aucun immeuble ne correspond à l’adresse du bien ('+esc([o.street,o.num].filter(Boolean).join(' '))+') : toutes les unités restent dans la liste.';
+  H.innerHTML=msg; if($('imwAll')) $('imwAll').addEventListener('click',()=>{ unfilter(); H.textContent='Toutes les unités sont de nouveau dans la liste.'; }); };
+ const take=async fl=>{ if(!fl) return; try{ apply(await imwFile(fl)); }catch(e){ H.textContent='Impossible de lire ce fichier. Collez plutôt le texte de l’e-mail (Ctrl+A puis Ctrl+C dans l’e-mail, Ctrl+V ici).'; } };
+ z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
+ z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); const dt=e.dataTransfer; if(dt.files&&dt.files.length) return take(dt.files[0]); const t=dt.getData('text/html')||dt.getData('text/plain'); if(t) apply(t); });
+ $('imwI').addEventListener('change',e=>{ const fl=e.target.files[0]; e.target.value=''; take(fl); });
+ const paste=e=>{ const cd=e.clipboardData; if(!cd) return; const t=cd.getData('text/html')||cd.getData('text/plain'); if(!t) return; e.preventDefault(); apply(t); };
+ z.addEventListener('paste',paste); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('imwI').click(); } });
 }
 function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
 /* ---------- Lecture d'un bail scanné (OCR) : repérage des données ---------- */
