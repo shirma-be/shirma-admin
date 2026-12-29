@@ -94,7 +94,7 @@ const placeCap=v=>String(v||'').trim().replace(/\s+/g,' ').replace(/[^\s-]+/g,(w
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const up=s=>String(s||'').trim().replace(/\s+/g,' ').toLocaleUpperCase('fr');
 let zipsP=null; const zips=()=>zipsP||(zipsP=fetch('vendor/be-postcodes.json').then(r=>r.json()).catch(()=>({})));
-let P=[], K=0;
+let P=[], K=0, DOCS=true;
 function natOpts(v){ return NATS.map(([c,l])=>'<option value="'+c+'"'+(c===(v||'BE')?' selected':'')+'>'+esc(l)+'</option>').join(''); }
 function personHtml(p,i){ const mo=p.person_type==='morale', k=p._k;
  const fld=(cl,l,v,o)=>'<label'+(o&&o.w?' class="w"':'')+'>'+l+(o&&o.h?' <span class="h">'+o.h+'</span>':'')+'<input class="'+cl+'" value="'+esc(v||'')+'"'+(o&&o.a?' '+o.a:'')+'><span class="e"></span></label>';
@@ -111,16 +111,16 @@ function personHtml(p,i){ const mo=p.person_type==='morale', k=p._k;
   '<h3>Adresse actuelle'+(mo?' du siège':'')+'</h3><div class="g3">'+fld('st','Rue',p.street,{a:'maxlength="120" autocomplete="address-line1"'})+fld('sn','Numéro',p.street_number,{a:'maxlength="10"'})+fld('bx','Boîte',p.box,{a:'maxlength="10"'})+'</div>'+
   '<div class="g3" style="margin-top:12px">'+fld('pc','Code postal',p.postal_code,{a:'maxlength="12" inputmode="numeric" autocomplete="postal-code"'})+fld('ci','Localité',p.city,{a:'maxlength="80" autocomplete="address-level2" list="dl'+k+'"'})+'<label>Pays<select class="co">'+natOpts(p.country==='XX'?'XX':p.country).replace('Autre pays','Autre pays')+'</select><span class="e"></span></label></div><datalist id="dl'+k+'"></datalist>'+
   '<h3>Contact</h3><div class="g">'+fld('ph','Téléphone',phoneFmt(p.phone||''),{a:'type="tel" maxlength="40" autocomplete="tel" placeholder="+32 4XX XX XX XX"'})+fld('em','E-mail',p.email,{a:'type="email" maxlength="200" autocomplete="email"'})+'</div>'+
-  '<h3>Documents</h3>'+
+  (DOCS?'<h3>Documents</h3>'+
   '<div class="docs pp"'+(mo?' hidden':'')+'>'+dropHtml(k,'front','Carte d’identité : recto',p)+dropHtml(k,'back','Carte d’identité : verso',p)+'</div><span class="e idE"></span>'+
-  '<div style="margin-top:12px">'+dropHtml(k,'inc',mo?'Bilans ou comptes annuels':'Preuves de revenus',p)+'<ul class="fl"></ul></div>'+
+  '<div style="margin-top:12px">'+dropHtml(k,'inc',mo?'Bilans ou comptes annuels':'Preuves de revenus',p)+'<ul class="fl"></ul></div>':'')+
  '</section>'; }
 function dropHtml(k,side,l,p){ const multi=side==='inc', had=side==='front'?p.has_front:side==='back'?p.has_back:p.payslips>0;
  const hint=side==='inc'?(p.person_type==='morale'?'PDF ou photos':'Fiches de paie des 3 derniers mois, contrat de travail, attestation de chômage ou de mutuelle… (PDF ou photos)'):'Photo ou PDF';
  return '<label class="drop" data-side="'+side+'" tabindex="0"><input type="file" class="sr fi" '+(multi?'multiple ':'')+'accept="image/*,.heic,.heif,application/pdf,.pdf"><b>'+esc(l)+'</b><span class="dh">'+esc(had&&!multi?'Déjà reçu : vous pouvez le remplacer':hint)+(had&&multi?' · '+p.payslips+' document'+(p.payslips>1?'s':'')+' déjà reçu'+(p.payslips>1?'s':''):'')+'</span><span>Glissez le fichier ou cliquez pour le choisir</span></label>'; }
 function draw(){ $('pl').innerHTML=P.map(personHtml).join(''); for(const p of P) redrawDocs(p); }
 const card=p=>document.querySelector('.per[data-k="'+p._k+'"]');
-function redrawDocs(p){ const c=card(p); if(!c) return;
+function redrawDocs(p){ const c=card(p); if(!c||!DOCS) return;
  for(const side of ['front','back']){ const z=c.querySelector('.drop[data-side="'+side+'"]'); if(!z) continue; const f=p.files[side]; z.classList.toggle('has',!!f||!!(side==='front'?p.has_front:p.has_back)); if(f) z.querySelector('.dh').textContent='✓ '+f.name; }
  const z=c.querySelector('.drop[data-side="inc"]'); z.classList.toggle('has',p.files.inc.length>0||p.payslips>0);
  c.querySelector('.fl').innerHTML=p.files.inc.map((f,i)=>'<li><span>'+esc(f.name)+'</span><button type="button" class="lnk frm" data-i="'+i+'">Retirer</button></li>').join(''); }
@@ -145,7 +145,7 @@ function check(){ let bad=null; document.querySelectorAll('#pl .e').forEach(e=>e
   if(mo){ if(!p.company_name) err(c,'cn','Indiquez le nom de la société.'); if(!p.enterprise_number) err(c,'en','Indiquez le numéro d’entreprise.'); if(!p.rep_last_name) err(c,'rln','Indiquez le nom du représentant.'); if(!p.rep_first_name) err(c,'rfn','Indiquez le prénom du représentant.'); }
   else{ if(!p.last_name) err(c,'ln','Indiquez le nom.'); if(!p.first_name) err(c,'fn','Indiquez le prénom.'); if(!p.birth_place) err(c,'bp','Indiquez le lieu de naissance.');
    if(!p.national_number) err(c,'nid','Ce numéro est nécessaire pour le bail.'); else if(p.nationality==='BE'&&!nnOk(p.national_number)) err(c,'nid','Numéro national incorrect : vérifiez les 11 chiffres (format AA.MM.JJ-XXX.XX).');
-   if((!p.files.front&&!p.has_front)||(!p.files.back&&!p.has_back)){ c.querySelector('.idE').textContent='Joignez le recto et le verso de la carte d’identité.'; bad=bad||c.querySelector('.drop'); } }
+   if(DOCS&&((!p.files.front&&!p.has_front)||(!p.files.back&&!p.has_back))){ c.querySelector('.idE').textContent='Joignez le recto et le verso de la carte d’identité.'; bad=bad||c.querySelector('.drop'); } }
   if(!p.street) err(c,'st','Indiquez la rue.'); if(!p.street_number) err(c,'sn','Indiquez le numéro.'); if(!p.postal_code) err(c,'pc','Indiquez le code postal.'); if(!p.city) err(c,'ci','Indiquez la localité.');
   if(!p.phone) err(c,'ph','Indiquez un numéro de téléphone.'); else if(!phoneOk(p.phone)) err(c,'ph','Numéro incomplet : indiquez-le avec l’indicatif du pays (ex. +32 4XX XX XX XX).');
   if(!p.email) err(c,'em','Indiquez une adresse e-mail.'); else if(!emailOk(p.email)) err(c,'em','Adresse e-mail incorrecte.'); }
@@ -189,7 +189,8 @@ const np=x=>({...x,person_type:x.person_type||'physique',nationality:x.nationali
  if(!/^[0-9a-f-]{36}$/.test(TOKEN)){ $('load').hidden=true; $('dead').hidden=false; return; }
  try{ const {data,error}=await sb.rpc('cand_form_get',{p_token:TOKEN}); if(error) throw error;
   $('load').hidden=true; if(!data){ $('dead').hidden=false; return; }
-  if(data.unit) $('sub').textContent='Bien : '+data.unit;
+  if(data.unit) $('sub').textContent='Bien : '+data.unit; DOCS=data.docs!==false;
+  if(!DOCS) $('intro').textContent='Complétez ou corrigez les informations ci-dessous pour chaque personne qui signera le bail. Les champs déjà remplis viennent de votre demande. Les documents (carte d’identité, preuves de revenus) vous seront demandés plus tard.';
   P=(data.persons&&data.persons.length?data.persons:[{}]).map(np); draw(); wire(); $('fm').hidden=false; }
  catch(e){ $('load').textContent='Impossible de charger votre dossier. Vérifiez votre connexion internet puis rechargez la page.'; }
 })();
