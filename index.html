@@ -263,6 +263,8 @@ main.band{padding-bottom:96px}
  <h2 class="sec">Sauvegarde</h2>
  <p class="s">Télécharge toutes les données de l’app (fiches, personnes, baux, modèles…) dans un seul fichier JSON, à garder sur l’ordinateur. Les documents joints (PDF, photos, cartes d’identité) ne sont pas dans ce fichier : seuls leurs noms et emplacements y figurent.</p>
  <p><button type="button" class="pri" id="bkGo">Télécharger une sauvegarde (JSON)</button> <span class="s" id="bkS"></span></p>
+ <p>Les documents joints (photos des immeubles, cartes d’identité, certificats PEB, photos des états des lieux) se téléchargent à part, dans des fichiers ZIP (un par type de document, découpé en parties d’environ 900 Mo). Cela peut prendre un moment : laissez la page ouverte jusqu’à la fin. Si le navigateur demande d’autoriser plusieurs téléchargements, acceptez.</p>
+ <p><button type="button" class="pri" id="bkDocGo">Télécharger les documents (ZIP)</button> <span class="s" id="bkDocS"></span></p>
 </div></main>
 </div>
 
@@ -3302,6 +3304,31 @@ async function bkRun(){ const bt=$('bkGo'), S=$('bkS'), out={app:'AppStraps Admi
   S.textContent='Sauvegarde téléchargée : '+name+' ('+Object.values(cnt).reduce((a,b)=>a+b,0)+' lignes, '+BK_TABLES.length+' tables).'; }
  catch(e){ S.textContent='Sauvegarde impossible : '+(e&&e.message||e); } finally{ bt.disabled=false; } }
 $('bkGo').addEventListener('click',bkRun);
+const BK_DOC={'building-photos':'photos-immeubles','id-cards':'cartes-identite','peb-certificates':'certificats-peb','inspection-photos':'photos-etats-des-lieux'}, BK_PART=900*1024*1024;
+function bkZip(ents){ const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+ for(const e of ents){ const nm=enc.encode(e.name), n=e.size, h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint32(14,e.crc,true); h.setUint32(18,n,true); h.setUint32(22,n,true); h.setUint16(26,nm.length,true);
+  const ch=new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint32(16,e.crc,true); ch.setUint32(20,n,true); ch.setUint32(24,n,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,off,true);
+  parts.push(h,nm,e.blob); cen.push(ch,nm); off+=30+nm.length+n; }
+ const csz=cen.reduce((a,x)=>a+x.byteLength,0), z=new DataView(new ArrayBuffer(22)); z.setUint32(0,0x06054b50,true); z.setUint16(8,ents.length,true); z.setUint16(10,ents.length,true); z.setUint32(12,csz,true); z.setUint32(16,off,true);
+ return new Blob([...parts,...cen,z],{type:'application/zip'}); }
+function bkSave(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
+async function bkDocRun(){ const bt=$('bkDocGo'), S=$('bkDocS'); bt.disabled=true;
+ const stamp=(()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+'_'+p(d.getHours())+'h'+p(d.getMinutes()); })();
+ try{ S.textContent='Liste des documents…'; const all=[]; for(let i=0;;i+=1000){ const r=await sb.rpc('bk_files').range(i,i+999); ok(r); all.push(...(r.data||[])); if(!r.data||r.data.length<1000) break; }
+  const tot=all.length; let done=0, nZip=0; const errs=[];
+  for(const b of Object.keys(BK_DOC)){ const list=all.filter(f=>f.bucket_id===b); if(!list.length) continue;
+   const groups=[]; let g=[], sz=0; for(const f of list){ if(g.length&&sz+Number(f.size||0)>BK_PART){ groups.push(g); g=[]; sz=0; } g.push(f); sz+=Number(f.size||0); } if(g.length) groups.push(g);
+   for(let gi=0;gi<groups.length;gi++){ const ents=[], q=groups[gi].slice();
+    const work=async()=>{ for(let f;(f=q.shift());){ try{ const r=await sb.storage.from(b).download(f.name); if(r.error||!r.data) throw r.error||new Error('vide'); const u=new Uint8Array(await r.data.arrayBuffer()); ents.push({name:f.name,blob:r.data,size:u.length,crc:crc32(u)}); }catch(e){ errs.push(b+'/'+f.name+' : '+(e&&e.message||e)); } done++; S.textContent='Documents : '+done+' / '+tot+' ('+BK_DOC[b]+')…'; } };
+    await Promise.all([work(),work(),work(),work()]);
+    ents.sort((x,y)=>x.name<y.name?-1:1);
+    if(gi===groups.length-1&&b===Object.keys(BK_DOC).filter(k=>all.some(f=>f.bucket_id===k)).pop()&&errs.length) ents.push((t=>{ const u=new TextEncoder().encode(t); return {name:'_ERREURS.txt',blob:new Blob([u]),size:u.length,crc:crc32(u)}; })('Fichiers non téléchargés :\r\n'+errs.join('\r\n')));
+    bkSave(bkZip(ents),'SAUVEGARDE_DOCUMENTS_'+stamp+'_'+BK_DOC[b]+(groups.length>1?'_partie'+(gi+1)+'-'+groups.length:'')+'.zip'); nZip++; } }
+  S.textContent='Terminé : '+(done-errs.length)+' documents dans '+nZip+' fichier'+(nZip>1?'s':'')+' ZIP'+(errs.length?' ('+errs.length+' non téléchargé'+(errs.length>1?'s':'')+', voir _ERREURS.txt)':'')+'.'; }
+ catch(e){ S.textContent='Erreur : '+(e&&e.message||e); }
+ finally{ bt.disabled=false; } }
+$('bkDocGo').addEventListener('click',bkDocRun);
 /* images de signature (data:) → pièces jointes intégrées (cid:), affichées par tous les clients de messagerie */
 function msInline(h){ const inl=[]; const html=h.replace(/src="data:(image\/[a-z+]+);base64,([^"]+)"/gi,(_,ct,b64)=>{ const id='sig'+inl.length+'@appstraps'; inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'signature'+inl.length+'.'+(ct.split('/')[1]||'png').replace('jpeg','jpg'),contentType:ct,contentBytes:b64,isInline:true,contentId:id}); return 'src="cid:'+id+'"'; }); return {html,inl}; }
 const mailSign=(ent,signer,entName)=>sigClean(ent&&ent.email_signature)?'<p>Bien à vous,</p><br>'+sigClean(ent.email_signature):'<p>Bien à vous,</p><p>'+esc(signer||entName||'')+(signer&&!entPhys(ent)?'<br>'+esc(entName):'')+'</p>';
