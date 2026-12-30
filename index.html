@@ -3143,7 +3143,7 @@ async function leasePdf(prev){
   doc.setFontSize(9); doc.setTextColor(185,190,196); doc.text('Paraphe du bailleur',W-8,150,{angle:90}); doc.text('Paraphe du preneur',W-8,235,{angle:90}); }
  return {blob:doc.output('blob'),name:docName({date:L.v.lease_signed_date||isoToday(),type:leaseDocType(L.v.lease_type),code:L.u.unit_code,names:nmNames((L.persons||[]).slice(0,1))})};
 }
-const lgHtml=()=>'<div class="f w" id="lgW"><label>Modèle de bail</label><div class="lgBtns"><button type="button" id="lgGo">Générer le bail…</button></div><small id="lgH"></small><span class="e" id="lgE" role="alert"></span></div>';
+const lgHtml=()=>'<div class="f w" id="lgW"><label>Modèle de bail</label><div class="lgBtns"><button type="button" id="lgGo" class="pri">Générer le bail…</button></div><small id="lgH"></small><span class="e" id="lgE" role="alert"></span></div>';
 function lgSync(){ if(!$('lgW')) return; const t=$('finLease').value, okT=!!LEASE_TPL[t]; $('lgGo').disabled=!okT;
  $('lgH').textContent=okT?'Ouvre une fenêtre de contrôle : aperçu (données de la fiche en rouge), données manquantes et téléchargement du bail en PDF.':t?'Le modèle pour « '+t+' » n’est pas encore disponible.':'Choisissez d’abord le type de bail.'; }
 function lgWire(){ if(!$('lgW')) return; lgSync(); $('finLease').addEventListener('change',lgSync);
