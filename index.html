@@ -810,9 +810,9 @@ function odErr(){ if(!$('odX')) return {}; const v=odVals(); let err='';
   if(!err&&x.cur_since&&!/^\d{4}-\d{2}-\d{2}$/.test(x.cur_since)) err='Personne '+(i+1)+' : date « Depuis le » invalide, utilisez JJ/MM/AAAA.'; });
  $('odErr').textContent=err; return err?{__od:err}:{}; }
 function odStarted(){ return !!$('odX')&&!odEmpty(odVals()); }
-function odDone(){ if(!$('odX')) return false; const v=odVals(), n=Math.max(1,Math.min(2,odPersons().length));
- if(!v.civil||v.adults==null||!(v.adults>0)||v.children==null||v.kids.some(k=>k.age==null||!k.sex)||!v.pets||(v.pets==='Oui'&&!v.pets_desc)) return false;
- return v.p.slice(0,n).every(x=>!!x.employer||Number.isFinite(x.income)&&x.income>0||Number.isFinite(x.allowance)&&x.allowance>0); }
+function odDone(){ if(!$('odX')) return false; const v=odVals();
+ /* obligatoires : état civil, nombre d'adultes et d'enfants, âge et sexe de chaque enfant, animaux (et lesquels si oui) ; le reste est facultatif */
+ return !!v.civil&&v.adults>0&&v.children!=null&&v.kids.every(k=>k.age!=null&&!!k.sex)&&!!v.pets&&(v.pets!=='Oui'||!!v.pets_desc); }
 /* ---------- Formulaire en ligne : le candidat complète lui-même son dossier ---------- */
 const cfDT=d=>{ const x=new Date(d); return isNaN(x)?'':x.toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit',year:'numeric'})+' à '+x.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'}); };
 let cfAuto=false;
@@ -3050,6 +3050,11 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
   if(!(mo?x.enterprise_number:x.national_number)) m.push([who,mo?'numéro d’entreprise (BCE)':'numéro national',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.nid')]);
   if(!mo&&!x.birth_place) m.push([who,'lieu de naissance',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.bp')]);
   if(!x.phone) m.push([who,'téléphone',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.ph')]); if(!x.email) m.push([who,'adresse e-mail',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.em')]); });
+ /* Autres Données : champs obligatoires (état civil, ménage, enfants, animaux) */
+ if($('odX')){ const o=odVals(), H='Ménage';
+  if(!o.civil) m.push([H,'état civil','#od_civil']); if(!(o.adults>0)) m.push([H,'nombre d’adultes','#od_adults']); if(o.children==null) m.push([H,'nombre d’enfants','#od_children']);
+  o.kids.forEach((k,i)=>{ if(k.age==null) m.push([H,'âge de l’enfant '+(i+1),()=>document.querySelector('#odKids [data-ka="'+i+'"]')]); if(!k.sex) m.push([H,'sexe de l’enfant '+(i+1),()=>document.querySelector('#odKids [data-ks="'+i+'"]')]); });
+  if(!o.pets) m.push([H,'animaux (oui ou non)','#od_pets']); else if(o.pets==='Oui'&&!o.pets_desc) m.push([H,'animaux : le(s)quel(s)','#od_pets_d']); }
  if(!v.move_in_date) m.push(['Bail','date d’entrée','#finDate']);
  if(!(v.rent_amount>0)) m.push(['Bail','montant du loyer','#finRent']);
  if(!v.lease_signed_place) m.push(['Bail','lieu de signature','#finSignAt']);
@@ -3249,7 +3254,7 @@ const blobB64=b=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=
 async function msDraft(tok,msg){ const r=await fetch('https://graph.microsoft.com/v1.0/me/messages',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(msg)});
  if(!r.ok){ let t=''; try{ t=(await r.json()).error.message; }catch(e){} throw new Error('Outlook a refusé le brouillon ('+r.status+(t?' : '+t:'')+').'); } return r.json(); }
 /* texte de l'e-mail du bail : rappel des informations manquantes qui concernent les preneurs */
-function lgMailBody(L,m){ const v=L.v, nm=(L.persons||[]).map(pName).filter(Boolean), who=new Set(nm), h=t=>esc(t);
+function lgMailBody(L,m){ const v=L.v, nm=(L.persons||[]).map(pName).filter(Boolean), who=new Set([...nm,'Ménage']), h=t=>esc(t);
  const miss=m.filter(x=>who.has(x[0])), rest=m.filter(x=>!who.has(x[0])), li=a=>'<ul>'+a.map(x=>'<li>'+h(x[0])+' : '+h(x[1])+'</li>').join('')+'</ul>';
  return '<p>Madame, Monsieur,</p><p>Veuillez trouver ci-joint le projet de bail ('+h(v.lease_type||'bail')+') pour le bien situé '+h(L.addr||L.u.unit_code||'')+(v.move_in_date?', avec une entrée prévue le '+h(dateIn(v.move_in_date)):'')+'.</p>'+
   '<p>Nous vous remercions de bien vouloir le relire et de nous faire part de vos éventuelles remarques.</p>'+
