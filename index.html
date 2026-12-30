@@ -259,7 +259,7 @@ main.band{padding-bottom:96px}
  </table>
  </section>
  <section class="blk dblk"><h2 class="blkh">Formulaires Candidats Reçus <span class="dCnt" id="cfCnt"></span></h2>
- <p class="dsub">Candidats qui ont rempli le formulaire en ligne : aux statuts « Nouveau » et « Visite planifiée », leurs données ; au statut « Dossier reçu », leurs données et leurs documents (vérifiez le dossier). La ligne disparaît quand le statut change.</p>
+ <p class="dsub">Candidats qui ont rempli le formulaire en ligne : au statut « Nouveau », leurs données ; au statut « Dossier reçu », leurs données et leurs documents (vérifiez le dossier). La ligne disparaît quand le statut change.</p>
  <table class="stack ixT">
   <thead id="cfHead"><tr><th class="thf"><button type="button" class="thb" data-k="d">Reçu le<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="u">Unité<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="c">Candidats<span class="ti"></span></button></th><th>Contenu</th><th></th></tr></thead>
   <tbody id="cfRows"></tbody>
@@ -2482,12 +2482,12 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
  $('rcRows').innerHTML=R.length?R.map(t=>{ const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, lab=RC_OF[u.unit_type];
    return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(t.move_in_date))+(t.move_in_date<td?' <span class="ixLate">entré</span>':t.move_in_date===td?' <span class="vpToday">aujourd’hui</span>':'')+'</td><td>'+(lab?esc(lab):'<span class="ixMiss">Modèle à venir ('+esc(u.unit_type||'type ?')+')</span>')+'</td><td><button type="button" class="pri rcGo" data-t="'+esc(t.id)+'">Préparer</button></td></tr>'; }).join('')
   :'<tr><td colspan="5" class="ixNone">Aucun récapitulatif à envoyer pour le moment.</td></tr>';
- const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&(r.status==='Dossier reçu'||cfEarly(r.status)));
+ const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&(r.status==='Dossier reçu'||r.status==='Nouveau'));
  { const k=cfSort.k, d=cfSort.d, key=r=>k==='d'?String(r.form_submitted_at||''):k==='u'?unitCodeOf(r):candLabel(r);
    F.sort((x,y)=>d*key(x).localeCompare(key(y),'fr',{numeric:true,sensitivity:'base'})||String(y.form_submitted_at).localeCompare(String(x.form_submitted_at)));
    document.querySelectorAll('#cfHead .thb').forEach(b=>{ const on=b.dataset.k===k; b.classList.toggle('on',on); b.title='Trier par '+b.firstChild.textContent.toLowerCase(); b.setAttribute('aria-sort',on?(d>0?'ascending':'descending'):'none'); b.querySelector('.ti').textContent=on?(d>0?' ↑':' ↓'):' ↕'; }); }
  $('cfCnt').textContent=F.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+F.length+'</b><span>formulaire'+(F.length>1?'s':'')+' reçu'+(F.length>1?'s':'')+'</span></div>');
- $('cfRows').innerHTML=F.map(r=>'<tr><td>'+esc(cfDT(r.form_submitted_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+(cfEarly(r.status)?'Données':'Données et documents')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join('');
+ $('cfRows').innerHTML=F.map(r=>'<tr><td>'+esc(cfDT(r.form_submitted_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+(r.status==='Nouveau'?'Données':'Données et documents')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join('');
  const vDone=r=>{ if(!r.visit_date) return false; if(!r.visit_time) return r.visit_date<td; const d=new Date(r.visit_date+'T'+String(r.visit_time).slice(0,5)+':00'); return !isNaN(d)&&Date.now()>=d.getTime()+30*60000; };
  const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée'&&!vDone(r)).sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
  $('vpCnt').textContent=V.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+V.length+'</b><span>visite'+(V.length>1?'s':'')+' planifiée'+(V.length>1?'s':'')+'</span></div>');
