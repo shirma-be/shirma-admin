@@ -1,0 +1,30 @@
+{
+"kind": "letter",
+"mail": 1,
+"form": 1,
+"greet": "Bonjour,",
+"title": "Formulaire 1 – Nouveau candidat",
+"subject": "Votre demande – Réf. {{unit}}",
+"attach": [],
+"source": "2026.12.30_TEXTE_FORMULAIRE_1 (fourni le 30.12.2026)",
+"paras": [
+{
+"r": "Nous vous remercions de votre intérêt pour le bien situé {{addr}}."
+},
+{
+"r": "Référence : {{unit}}"
+},
+{
+"r": "Pour demander des renseignements, une visite ou introduire votre candidature, nous vous invitons à compléter vos coordonnées via le formulaire sécurisé ci-dessous :"
+},
+{
+"r": "{{lien}}"
+},
+{
+"r": "Nous pourrons ensuite vous contacter pour répondre à vos questions ou organiser une visite."
+},
+{
+"r": "Ce lien vous est personnel et reste valable 30 jours."
+}
+]
+}
