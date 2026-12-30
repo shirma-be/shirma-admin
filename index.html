@@ -3052,6 +3052,9 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
   if(!pName(x)) m.push([who,mo?'nom de la société':'nom et prénom',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.'+(mo?'cn':'ln'))]);
   if(!(mo?x.enterprise_number:x.national_number)) m.push([who,mo?'numéro d’entreprise (BCE)':'numéro national',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.nid')]);
   if(!mo&&!x.birth_place) m.push([who,'lieu de naissance',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.bp')]);
+  { const q=c=>()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector(c); /* adresse actuelle du preneur */
+   if(!x.street) m.push([who,'rue de l’adresse',q('.ast')]); if(!x.street_number) m.push([who,'numéro de l’adresse',q('.anr')]);
+   if(!x.postal_code) m.push([who,'code postal',q('.apc')]); if(!x.city) m.push([who,'localité',q('.aci')]); }
   if(!x.phone) m.push([who,'téléphone',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.ph')]); if(!x.email) m.push([who,'adresse e-mail',()=>document.querySelectorAll('#cpList .cp')[i]?.querySelector('.em')]); });
  /* Autres Données : champs obligatoires (état civil, ménage, enfants, animaux) */
  if($('odX')){ const o=odVals(), H='Ménage';
