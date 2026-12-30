@@ -725,7 +725,7 @@ function renderCandPersons(r){
 /* ---------- Bloc « Autres Données » : état civil, ménage, emploi, revenus et logement actuel ---------- */
 const OD_CIVIL=['Marié(s)','Lié(s) par une déclaration de cohabitation légale','Autre'];
 const OD_PK=['employer','income','allowance','cur_addr','cur_since','landlord'];
-function odUI(r){
+function odUI(r,who){
  const d=(r&&r.other_data)||{}, pp=d.p||[];
  const opt=(list,v)=>'<option value="">—</option>'+list.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('');
  const inp=(id,v,ex)=>'<input id="'+id+'" value="'+esc(v==null?'':String(v))+'"'+(ex||'')+'>';
@@ -747,7 +747,7 @@ function odUI(r){
    +'<label class="w">Âge(s) des enfants'+inp('od_ages',d.ages,' maxlength="120" placeholder="ex. 4, 7 et 12 ans"')+'</label>'
    +'<label>Animaux<select id="od_pets">'+opt(['Oui','Non'],d.pets)+'</select></label>'
    +'<label>Si oui, le(s)quel(s)'+inp('od_pets_d',d.pets_desc,' maxlength="120"')+'</label></div></div>'
-  +'<div class="cpH" style="margin:4px 0 2px"><b>Emploi, revenus et logement actuel</b></div><p class="s odHint" style="margin:0 0 8px">Joignez les preuves de revenus et d’allocations dans le bloc Candidats.</p>'
+  +'<div class="cpH" style="margin:4px 0 2px"><b>Emploi, revenus et logement actuel</b></div><p class="s odHint" style="margin:0 0 8px">Joignez les preuves de revenus et d’allocations dans le bloc '+(who||'Candidats')+'.</p>'
   +per(0)+per(1)+'<span class="e" id="odErr" role="alert"></span></section>');
  const X=$('odX');
  X.addEventListener('input',e=>{ const t=e.target;
@@ -892,7 +892,7 @@ function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$
  const paste=e=>{ const cd=e.clipboardData; if(!cd) return; const t=cd.getData('text/html')||cd.getData('text/plain'); if(!t) return; e.preventDefault(); apply(t); };
  z.addEventListener('paste',paste); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('imwI').click(); } });
 }
-function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
+function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); odUI(r,'Locataires'); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
 /* ---------- Lecture d'un bail scanné (OCR) : repérage des données ---------- */
 const MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
 const deacc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1460,12 +1460,12 @@ const MODULES=[
   intro:'',
   search:'Rechercher : nom, prénom, société, email, téléphone ou unité',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')), defSort:0,
-  more:['candidate_id','notice_post_date','indexation_type','indexation_reduction','recap_sent_at',...BAIL_COLS,'charges_not_applicable',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name']),...NA_COLS],
+  more:['candidate_id','other_data','notice_post_date','indexation_type','indexation_reduction','recap_sent_at',...BAIL_COLS,'charges_not_applicable',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name']),...NA_COLS],
   fields:[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
-  validate:()=>tenErr(), vdep:[],
-  extra:{render:renderTenPersons, row:()=>({...finRow(),...chgRow()}), after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveCharges(id); await saveLease(id); await saveEdl(id,'in'); await saveEdl(id,'out'); return await ocrApplyUnit(); }},
+  validate:()=>({...tenErr(),...odErr()}), vdep:[],
+  extra:{render:renderTenPersons, row:()=>({...finRow(),...chgRow(),...odRow()}), after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveCharges(id); await saveLease(id); await saveEdl(id,'in'); await saveEdl(id,'out'); return await ocrApplyUnit(); }},
   onDelete:async r=>{ const f=TEN_DOCS.map(d=>r[d.col]).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f);
    try{ const ph=ok(await sb.from('tenant_entry_photo').select('path,thumb').eq('tenant_id',r.id)); if(ph.length) await sb.storage.from(EDL_BUCKET).remove(ph.flatMap(x=>[x.path,x.thumb])); }catch(e){} },
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
@@ -2420,7 +2420,7 @@ function blockDone(blk){
 }
 /* blocs facultatifs (ne comptent pas pour « Complet ») : bleus tant qu'ils sont vides ; un bloc facultatif commencé mais incomplet
    passe en rouge, comme les blocs obligatoires incomplets */
-const BLK_OPT={locataires:['idxX','renonX','edlOX','ocrX'],unites:['planX'],immeubles:['notX'],candidats:['visitX','odX','chgX','bailX','ocrX']};
+const BLK_OPT={locataires:['odX','idxX','renonX','edlOX','ocrX'],unites:['planX'],immeubles:['notX'],candidats:['visitX','odX','chgX','bailX','ocrX']};
 const docOn=k=>{ const st=docSt[k]; return !!st&&(!!st.new||(!!st.cur&&!st.drop)); };
 function blockStarted(blk){ try{
  if(blk.id==='renonX') return !!$('renonDate').value.trim()||['renon','renonEnv'].some(docOn);
