@@ -2803,7 +2803,7 @@ function leaseData(){
    annexe 1 (note explicative du Gouvernement wallon) dans modeles/annexe1-bail-habitation-wallonie.json ; {{clé}} = donnée de la fiche (en rouge dans l'aperçu) */
 const FM_JSON={'Formulaire 1 – Nouveau candidat':'modeles/formulaire-1.json','Formulaire 2 – Après la visite':'modeles/formulaire-2.json'};
 const LM_JSON={'E-mail d’envoi du bail':'modeles/envoi-bail.json'};
-const LM_PH={noms:'prénom et nom des preneurs (« Mathieu Straps et Anne Dupont »)',ref:'référence de l’unité (IP-U)',addr:'adresse du bien',entree:'date d’entrée',limite:'date limite pour répondre (7 jours après la préparation de l’e-mail)',manque:'liste des informations qui manquent aux preneurs (seule sur sa ligne ; omise avec le titre qui la précède quand rien ne manque)',complete:'liste des éléments que vous compléterez vous-mêmes (même règle)'};
+const LM_PH={noms:'prénom et nom des preneurs (« Mathieu Straps et Anne Dupont »)',ref:'référence de l’unité (IP-U)',addr:'adresse du bien',entree:'date d’entrée',caution:'nom du compte de la garantie (fiche de l’unité, bloc Finance « Nom du Compte Caution »)',manque:'liste des informations qui manquent aux preneurs (seule sur sa ligne ; omise avec le titre qui la précède quand rien ne manque)',complete:'liste des éléments que vous compléterez vous-mêmes (même règle)'};
 const FM_PH={unit:'référence de l’unité (code, par exemple 25_VIGNES.ETA2)',addr:'adresse du bien (rue et numéro, code postal et ville)',lien:'lien « Compléter mon dossier », suivi du QR code (à mettre seul sur sa ligne)'};
 const tplEditable=f=>Object.values(LEASE_JSON).includes(f)||Object.values(IX_JSON).includes(f)||Object.values(RC_JSON).includes(f)||Object.values(FM_JSON).includes(f)||Object.values(LM_JSON).includes(f);
 const tplJson={}, tplOrig=f=>fetch(f,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('Modèle introuvable ('+f+').'); return r.json(); });
@@ -3261,8 +3261,8 @@ function lgMailBody(L,m,D){ const v=L.v, nm=(L.persons||[]).map(pName).filter(Bo
  const miss=m.filter(x=>who.has(x[0])), rest=m.filter(x=>!who.has(x[0])), li=a=>'<ul style="margin:4px 0 8px">'+a.map(x=>'<li>'+h(x[0])+' : '+h(x[1])+'</li>').join('')+'</ul>';
  /* noms des preneurs : « Prénom Nom » (société : son nom) */
  const pn=x=>x.person_type==='morale'?(x.company_name||''):[capName(x.first_name||''),capName(x.last_name||'')].filter(Boolean).join(' '), names=(L.persons||[]).map(pn).filter(Boolean);
- const noms=names.length>1?names.slice(0,-1).join(', ')+' et '+names[names.length-1]:(names[0]||'Madame, Monsieur'), lim=new Date(Date.now()+7*864e5);
- const val={noms,ref:L.u.unit_code||'…',addr:L.addr||'…',entree:v.move_in_date?dateIn(v.move_in_date):'…',limite:lim.toLocaleDateString('fr-BE',{day:'numeric',month:'long',year:'numeric'})};
+ const noms=names.length>1?names.slice(0,-1).join(', ')+' et '+names[names.length-1]:(names[0]||'Madame, Monsieur');
+ const val={noms,ref:L.u.unit_code||'…',addr:L.addr||'…',entree:v.move_in_date?dateIn(v.move_in_date):'…',caution:L.depName||'…'};
  const lists={manque:miss,complete:rest}, dep=!v.no_deposit&&v.deposit_amount>0;
  const runs=t=>{ let b=0, o=''; for(const z of String(t).split(/(\*\*|\{\{\w+\}\})/)){ if(!z) continue; if(z==='**'){ b^=1; continue; } const mm=/^\{\{(\w+)\}\}$/.exec(z); let x=mm?h(val[mm[1]]??'…'):h(z); if(b) x='<b>'+x+'</b>'; o+=x; } return o; };
  const out=[]; let ul=false;
