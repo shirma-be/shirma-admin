@@ -19,6 +19,10 @@ main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 .card h3{margin:18px 0 8px;font-size:15px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .intro{margin:0 0 4px;color:var(--mute)}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+/* champs alignés même quand un libellé passe sur deux lignes : le libellé prend la hauteur libre, les champs restent sur la même ligne */
+.g>label{display:grid;grid-template-rows:1fr auto auto;align-content:stretch}
+.g>label>span:first-child{align-self:start}
+.g>label>input,.g>label>select{height:46px;box-sizing:border-box}
 .g .w{grid-column:1/-1}
 .g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px 14px}
 @media (max-width:560px){.g,.g3{grid-template-columns:1fr}}
