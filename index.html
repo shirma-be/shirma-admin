@@ -735,12 +735,13 @@ function renderCandPersons(r){
  const mode=personsUI(r?personsOf(r.id):[],'Candidats',candEarly); renderCandLease(r);
  $('extra').insertAdjacentHTML('afterbegin','<section class="blk" id="visitX"><h3 class="blkh">Visite</h3></section>');
  for(const k of ['visit_date','visit_time','visit_agent_id']) $('visitX').append($('f_'+k).closest('.f'));
- $('visitX').insertAdjacentHTML('beforeend','<div class="f w"><button type="button" id="visitIcs" class="pri" disabled>Ajouter à Outlook</button> <span class="s" id="visitIcsH"></span></div>'+(r&&r.id?'<div class="f w"><button type="button" id="visitCancel" class="lnk dl">Annuler la visite</button></div>':''));
- if($('visitCancel')) $('visitCancel').addEventListener('click',()=>{ if(!confirm('Annuler la visite ? La date, l’heure et la personne qui fait la visite seront effacées, et la candidature repassera au statut « Nouveau ». Pensez à supprimer aussi le rendez-vous dans Outlook.')) return;
+ $('visitX').insertAdjacentHTML('beforeend','<div class="f w"><button type="button" id="visitIcs" class="pri" disabled>'+(r&&r.visit_event_id?'Mettre à jour dans Outlook':'Ajouter à Outlook')+'</button> <span class="s" id="visitIcsH"></span></div>'+(r&&r.id?'<div class="f w"><button type="button" id="visitCancel" class="lnk dl">Annuler la visite</button></div>':''));
+ if($('visitCancel')) $('visitCancel').addEventListener('click',async()=>{ if(!confirm('Annuler la visite ? La date, l’heure et la personne qui fait la visite seront effacées, et la candidature repassera au statut « Nouveau ». '+(r.visit_event_id?'Le rendez-vous sera aussi effacé du calendrier Outlook.':''))) return;
+  if(r.visit_event_id){ const bt=$('visitCancel'); bt.disabled=true; bt.textContent='Suppression dans Outlook…'; try{ await visitCalDel(r); }catch(err){ bt.disabled=false; bt.textContent='Annuler la visite'; $('visitIcsH').textContent=msErr(err).replace('Impossible de créer le brouillon','Impossible d’effacer le rendez-vous dans Outlook'); return; } }
   $('f_visit_date').value=''; $('f_visit_time').value=''; $('f_visit_agent_id').value=''; $('f_status').value='Nouveau'; $('f_status').dispatchEvent(new Event('change')); icsOn(); $('fm').requestSubmit(); });
- const icsOn=()=>{ const okv=!!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value; $('visitIcs').disabled=!okv; $('visitIcsH').textContent=okv?'Télécharge le rendez-vous : ouvrez le fichier pour l’ajouter au calendrier Outlook.':'Remplissez la date, l’heure et la personne qui fait la visite.'; };
+ const icsOn=()=>{ const okv=!!dateIso($('f_visit_date').value.trim())&&!!$('f_visit_time').value&&!!$('f_visit_agent_id').value; $('visitIcs').disabled=!okv||!(r&&r.id); $('visitIcsH').textContent=!(r&&r.id)?'Enregistrez d’abord la candidature, puis ajoutez la visite à Outlook.':okv?(r.visit_event_id?'La visite est dans le calendrier Outlook ; après un changement de date, d’heure ou de personne, cliquez pour le mettre à jour.':'Crée le rendez-vous directement dans votre calendrier Outlook.'):'Remplissez la date, l’heure et la personne qui fait la visite.'; };
  for(const k of ['visit_date','visit_time','visit_agent_id']) for(const ev of ['input','change']) $('f_'+k).addEventListener(ev,icsOn); icsOn(); setTimeout(icsOn,0);
- $('visitIcs').addEventListener('click',()=>visitIcs({id:r&&r.id,date:dateIso($('f_visit_date').value.trim()),time:$('f_visit_time').value,agent_id:$('f_visit_agent_id').value,unit_id:$('f_unit_id')?.value||(r&&r.unit_id),label:candLabel(r),phones:candPhones(r&&r.id)}));
+ $('visitIcs').addEventListener('click',()=>visitCal({btn:$('visitIcs'),hint:$('visitIcsH'),id:r&&r.id,date:dateIso($('f_visit_date').value.trim()),time:$('f_visit_time').value,agent_id:$('f_visit_agent_id').value,unit_id:$('f_unit_id')?.value||(r&&r.unit_id),label:candLabel(r),phones:candPhones(r&&r.id)}));
  $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
  odUI(r);
  if(!(r&&r.id)) imwUI(); cfUI(r);
@@ -1321,19 +1322,28 @@ async function saveEdl(id,k){
  for(const x of st.add){ URL.revokeObjectURL(x.url); URL.revokeObjectURL(x.big); } edlSt[k]=edlNew();
 }
 /* invitation Outlook (.ics) d'une visite : même UID pour une candidature, Outlook met donc à jour le rendez-vous s'il est réimporté */
-function visitIcs(v){ const u=(data.unites||[]).find(x=>x.id===v.unit_id)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{};
- const ag=(data.agents||[]).find(a=>a.id===v.agent_id), [h,mi]=String(v.time).split(':').map(Number), d=v.date.replace(/-/g,''), p2=n=>String(n).padStart(2,'0');
- const end=new Date(Date.UTC(2000,0,1,h,mi+30)), st=d+'T'+p2(h)+p2(mi)+'00', en=d+'T'+p2(end.getUTCHours())+p2(end.getUTCMinutes())+'00';
+/* ---------- Visite : rendez-vous créé directement dans le calendrier Outlook (Microsoft Graph), effacé si la visite est annulée ---------- */
+const GRAPH='https://graph.microsoft.com/v1.0/me/events';
+function visitEvent(v){ const u=(data.unites||[]).find(x=>x.id===v.unit_id)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{};
+ const ag=(data.agents||[]).find(a=>a.id===v.agent_id), [h,mi]=String(v.time).split(':').map(Number), p2=n=>String(n).padStart(2,'0'), end=new Date(Date.UTC(2000,0,1,h,mi+30));
  const addr=[[b.street,[b.street_number,u.unit_number].filter(Boolean).join('/')].filter(Boolean).join(' '),[b.postal_code,b.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
- const tx=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
- const fold=l=>{ const o=[]; let x=l; while(x.length>73){ o.push(x.slice(0,73)); x=' '+x.slice(73); } o.push(x); return o.join('\r\n'); };
- const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
  const desc=['Visite de '+(u.unit_code||'l’unité'),'Candidats : '+v.label,...(v.phones&&v.phones.length?['Téléphone : '+v.phones.join(', ')]:[]),'Visite par : '+(ag?agName(ag):'—')].join('\n');
- const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AppStraps Admin//Visites//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH',
-  'BEGIN:VTIMEZONE','TZID:Europe/Brussels','BEGIN:STANDARD','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU','TZOFFSETFROM:+0200','TZOFFSETTO:+0100','TZNAME:CET','END:STANDARD','BEGIN:DAYLIGHT','DTSTART:19700329T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','TZNAME:CEST','END:DAYLIGHT','END:VTIMEZONE',
-  'BEGIN:VEVENT','UID:visite-'+(v.id||now)+'@shirma-admin','DTSTAMP:'+now,'SEQUENCE:'+Math.floor(Date.now()/1000),'DTSTART;TZID=Europe/Brussels:'+st,'DTEND;TZID=Europe/Brussels:'+en,
-  'SUMMARY:'+tx('Visite '+(u.unit_code||'')+' – '+v.label),...(addr?['LOCATION:'+tx(addr)]:[]),'DESCRIPTION:'+tx(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx('Visite '+(u.unit_code||'')),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR'];
- const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([L.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download='VISITE_'+(u.unit_code||'UNITE').replace(/[^\w.-]+/g,'_')+'_'+v.date+'.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+ return {subject:'Visite '+(u.unit_code||'')+' – '+v.label,body:{contentType:'Text',content:desc},start:{dateTime:v.date+'T'+p2(h)+':'+p2(mi)+':00',timeZone:'Romance Standard Time'},end:{dateTime:v.date+'T'+p2(end.getUTCHours())+':'+p2(end.getUTCMinutes())+':00',timeZone:'Romance Standard Time'},
+  ...(addr?{location:{displayName:addr}}:{}),isReminderOn:true,reminderMinutesBeforeStart:60,showAs:'busy'}; }
+async function visitCal(v){ const bt=v.btn, bl=bt&&bt.textContent; if(bt){ bt.disabled=true; bt.textContent='Connexion à Outlook…'; }
+ try{ const tok=await msToken(CAL_SCOPES), H={Authorization:'Bearer '+tok,'Content-Type':'application/json'}, c=(data.candidats||[]).find(x=>x.id===v.id)||{}, ev=visitEvent(v);
+  let r=null; if(c.visit_event_id){ r=await fetch(GRAPH+'/'+encodeURIComponent(c.visit_event_id),{method:'PATCH',headers:H,body:JSON.stringify(ev)}); if(r.status===404) r=null; }
+  const upd=!!r; if(!r) r=await fetch(GRAPH,{method:'POST',headers:H,body:JSON.stringify(ev)});
+  if(!r.ok){ const t=await r.text().catch(()=>''); throw new Error(r.status===403?'Outlook refuse l’accès au calendrier : l’autorisation « Calendars.ReadWrite » doit être ajoutée à l’application dans Microsoft Entra.':'Outlook a répondu '+r.status+(t?' ('+t.slice(0,120)+')':'')); }
+  const j=await r.json(); if(v.id&&j.id!==c.visit_event_id){ ok(await sb.from('tenant_candidate').update({visit_event_id:j.id}).eq('id',v.id)); c.visit_event_id=j.id; if(cur&&cur.id===v.id) cur.visit_event_id=j.id; }
+  const m=upd?'Rendez-vous mis à jour dans le calendrier Outlook.':'Rendez-vous ajouté au calendrier Outlook.'; if(v.hint) v.hint.innerHTML=esc(m)+(j.webLink?' <a href="'+esc(j.webLink)+'" target="_blank" rel="noopener">Ouvrir dans Outlook</a>':''); else toast(m,5000);
+  if(bt) bl&&(bt.textContent='Mettre à jour dans Outlook'); return true; }
+ catch(err){ const m=msErr(err).replace('Impossible de créer le brouillon','Impossible d’ajouter la visite à Outlook'); if(v.hint) v.hint.textContent=m; else toast(m,8000); if(bt) bt.textContent=bl; return false; }
+ finally{ if(bt) bt.disabled=false; } }
+async function visitCalDel(c){ if(!c||!c.visit_event_id) return; const tok=await msToken(CAL_SCOPES);
+ const r=await fetch(GRAPH+'/'+encodeURIComponent(c.visit_event_id),{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
+ if(!r.ok&&r.status!==404) throw new Error(r.status===403?'Outlook refuse l’accès au calendrier : l’autorisation « Calendars.ReadWrite » doit être ajoutée à l’application dans Microsoft Entra.':'Outlook a répondu '+r.status);
+ ok(await sb.from('tenant_candidate').update({visit_event_id:null}).eq('id',c.id)); c.visit_event_id=null; const d=(data.candidats||[]).find(x=>x.id===c.id); if(d) d.visit_event_id=null; }
 const candPhones=id=>(id?personsOf(id):[]).map(x=>x.phone||'').filter(Boolean);
 function visitShow(){ const off=candNew(); for(const k of ['visit_date','visit_time','visit_agent_id']){ const f=$('f_'+k)?.closest('.f'); if(f) f.hidden=off; } if($('visitX')) $('visitX').hidden=off; }
 function visitErr(){
@@ -1483,7 +1493,7 @@ const MODULES=[
    {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
   validate:()=>({...visitErr(),...candErr(),...finErr(),...chgErr(),...odErr()}), vdep:[],
-  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name','form_sent_at','form_submitted_at','form_expires_at','other_data'],
+  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name','form_sent_at','form_submitted_at','form_expires_at','other_data','visit_event_id'],
   extra:{render:renderCandPersons, row:()=>({...finRow(),...chgRow(),...odRow()}), after:saveCandPersons},
   cols:[['Candidats',r=>'<span class="candc">'+nb(r,candFirst(r),CAND_CLS[r.status]||'','Statut : '+(r.status||'—')+' · cliquer pour modifier')+impDot(r.impression)+'</span>'],
    ['Contact',r=>personsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
@@ -3251,14 +3261,14 @@ function lgOpen(){ let d=$('lgBox'); if(!d){ document.body.insertAdjacentHTML('b
 /* ---------- Outlook (Microsoft 365) : brouillon avec le bail en pièce jointe ----------
    Autorisation déléguée Mail.ReadWrite seulement (pas Mail.Send) : l'application crée un BROUILLON dans la boîte de l'utilisateur connecté ;
    l'e-mail ne part que quand il clique « Envoyer » dans Outlook. clientId / tenant : inscription « AppStraps Admin » dans Entra ID (non secrets). */
-const MS_CFG={clientId:'3f3bd86f-400e-4d99-94fb-b9c91d9cdd95',tenant:'7a60caaf-506a-4ccc-b879-388bdf903b12'}, MS_SCOPES=['Mail.ReadWrite'];
+const MS_CFG={clientId:'3f3bd86f-400e-4d99-94fb-b9c91d9cdd95',tenant:'7a60caaf-506a-4ccc-b879-388bdf903b12'}, MS_SCOPES=['Mail.ReadWrite'], CAL_SCOPES=['Calendars.ReadWrite'];
 let msalApp=null;
 function msalLib(){ return window.msal?Promise.resolve(window.msal):new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='vendor/msal/msal-browser.min.js'; sc.onload=()=>window.msal?res(window.msal):rej(new Error('msal')); sc.onerror=()=>rej(new Error('Impossible de charger la connexion Microsoft.')); document.head.append(sc); }); }
-async function msToken(){ if(!MS_CFG.clientId) throw new Error('La liaison avec Outlook n’est pas encore configurée (inscription de l’application dans Microsoft 365 à faire).');
+async function msToken(sc=MS_SCOPES){ if(!MS_CFG.clientId) throw new Error('La liaison avec Outlook n’est pas encore configurée (inscription de l’application dans Microsoft 365 à faire).');
  const M=await msalLib(); if(!msalApp){ msalApp=new M.PublicClientApplication({auth:{clientId:MS_CFG.clientId,authority:'https://login.microsoftonline.com/'+(MS_CFG.tenant||'organizations'),redirectUri:location.origin+'/msal-redirect.html'},cache:{cacheLocation:'localStorage'}}); await msalApp.initialize(); }
  const acc=msalApp.getAllAccounts()[0];
- if(acc){ try{ return (await msalApp.acquireTokenSilent({scopes:MS_SCOPES,account:acc})).accessToken; }catch(e){} }
- return (await msalApp.acquireTokenPopup({scopes:MS_SCOPES,prompt:acc?undefined:'select_account'})).accessToken; }
+ if(acc){ try{ return (await msalApp.acquireTokenSilent({scopes:sc,account:acc})).accessToken; }catch(e){} }
+ return (await msalApp.acquireTokenPopup({scopes:sc,prompt:acc?undefined:'select_account'})).accessToken; }
 const blobB64=b=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(b); });
 async function msDraft(tok,msg){ const r=await fetch('https://graph.microsoft.com/v1.0/me/messages',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(msg)});
  if(!r.ok){ let t=''; try{ t=(await r.json()).error.message; }catch(e){} throw new Error('Outlook a refusé le brouillon ('+r.status+(t?' : '+t:'')+').'); } return r.json(); }
@@ -3346,7 +3356,7 @@ document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.ma
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ln, .cp input.rln, .cp input.fn, .cp input.rfn')) return; const v=el.value, u=/fn$/.test(el.className.split(' ')[0])?v.replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr')):v.toLocaleUpperCase('fr'); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
 $('cfHead').addEventListener('click',e=>{ const b=e.target.closest('.thb'); if(!b) return; const k=b.dataset.k; cfSort=cfSort.k===k?{k,d:-cfSort.d}:{k,d:k==='d'?-1:1}; renderDash(); });
 $('cfRows').addEventListener('click',e=>{ const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
-$('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitIcs({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
+$('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitCal({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('veRows').addEventListener('click',async e=>{ const b=e.target.closest('.veGo,.veNo'); if(!b||b.disabled) return; const r=(data.candidats||[]).find(x=>x.id===b.dataset.c); if(!r) return; const go=b.classList.contains('veGo');
  if(!go&&!confirm('Refuser la candidature de '+candLabel(r)+' ? Son statut passera en « Refusé ».')) return;
  const st=go?'Dossier en cours':'Refusé'; b.closest('tr').querySelectorAll('button').forEach(x=>x.disabled=true);
