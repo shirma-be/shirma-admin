@@ -32,3 +32,10 @@
   for = "/vendor/pdfjs/*"
   [headers.values]
     Content-Type = "text/javascript; charset=utf-8"
+
+# Ancienne adresse : tout renvoyer vers l'adresse principale admin.straps.be (chemin et paramètres conservés)
+[[redirects]]
+  from = "https://shirma-admin.netlify.app/*"
+  to = "https://admin.straps.be/:splat"
+  status = 301
+  force = true
