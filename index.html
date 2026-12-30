@@ -715,7 +715,7 @@ function cfUI(r){ const f=$('f_notes')&&$('f_notes').closest('.f'); if(!f) retur
 async function cfSaveUnit(id){ const v=$('f_unit_id')&&$('f_unit_id').value; if(!v){ $('cfE').textContent='Choisissez d’abord l’unité souhaitée.'; return false; }
  const r=(data.candidats||[]).find(x=>x.id===id); if(r&&r.unit_id===v) return true;
  try{ ok(await sb.from('tenant_candidate').update({unit_id:v}).eq('id',id)); if(r) r.unit_id=v; return true; }catch(e){ $('cfE').textContent='Impossible d’enregistrer l’unité : '+(e&&e.message||e); return false; } }
-async function cfLink(id){ const t=ok(await sb.rpc('cand_form_link',{p_candidate:id})); const r=(data.candidats||[]).find(x=>x.id===id); if(r){ r.form_sent_at=new Date().toISOString(); r.form_submitted_at=null; r.form_expires_at=new Date(Date.now()+30*864e5).toISOString(); } return location.origin+'/candidat.html?t='+t; }
+async function cfLink(id){ const t=ok(await sb.rpc('cand_form_link',{p_candidate:id})); const r=(data.candidats||[]).find(x=>x.id===id); if(cur&&cur.id===id) cur.form_submitted_at=null; if(r){ r.form_sent_at=new Date().toISOString(); r.form_submitted_at=null; r.form_expires_at=new Date(Date.now()+30*864e5).toISOString(); } return location.origin+'/candidat.html?t='+t; }
 let qrLoad=null;
 function qrPng(url){ if(!qrLoad) qrLoad=new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='vendor/qrcode/qrcode.js'; sc.onload=()=>window.qrcode?ok(window.qrcode):ko(new Error('qr')); sc.onerror=()=>{ qrLoad=null; ko(new Error('qr')); }; document.head.appendChild(sc); });
  return qrLoad.then(qrcode=>{ const q=qrcode(0,'M'); q.addData(url); q.make(); const n=q.getModuleCount(), m=4, c=6, cv=document.createElement('canvas'); cv.width=cv.height=(n+2*m)*c; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.fillStyle='#000';
@@ -2277,7 +2277,7 @@ function buildForm(m){
 }
 let cardMod=null;
 function openCard(r,m0,pre){
- if(!mod) return; const m=m0||mod; cardMod=m; cur=r||null; buildForm(m);
+ if(!mod) return; $('staleB')&&$('staleB').remove(); const m=m0||mod; cardMod=m; cur=r||null; buildForm(m);
  $('cf').hidden=true; $('ct').textContent=r?'Modifier : '+label(m)(r):m.add; $('dl').hidden=!r;
  for(const f of m.fields){const el=$('f_'+f.k); const v=r?r[f.k]:(pre&&pre[f.k]!=null?pre[f.k]:f.def);
   if(f.opts) el.value=f.set?(r?f.set(r):''):(v||'');
@@ -2370,8 +2370,11 @@ function readForm(m){
  for(const f of m.fields) if(!f.ro) $('f_'+f.k).parentElement.querySelector('.e').textContent=bad[f.k]||'';
  return Object.keys(bad).length?null:v;
 }
+function staleShow(){ if($('staleB')) return; const f=$('sv').closest('form')||$('extra').parentNode; f.insertAdjacentHTML('afterbegin','<div id="staleB" role="alert" style="margin:0 0 14px;padding:12px 14px;border:1px solid #e8a33a;background:#fff4e0;border-radius:10px;font-size:14px;line-height:1.45"><b>Le candidat vient de remplir le formulaire en ligne.</b> Cette fiche affiche encore les anciennes données : si vous enregistrez maintenant, ses modifications seront effacées. <button type="button" class="pri" id="staleR" style="margin-top:8px;display:block">Recharger la fiche avec ses données</button></div>'); $('staleR').addEventListener('click',()=>{ const r=(data.candidats||[]).find(x=>x.id===cur.id); if(r) openCard(r,cardMod); }); f.scrollTop=0; $('staleB').scrollIntoView({block:'nearest'}); }
+function staleCheck(){ if(!cur||!cur.id||!cardMod||cardMod.id!=='candidats'||!document.body.classList.contains('open')) return; const r=(data.candidats||[]).find(x=>x.id===cur.id); if(r&&(r.form_submitted_at||null)!==(cur.form_submitted_at||null)) staleShow(); }
 async function save(ev){
  ev.preventDefault(); if(busy||!cardMod) return; const m=cardMod;
+ if(m.id==='candidats'&&cur&&cur.id){ try{ const fr=ok(await sb.from('tenant_candidate').select('form_submitted_at').eq('id',cur.id).single()); if(fr&&(fr.form_submitted_at||null)!==(cur.form_submitted_at||null)){ const r=(data.candidats||[]).find(x=>x.id===cur.id); if(r) r.form_submitted_at=fr.form_submitted_at; await loadCandPersons().catch(()=>{}); staleShow(); return; } }catch(e){} }
  const v=readForm(m); if(!v){ openErrBlocks(); return; }
  const row={}; for(const f of m.fields){ if(f.ro) continue; if(f.get) Object.assign(row,f.get(v[f.k])); else row[f.k]=v[f.k]; }
  if(m.extra?.row) Object.assign(row,m.extra.row());
@@ -2934,7 +2937,7 @@ let goAfter=null;
 /* données rechargées au retour sur l'onglet, et toutes les 30 secondes quand la page est affichée (ex. formulaire rempli en ligne par un candidat) */
 let bgLoad=false;
 function bgRefresh(){ if(document.visibilityState!=='visible'||!signedIn||busy||bgLoad) return; bgLoad=true;
- Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadIdx(),loadBldDocs()]).then(()=>{ if(!mod&&$('v-dash').hidden) renderHome(); if(mod&&!document.body.classList.contains('open')&&!document.querySelector('dialog[open]')) renderMod(); if(!$('v-dash').hidden&&!document.querySelector('dialog[open]')) renderDash(); }).catch(()=>{}).finally(()=>{ bgLoad=false; }); }
+ Promise.all([...MODULES.map(loadMod),loadRooms(),loadMeters(),loadCharges(),loadExperts(),loadAgents(),loadCandPersons(),loadTenPersons(),loadIdx(),loadBldDocs()]).then(()=>{ if(!mod&&$('v-dash').hidden) renderHome(); if(mod&&!document.body.classList.contains('open')&&!document.querySelector('dialog[open]')) renderMod(); if(!$('v-dash').hidden&&!document.querySelector('dialog[open]')) renderDash(); staleCheck(); }).catch(()=>{}).finally(()=>{ bgLoad=false; }); }
 document.addEventListener('visibilitychange',bgRefresh); setInterval(bgRefresh,30000);
 async function leasePdf(prev){
  const L=leaseData(), T=LEASE_TPL[L.v.lease_type]; if(!T) throw new Error('Pas encore de modèle pour ce type de bail.');
