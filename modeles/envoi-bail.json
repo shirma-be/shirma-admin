@@ -19,15 +19,7 @@
 },
 {
 "b": 1,
-"r": "vos nom, prénom et coordonnées"
-},
-{
-"b": 1,
-"r": "le loyer, les charges et la garantie locative"
-},
-{
-"b": 1,
-"r": "la date de début"
+"r": "vos noms, prénoms et coordonnées"
 },
 {
 "r": "**Il nous manque encore de votre part :**"
@@ -49,7 +41,7 @@
 "r": "Merci de nous envoyer vos remarques et les informations manquantes au plus vite, en répondant à ce mail. Nous vous enverrons ensuite la version définitive et nous fixerons ensemble la date de signature."
 },
 {
-"r": "Veuillez trouver ci-joint le projet de bail et le PEB {{ref}}."
+"r": "Veuillez trouver ci-joint le projet de bail et le certificat PEB."
 }
 ]
 }
