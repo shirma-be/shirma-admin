@@ -747,8 +747,8 @@ function odUI(r,who){
  const per=i=>{ const x=pp[i]||{};
   const pi=(k,v,ex)=>'<input data-od="'+k+'" value="'+esc(v==null?'':String(v))+'"'+(ex||'')+'>';
   return '<div class="cp odP" data-i="'+i+'"><div class="cpH"><b class="odT">Personne '+(i+1)+'</b></div><div class="cpG">'
-   +'<label class="w">Profession'+pi('job',x.job,' maxlength="120"')+'</label>'
-   +'<label class="w">Employeur éventuel (nom, adresse, téléphone)'+pi('employer',x.employer,' maxlength="300"')+'</label>'
+   +'<label>Profession'+pi('job',x.job,' maxlength="120"')+'</label>'
+   +'<label>Nom de l’employeur éventuel'+pi('employer',x.employer,' maxlength="120"')+'</label>'
    +'<label>Revenus mensuels nets (€)'+pi('income',x.income!=null?moneyIn(x.income):'',' inputmode="decimal" placeholder="ex. 2.150,00"')+'</label>'
    +'<label>Allocation éventuelle (€)'+pi('allowance',x.allowance!=null?moneyIn(x.allowance):'',' inputmode="decimal" placeholder="ex. 350,00"')+'</label>'
    +'<div class="odAd"><label>Adresse actuelle, si différente du domicile'+pi('cur_addr',x.cur_addr,' maxlength="300"')+'</label>'
