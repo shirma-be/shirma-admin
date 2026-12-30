@@ -1,0 +1,55 @@
+{
+"kind": "letter",
+"mail": 1,
+"leasemail": 1,
+"greet": "Bonjour {{noms}},",
+"title": "E-mail d’envoi du bail",
+"subject": "Votre projet de bail – Réf. {{ref}}",
+"attach": [],
+"source": "2026.12.30_ENVOI_DU_BAIL (fourni le 30.12.2026)",
+"paras": [
+{
+"r": "Bonne nouvelle : votre dossier est accepté. Vous trouverez en pièce jointe le projet de bail pour le bien situé {{addr}}. L'entrée est prévue le {{entree}}."
+},
+{
+"r": "**Ceci est un projet : rien n'est encore signé.**"
+},
+{
+"r": "Merci de bien le relire, surtout :"
+},
+{
+"b": 1,
+"r": "vos nom, prénom et coordonnées"
+},
+{
+"b": 1,
+"r": "le loyer, les charges et la garantie locative"
+},
+{
+"b": 1,
+"r": "la date de début"
+},
+{
+"r": "**Il nous manque encore de votre part :**"
+},
+{
+"r": "{{manque}}"
+},
+{
+"r": "**Nous compléterons nous-mêmes :**"
+},
+{
+"r": "{{complete}}"
+},
+{
+"if": "dep",
+"r": "**Garantie locative :** elle est à déposer sur un compte bloqué au nom de {{noms}}. Elle doit être versée avant la remise des clés."
+},
+{
+"r": "Merci de nous envoyer vos remarques et les informations manquantes avant le {{limite}}, en répondant à ce mail. Nous vous enverrons ensuite la version définitive et nous fixerons ensemble la date de signature."
+},
+{
+"r": "Veuillez trouver ci-joint le projet de bail et le PEB {{ref}}."
+}
+]
+}
