@@ -3234,8 +3234,8 @@ async function rcDone(){ const L=rcCur; if(!L) return; const bt=$('rcBDone'); bt
  try{ const at=new Date().toISOString(); ok(await sb.from('tenant').update({recap_sent_at:at}).eq('id',L.t.id)); L.t.recap_sent_at=at; const cur=(data.locataires||[]).find(x=>x.id===L.t.id); if(cur) cur.recap_sent_at=at; $('rcBox').close(); renderDash(); toast('Récapitulatif avant entrée marqué comme envoyé'); }
  catch(e){ $('rcBE').textContent='Échec : '+(e&&e.message||e); } finally{ bt.disabled=false; } }
 function lgOpen(){ let d=$('lgBox'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="lgBox" aria-labelledby="lgBT"><form method="dialog" id="lgBF"><h2 id="lgBT">Bail</h2><div id="lgBB"></div><span class="e" id="lgBE" role="alert"></span><p class="lgOk" id="lgBOk" role="status" hidden></p>'+
-  '<footer><button type="button" id="lgBMail" title="Crée un brouillon dans Outlook, avec le bail en pièce jointe, à relire puis envoyer depuis Outlook">Envoyer le bail</button><button type="button" id="lgBPrev">Aperçu du bail</button><span class="sp"></span><button type="button" id="lgBC">Annuler</button><button type="button" class="pri" id="lgBDl">Télécharger le bail (PDF)</button></footer></form></dialog>'); d=$('lgBox');
-  $('lgBC').addEventListener('click',()=>d.close()); $('lgBPrev').addEventListener('click',()=>lgRun(true)); $('lgBMail').addEventListener('click',lgMail); $('lgBDl').addEventListener('click',()=>lgRun(false)); }
+  '<footer><button type="button" id="lgBPrev">Aperçu du bail</button><span class="sp"></span><button type="button" id="lgBC">Annuler</button><button type="button" class="pri" id="lgBMail" title="Crée un brouillon dans Outlook, avec le bail et le certificat PEB en pièces jointes, à relire puis envoyer depuis Outlook">Envoyer le bail</button></footer></form></dialog>'); d=$('lgBox');
+  $('lgBC').addEventListener('click',()=>d.close()); $('lgBPrev').addEventListener('click',()=>lgRun(true)); $('lgBMail').addEventListener('click',lgMail); }
  const L=leaseData(), v=L.v, m=leaseMissing(L), nm=(L.persons||[]).map(pName).filter(Boolean), eur=x=>Number.isFinite(x)&&x>0?esc(moneyIn(x))+' €':'—';
  const tg=x=>{ const s=x[2]; if(!s) return null; const el=typeof s==='function'?s():document.querySelector(s); return el&&el.isConnected?el:null; };
  const FN={unites:'l’unité',immeubles:'l’immeuble',entites:'l’identité juridique'};
@@ -3247,7 +3247,7 @@ function lgOpen(){ let d=$('lgBox'); if(!d){ document.body.insertAdjacentHTML('b
   row('Garantie locative',v.no_deposit?'Pas de garantie':eur(v.deposit_amount))+row('Signature',esc([v.lease_signed_place,dateIn(v.lease_signed_date)].filter(Boolean).join(', le ')||'—'),'tot')+'</div>'+
   (m.length?'<div class="lgMiss"><b>Informations manquantes</b> : elles apparaîtront comme « … » dans le bail. Cliquez sur une ligne pour aller au champ.<ul>'+m.map((x,i)=>'<li>'+(tg(x)||x[3]?'<button type="button" class="lnk" data-i="'+i+'"><b>'+esc(x[0])+'</b> : '+esc(x[1])+'</button>'+(x[3]&&!tg(x)?' <span class="s">(ouvre la fiche de '+esc(FN[x[3][0]]||'')+' dans un nouvel onglet)</span>':''):'<b>'+esc(x[0])+'</b> : '+esc(x[1]))+'</li>').join('')+'</ul></div>':'<p class="note">Toutes les données nécessaires au bail sont remplies.</p>');
  $('lgBB').onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; const x=m[+b.dataset.i], el=tg(x); d.close(); if(el) goField(el); else if(x&&x[3]) goOther(...x[3]); };
- $('lgBE').textContent=''; $('lgBOk').hidden=true; d.showModal(); $('lgBDl').focus(); }
+ $('lgBE').textContent=''; $('lgBOk').hidden=true; d.showModal(); $('lgBMail').focus(); }
 /* ---------- Outlook (Microsoft 365) : brouillon avec le bail en pièce jointe ----------
    Autorisation déléguée Mail.ReadWrite seulement (pas Mail.Send) : l'application crée un BROUILLON dans la boîte de l'utilisateur connecté ;
    l'e-mail ne part que quand il clique « Envoyer » dans Outlook. clientId / tenant : inscription « AppStraps Admin » dans Entra ID (non secrets). */
@@ -3303,7 +3303,7 @@ async function lgMail(){ const bt=$('lgBMail'), bl=bt.textContent; $('lgBE').tex
  catch(err){ const c=err&&err.errorCode; $('lgBE').textContent=c==='user_cancelled'?'Connexion à Microsoft annulée.':c==='popup_window_error'?'Le navigateur a bloqué la fenêtre de connexion Microsoft : autorisez les fenêtres pour ce site puis réessayez.':'Impossible de créer le brouillon : '+(err&&err.message||err); }
  finally{ bt.disabled=false; bt.textContent=bl; } }
 /* le PDF est généré AVANT d'ouvrir l'onglet de l'aperçu (sinon onglet vide la 1re fois : la page de l'app passe en arrière-plan) */
-async function lgRun(prev){ const bt=$(prev?'lgBPrev':'lgBDl'), bl=bt.textContent; $('lgBE').textContent=''; bt.disabled=true; bt.textContent='Préparation…';
+async function lgRun(prev){ const bt=$('lgBPrev'), bl=bt.textContent; $('lgBE').textContent=''; bt.disabled=true; bt.textContent='Préparation…';
  try{ const {blob,name}=await leasePdf(prev); if(prev){ const u=URL.createObjectURL(blob), w=window.open(u,'_blank'); if(!w) dlBlob(blob,name); setTimeout(()=>URL.revokeObjectURL(u),60000); } else { dlBlob(blob,name); $('lgBox').close(); } }
  catch(err){ $('lgBE').textContent='Impossible de générer le bail : '+(err&&err.message||err); } finally{ bt.disabled=false; bt.textContent=bl; } }
 function dlBlob(blob,name){ const u=URL.createObjectURL(blob), x=document.createElement('a'); x.href=u; x.download=name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
