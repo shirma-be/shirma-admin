@@ -260,6 +260,9 @@ main.band{padding-bottom:96px}
  <div class="tiles" id="tiles"></div>
  <h2 class="sec">Dernières modifications</h2>
  <ul class="recent" id="hRecent"><li><span>Chargement…</span></li></ul>
+ <h2 class="sec">Sauvegarde</h2>
+ <p class="s">Télécharge toutes les données de l’app (fiches, personnes, baux, modèles…) dans un seul fichier JSON, à garder sur l’ordinateur. Les documents joints (PDF, photos, cartes d’identité) ne sont pas dans ce fichier : seuls leurs noms et emplacements y figurent.</p>
+ <p><button type="button" class="pri" id="bkGo">Télécharger une sauvegarde (JSON)</button> <span class="s" id="bkS"></span></p>
 </div></main>
 </div>
 
@@ -3290,6 +3293,15 @@ function lgMailBody(L,m,D){ const v=L.v, nm=(L.persons||[]).map(pName).filter(Bo
  if(ul) out.push('</ul>');
  const greet=String(D.greet||'Bonjour,').replace(/\{\{(\w+)\}\}/g,(_,k)=>val[k]??'…'), subject=String(D.subject||'Votre projet de bail').replace(/\*\*/g,'').replace(/\{\{(\w+)\}\}/g,(_,k)=>val[k]??'…').trim();
  return {subject,html:'<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4"><p>'+h(greet)+'</p>'+out.join('')+mailSign(L.ent,L.signer,L.entName)+'</div>'}; }
+/* ---------- Sauvegarde : toutes les tables dans un fichier JSON ---------- */
+const BK_TABLES=['legal_entity','bank_account','building','building_architect_doc','building_expertise_doc','building_fire_doc','building_notary_doc','building_permit_doc','building_police_doc','building_surveyor_doc','building_technical_doc','unit','unit_room','unit_meter','unit_plan','unit_charge','visit_agent','expert','tenant_candidate','tenant_candidate_person','tenant_candidate_charge','tenant','tenant_person','tenant_charge','tenant_entry_photo','tenant_index_letter','rent_indexation','health_index','lease_template'];
+async function bkRun(){ const bt=$('bkGo'), S=$('bkS'), out={app:'AppStraps Admin',exported_at:new Date().toISOString(),tables:{}}, cnt={}; bt.disabled=true;
+ try{ for(const t of BK_TABLES){ S.textContent='Lecture : '+t+'…'; const rows=[]; for(let i=0;;i+=1000){ const r=await sb.from(t).select('*').range(i,i+999); ok(r); rows.push(...(r.data||[])); if(!r.data||r.data.length<1000) break; } out.tables[t]=rows; cnt[t]=rows.length; }
+  out.counts=cnt; const d=new Date(), p2=n=>String(n).padStart(2,'0'), name='SAUVEGARDE_APPSTRAPS_'+d.getFullYear()+'.'+p2(d.getMonth()+1)+'.'+p2(d.getDate())+'_'+p2(d.getHours())+'h'+p2(d.getMinutes())+'.json';
+  dlBlob(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),name);
+  S.textContent='Sauvegarde téléchargée : '+name+' ('+Object.values(cnt).reduce((a,b)=>a+b,0)+' lignes, '+BK_TABLES.length+' tables).'; }
+ catch(e){ S.textContent='Sauvegarde impossible : '+(e&&e.message||e); } finally{ bt.disabled=false; } }
+$('bkGo').addEventListener('click',bkRun);
 /* images de signature (data:) → pièces jointes intégrées (cid:), affichées par tous les clients de messagerie */
 function msInline(h){ const inl=[]; const html=h.replace(/src="data:(image\/[a-z+]+);base64,([^"]+)"/gi,(_,ct,b64)=>{ const id='sig'+inl.length+'@appstraps'; inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'signature'+inl.length+'.'+(ct.split('/')[1]||'png').replace('jpeg','jpg'),contentType:ct,contentBytes:b64,isInline:true,contentId:id}); return 'src="cid:'+id+'"'; }); return {html,inl}; }
 const mailSign=(ent,signer,entName)=>sigClean(ent&&ent.email_signature)?'<p>Bien à vous,</p><br>'+sigClean(ent.email_signature):'<p>Bien à vous,</p><p>'+esc(signer||entName||'')+(signer&&!entPhys(ent)?'<br>'+esc(entName):'')+'</p>';
