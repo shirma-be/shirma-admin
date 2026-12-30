@@ -1,0 +1,71 @@
+{
+"kind": "letter",
+"mail": 1,
+"form": 1,
+"greet": "Bonjour,",
+"title": "Formulaire 2 – Après la visite",
+"subject": "Suite à votre visite – Réf. {{unit}}",
+"attach": [],
+"source": "2026.12.30_TEXTE_FORMULAIRE_2 (fourni le 30.12.2026)",
+"paras": [
+{
+"r": "Merci pour votre visite du bien situé {{addr}}."
+},
+{
+"r": "**Référence : {{unit}}**"
+},
+{
+"r": "Si le bien vous plaît, nous vous invitons à compléter votre dossier. **Vous trouverez le lien à la fin de ce mail.**"
+},
+{
+"r": "Cela vous demandera un petit travail au départ, mais toutes les informations seront ainsi réunies dans un seul document. Nous gagnerons tous du temps par la suite, le dossier sera complet et nous éviterons les oublis et les éventuels problèmes."
+},
+{
+"r": "**Avant de commencer, pensez à préparer les documents et informations suivants :**"
+},
+{
+"b": 1,
+"r": "Votre adresse actuelle ;"
+},
+{
+"b": 1,
+"r": "La composition de votre ménage ;"
+},
+{
+"b": 1,
+"r": "Une preuve de vos revenus ;"
+},
+{
+"b": 1,
+"r": "Une copie recto verso de votre carte d'identité ;"
+},
+{
+"b": 1,
+"r": "Une preuve du paiement de vos trois derniers loyers, si vous êtes actuellement locataire."
+},
+{
+"r": "Si plusieurs personnes doivent signer le bail, vous pouvez ajouter chaque personne dans le même formulaire."
+},
+{
+"r": "**À savoir :** Tous les champs du formulaire ne sont pas obligatoires à ce stade. Vous êtes donc libres de ne pas compléter certaines informations si vous ne souhaitez pas les communiquer dès maintenant. Nous vous invitons néanmoins à renseigner un maximum d'éléments afin de faciliter l'examen de votre candidature."
+},
+{
+"r": "Si nous devions retenir votre candidature et envisager la signature d'un bail, l'ensemble des informations demandées devra toutefois être complété au préalable."
+},
+{
+"r": "La complétion de ce dossier ne vous engage pas encore, tout comme elle ne nous engage pas non plus. Nous reviendrons vers vous dès que nous aurons examiné votre candidature."
+},
+{
+"r": "Une question ? N'hésitez pas à nous appeler, nous vous aiderons avec plaisir."
+},
+{
+"r": "**Vous avez tout sous la main ? Vous pouvez commencer ici :**"
+},
+{
+"r": "{{lien}}"
+},
+{
+"r": "Ce lien est personnel et reste valable pendant 30 jours."
+}
+]
+}

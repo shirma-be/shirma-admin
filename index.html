@@ -291,6 +291,11 @@ main.band{padding-bottom:96px}
  </div>
 </section>
 <main class="band"><div class="wrap">
+ <section class="blk dblk"><h2 class="blkh">Formulaires en Ligne</h2>
+ <p class="dsub">Le texte de l’e-mail qui envoie au candidat le lien vers le formulaire en ligne (bouton « Envoyer / Renvoyer le formulaire en ligne » de la candidature). Le formulaire 1 est utilisé au statut « Nouveau », le formulaire 2 après la visite (tous les autres statuts). Les textes en rouge entre accolades sont remplacés par les données de la candidature ; {{lien}} devient le lien « Compléter mon dossier » suivi du QR code. La ligne « Objet : » est reprise comme objet de l’e-mail. La signature est ajoutée automatiquement.</p>
+ <div id="fmTplList"></div>
+ <details class="tplHelp"><summary>Données disponibles dans les formulaires</summary><div id="fmPh"></div></details>
+ </section>
  <section class="blk dblk"><h2 class="blkh">Baux</h2>
  <p class="dsub">Dans Word, les textes en rouge entre accolades, comme {{start}}, sont remplacés par les données de la fiche. Les lignes [[BLOC : …]] sont des textes automatiques (garantie, charges, compteurs…) : vous pouvez les déplacer ou les supprimer, mais pas les modifier. Gardez le style « Titre 1 » pour les titres d’articles ; un paragraphe qui commence par « § » est numéroté automatiquement, une ligne qui commence par « • » est une puce.</p>
  <div id="tplList"></div>
@@ -720,14 +725,22 @@ let qrLoad=null;
 function qrPng(url){ if(!qrLoad) qrLoad=new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='vendor/qrcode/qrcode.js'; sc.onload=()=>window.qrcode?ok(window.qrcode):ko(new Error('qr')); sc.onerror=()=>{ qrLoad=null; ko(new Error('qr')); }; document.head.appendChild(sc); });
  return qrLoad.then(qrcode=>{ const q=qrcode(0,'M'); q.addData(url); q.make(); const n=q.getModuleCount(), m=4, c=6, cv=document.createElement('canvas'); cv.width=cv.height=(n+2*m)*c; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.fillStyle='#000';
   for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+m)*c,(r+m)*c,c,c); return cv.toDataURL('image/png').split(',')[1]; }); }
+/* texte de l'e-mail du formulaire en ligne (modèle de la page Modèles) : {{lien}} = lien + QR code */
+function fmHtml(D,val,url,qr){ const runs=t=>{ let b=0, o='', L=false; for(const z of String(t).split(/(\*\*|\{\{\w+\}\})/)){ if(!z) continue; if(z==='**'){ b^=1; continue; } const m=/^\{\{(\w+)\}\}$/.exec(z);
+   let h=m?(m[1]==='lien'?(L=true,'<a href="'+esc(url)+'"><b>Compléter mon dossier</b></a>'):esc(val[m[1]]??'…')):esc(z); if(b&&!(m&&m[1]==='lien')) h='<b>'+h+'</b>'; o+=h; } return {o,L}; };
+ let o='', ul=false; for(const q of D.paras){ if(q.sep||q.k) continue; const {o:h,L}=runs(q.r); if(q.b&&!ul){ o+='<ul style="margin:4px 0 8px">'; ul=true; } if(!q.b&&ul){ o+='</ul>'; ul=false; }
+  o+=q.b?'<li>'+h+'</li>':q.h?'<p style="margin:14px 0 4px;font-weight:bold;color:#1e3a8a">'+h+'</p>':'<p style="margin:0 0 8px">'+h+'</p>';
+  if(L&&qr) o+='<p style="margin:0 0 8px">Vous pouvez aussi scanner ce QR code avec votre téléphone :<br><img src="cid:qr@appstraps" width="160" height="160" alt="QR code du formulaire de candidature"></p>'; }
+ return o+(ul?'</ul>':''); }
 async function cfSend(id,bt){ const bl=bt&&bt.textContent, E=$('cfE'); if(E) E.textContent=''; if(bt){ bt.disabled=true; bt.textContent='Connexion à Outlook…'; }
  try{ const tok=await msToken(), url=await cfLink(id), r=ok(await sb.from('tenant_candidate').select('unit_id,status').eq('id',id).single())||{}, to=mailTo(ok(await sb.from('tenant_candidate_person').select('email').eq('candidate_id',id)));
   const u=(data.unites||[]).find(x=>x.id===r.unit_id)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E2=data.entites||[], ent=E2.find(x=>x.id===b.legal_entity_id)||E2.find(x=>sigClean(x.email_signature))||{};
   const qr=await qrPng(url).catch(()=>null);
   const addr=[[b.street,b.street_number].filter(Boolean).join(' '),[b.postal_code,b.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-  const html='<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4"><p>Bonjour,</p><p>Nous vous remercions pour votre intérêt'+(addr?' pour le bien situé '+esc(addr):'')+'.</p><p>Afin de constituer votre dossier de candidature, nous vous invitons à '+(r.status==='Nouveau'?'compléter vos informations':'compléter vos informations et à joindre vos documents (carte d’identité recto et verso, preuves de revenus)')+' via le formulaire sécurisé ci-dessous :</p><p><a href="'+esc(url)+'">Compléter mon dossier de candidature</a></p>'+(qr?'<p>Vous pouvez aussi scanner ce QR code avec votre téléphone :<br><img src="cid:qr@appstraps" width="160" height="160" alt="QR code du formulaire de candidature"></p>':'')+'<p>Ce lien vous est personnel et reste valable 30 jours. Si vous êtes plusieurs à signer le bail, vous pouvez ajouter chaque personne dans le même formulaire.</p>'+mailSign(ent,ent.admin_name||'',(entPhys(ent)&&ent.admin_name)||ent.name||'')+'</div>';
+  const D=await tplGet(r.status==='Nouveau'?FM_JSON['Formulaire 1 – Nouveau candidat']:FM_JSON['Formulaire 2 – Après la visite']), val={unit:u.unit_code||'…',addr:addr||'…'};
+  const html='<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4"><p>'+esc(D.greet||'Bonjour,')+'</p>'+fmHtml(D,val,url,qr)+mailSign(ent,ent.admin_name||'',(entPhys(ent)&&ent.admin_name)||ent.name||'')+'</div>';
   const M=msInline(html); if(qr) M.inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'qr-code.png',contentType:'image/png',contentBytes:qr,isInline:true,contentId:'qr@appstraps'});
-  const d=await msDraft(tok,{subject:'Votre dossier de candidature'+(addr?' – '+addr:''),body:{contentType:'HTML',content:M.html},toRecipients:to.map(a=>({emailAddress:{address:a}})),attachments:M.inl});
+  const d=await msDraft(tok,{subject:String(D.subject||'Votre dossier de candidature').replace(/\*\*/g,'').replace(/\{\{(\w+)\}\}/g,(_,k)=>k==='lien'?'':(val[k]??'…')).trim(),body:{contentType:'HTML',content:M.html},toRecipients:to.map(a=>({emailAddress:{address:a}})),attachments:M.inl});
   if(d.webLink) window.open(d.webLink,'_blank');
   const m='Brouillon créé dans Outlook'+(to.length?'':' (sans destinataire : aucune adresse e-mail dans la candidature)')+' : relisez-le puis cliquez « Envoyer » dans Outlook.';
   if($('cfS')&&bt) $('cfS').innerHTML=esc(m)+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); else toast(m,6000); }
@@ -2662,7 +2675,9 @@ function leaseData(){
 /* Convention d'occupation précaire (Garage) — d'après le modèle fourni */
 /* Bail de résidence principale longue durée (9 ans) — texte du modèle dans modeles/bail-longue-duree.json,
    annexe 1 (note explicative du Gouvernement wallon) dans modeles/annexe1-bail-habitation-wallonie.json ; {{clé}} = donnée de la fiche (en rouge dans l'aperçu) */
-const tplEditable=f=>Object.values(LEASE_JSON).includes(f)||Object.values(IX_JSON).includes(f)||Object.values(RC_JSON).includes(f);
+const FM_JSON={'Formulaire 1 – Nouveau candidat':'modeles/formulaire-1.json','Formulaire 2 – Après la visite':'modeles/formulaire-2.json'};
+const FM_PH={unit:'référence de l’unité (code, par exemple 25_VIGNES.ETA2)',addr:'adresse du bien (rue et numéro, code postal et ville)',lien:'lien « Compléter mon dossier », suivi du QR code (à mettre seul sur sa ligne)'};
+const tplEditable=f=>Object.values(LEASE_JSON).includes(f)||Object.values(IX_JSON).includes(f)||Object.values(RC_JSON).includes(f)||Object.values(FM_JSON).includes(f);
 const tplJson={}, tplOrig=f=>fetch(f,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('Modèle introuvable ('+f+').'); return r.json(); });
 /* modèle modifié via Word (table lease_template) prioritaire sur le modèle d'origine */
 const tplGet=f=>tplJson[f]||(tplJson[f]=(tplEditable(f)?sb.from('lease_template').select('content').eq('file',f).maybeSingle().then(r=>r.data&&r.data.content||null,()=>null):Promise.resolve(null)).then(c=>c||tplOrig(f)).catch(e=>{ delete tplJson[f]; throw e; }));
@@ -2763,8 +2778,8 @@ function ixDocx(D,label){ const x=t=>String(t).replace(/&/g,'&amp;').replace(/</
    par(red('Ville, le date du jour'),sp(0,840)+jr)+small(red('NOM Prénom des locataires (un par ligne)',{b:1}),'<w:ind w:left="600"/>')+small(red('Adresse du bien loué'),'<w:ind w:left="600"/>')+small(red('Code postal et ville'),'<w:ind w:left="600"/>')]]),
   par(run('Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – ',{b:1,sz:22})+red('code de l’unité',{b:1,sz:22}),sp(360,120)+jl),
   par(run('Madame, Monsieur,'),sp(0,120))];
- if(D.mail) B.splice(0,B.length,par(run('Modèle « '+label+' ». Vous pouvez modifier tout le texte entre « Bonjour Madame, Monsieur, » et « Bien à vous, » : c’est la partie reprise à l’import. La signature de l’e-mail et les pièces jointes sont ajoutées automatiquement. Les textes en rouge sont remplacés par les données de la fiche du locataire.'+(conds.includes('objets')?' Les paragraphes sur fond vert n’apparaissent que si la case « reprise d’objets » est cochée lors de l’envoi.':''),{i:1,grey:1,sz:16}),sp(0,240)+jl),
-  par(run('Objet : '+(D.subject||''),{b:1,sz:22}),sp(0,240)+jl),par(run('Bonjour Madame, Monsieur,'),sp(0,120)));
+ if(D.mail) B.splice(0,B.length,par(run('Modèle « '+label+' ». Vous pouvez modifier la ligne « Objet : » et tout le texte entre « '+(D.greet||'Bonjour Madame, Monsieur,')+' » et « Bien à vous, » : c’est la partie reprise à l’import. La signature de l’e-mail'+(D.form?' est ajoutée automatiquement. Les textes en rouge sont remplacés par les données de la candidature ; {{lien}} devient le lien vers le formulaire suivi du QR code.':' et les pièces jointes sont ajoutées automatiquement. Les textes en rouge sont remplacés par les données de la fiche du locataire.')+(conds.includes('objets')?' Les paragraphes sur fond vert n’apparaissent que si la case « reprise d’objets » est cochée lors de l’envoi.':''),{i:1,grey:1,sz:16}),sp(0,240)+jl),
+  par(run('Objet : ',{b:1,sz:22})+txt('**'+(D.subject||'')+'**'),sp(0,240)+jl),par(run(D.greet||'Bonjour Madame, Monsieur,'),sp(0,120)));
  for(const q of D.paras){ const sh=q.if&&IX_FILL[q.if]?'<w:shd w:val="clear" w:color="auto" w:fill="'+IX_FILL[q.if]+'"/>':'';
   if(q.sep) B.push(par('','<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="C8CDD4"/></w:pBdr>'+sh+sp(0,120)));
   else if(q.k) B.push(par(run('[[BLOC : '+q.k+']]',{b:1,red:1})+run('  '+(IX_BLK[q.k]||'texte automatique'),{i:1,red:1}),sh));
@@ -2838,7 +2853,7 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
  const plain=t=>t.replace(/\*\*/g,'').trim();
  const body=doc.getElementsByTagNameNS(W,'body')[0], paras=[...body.getElementsByTagNameNS(W,'p')].filter(pp=>!pp.parentNode||pp.parentNode.localName!=='txbxContent');
  const D={kind:'letter',title:'',paras:[]}, warn=[]; let cond=null, started=false;
- const i0=paras.findIndex(pp=>/^(Bonjour\s+)?Madame,?\s*Monsieur,?$/i.test(plain(ptext(pp)))), i1=paras.findIndex((pp,i)=>i>i0&&/^Bien à vous/i.test(plain(ptext(pp))));
+ const i0=paras.findIndex(pp=>/^(Bonjour\s+)?Madame,?\s*Monsieur,?$|^Bonjour\s*,?$/i.test(plain(ptext(pp)))), i1=paras.findIndex((pp,i)=>i>i0&&/^Bien à vous/i.test(plain(ptext(pp))));
  const framed=i0>=0; if(framed&&i1<0) throw new Error('la ligne « Bien à vous, » est introuvable : le texte du courrier doit se trouver entre « Madame, Monsieur, » et « Bien à vous, »');
  const fillOf=pPr=>{ const sh=pPr&&[...pPr.childNodes].find(c=>c.localName==='shd'), f=(sh?.getAttributeNS(W,'fill')||'').toUpperCase(); return Object.keys(IX_FILL).find(k=>IX_FILL[k]===f)||null; };
  for(const [pi,pp] of paras.entries()){ if(framed&&(pi<=i0||pi>=i1)) continue; let t=ptext(pp); const pt=plain(t);
@@ -2861,10 +2876,14 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
  if(cond) throw new Error('[[SI : '+IX_IF[cond]+']] sans [[FIN SI]]');
  if(!D.title) D.title=orig.title; if(!D.paras.length) throw new Error('le courrier est vide');
  const bad=new Set(); for(const q of D.paras) for(const m of String(q.r||'').matchAll(/\{\{\s*(\w+)\s*\}\}/g)) if(!(orig.mail?RC_PH:IX_PH)[m[1]]) bad.add(m[1]);
+ if(orig.form){ bad.clear(); for(const q of D.paras) for(const m of String(q.r||'').matchAll(/\{\{\s*(\w+)\s*\}\}/g)) if(!FM_PH[m[1]]) bad.add(m[1]); }
  if(bad.size) throw new Error('donnée inconnue : '+[...bad].map(x=>'{{'+x+'}}').join(', ')+' (voir « Données disponibles dans les courriers »)');
  for(const q of D.paras) if(q.r) q.r=q.r.replace(/\{\{\s*(\w+)\s*\}\}/g,'{{$1}}');
  const gone=[...new Set(orig.paras.filter(q=>q.k).map(q=>q.k))].filter(k=>!D.paras.some(q=>q.k===k)); if(gone.length) warn.push('bloc automatique retiré : '+gone.map(k=>IX_BLK[k]).join(', '));
- if(orig.source) D.source=orig.source; if(orig.mail){ D.mail=1; D.subject=orig.subject; D.attach=orig.attach; }
+ if(orig.source) D.source=orig.source; if(orig.mail){ D.mail=1; D.subject=orig.subject; D.attach=orig.attach; if(orig.greet) D.greet=orig.greet; if(orig.form) D.form=1;
+  const ob=framed?paras.slice(0,i0).map(pp=>plain(ptext(pp))).find(t=>/^Objet\s*:/i.test(t)):null, sj=ob&&ob.replace(/^Objet\s*:\s*/i,'').replace(/\{\{\s*(\w+)\s*\}\}/g,'{{$1}}').trim();
+  if(sj){ const ph=orig.form?FM_PH:RC_PH, bs=[...sj.matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]).filter(k=>!ph[k]||k==='lien'); if(bs.length) throw new Error('donnée inconnue dans l’objet : '+bs.map(x=>'{{'+x+'}}').join(', ')); D.subject=sj; }
+  if(orig.form&&!D.paras.some(q=>/\{\{lien\}\}/.test(q.r||''))) throw new Error('le texte doit contenir {{lien}} (le lien vers le formulaire et le QR code)'); }
  { const vars=x=>x.paras.some(q=>/\{\{\w+\}\}/.test(q.r||'')), dots=D.paras.filter(q=>/…{2,}|\.{4,}|…\s*€|\+\+\+…/.test(q.r||'')).length;
    if(vars(orig)&&!vars(D)) throw new Error('ce fichier ne contient aucune donnée entre accolades (par exemple {{moveIn}}) : les montants, dates et comptes resteraient vides (« … »). Partez du fichier obtenu avec « Télécharger (Word) », modifiez-le, puis déposez-le.');
    if(dots) warn.push(dots+' paragraphe'+(dots>1?'s contiennent':' contient')+' des pointillés (« …… ») : ils resteront tels quels. Remplacez-les par la donnée entre accolades si elle doit être remplie automatiquement.'); }
@@ -2872,8 +2891,9 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
 async function renderTpl(){ if(!$('tplList')) return;
  foldBlocks('#v-tpl');
  const phL=o=>'<ul class="tplPhL">'+Object.entries(o).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>'; $('tplPh').innerHTML=phL(TPL_PH); $('rcPh').innerHTML=phL(RC_PH)+'<p class="s">Une donnée absente de la fiche apparaît comme « … » dans l’e-mail ; sans garantie (« Pas de garantie »), les paragraphes sur la garantie sont omis.</p>'; $('ixPh').innerHTML=phL(IX_PH)+'<p class="s">Un paragraphe qui contient le compte, la communication structurée ou un titulaire est omis quand cette donnée manque dans la fiche.</p>';
- const boxes=[$('tplList'),$('ixTplList'),$('rcTplList')]; if(!tplRows){ for(const x of boxes) x.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ for(const x of boxes) x.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
- tplGroup(LEASE_JSON,$('tplList')); tplGroup(IX_JSON,$('ixTplList')); tplGroup(RC_JSON,$('rcTplList')); }
+ $('fmPh').innerHTML=phL(FM_PH);
+ const boxes=[$('fmTplList'),$('tplList'),$('ixTplList'),$('rcTplList')]; if(!tplRows){ for(const x of boxes) x.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ for(const x of boxes) x.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
+ tplGroup(FM_JSON,$('fmTplList')); tplGroup(LEASE_JSON,$('tplList')); tplGroup(IX_JSON,$('ixTplList')); tplGroup(RC_JSON,$('rcTplList')); }
 function tplGroup(map,box){
  box.innerHTML=Object.entries(map).map(([lab,f],i)=>{ const o=tplRows.find(x=>x.file===f);
   return '<div class="tplR" data-f="'+esc(f)+'"><div class="tplN"><b>'+esc(lab)+'</b><span class="s">'+(o?'Modifié le '+esc(dateIn(o.updated_at.slice(0,10)))+(o.file_name?' ('+esc(o.file_name)+')':''):'Modèle d’origine')+'</span></div>'+
