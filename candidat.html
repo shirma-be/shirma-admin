@@ -106,7 +106,7 @@ function personHtml(p,i){ const mo=p.person_type==='morale', k=p._k;
    fld('ln','Nom',p.last_name,{a:'autocomplete="family-name" maxlength="80"'})+fld('fn','Prénom',p.first_name,{a:'autocomplete="given-name" maxlength="80"'})+
    '<label>Nationalité<select class="nat">'+natOpts(p.nationality)+'</select><span class="e"></span></label>'+
    fld('nid',(p.nationality||'BE')==='BE'?'Numéro national':'N° de carte d’identité ou de passeport',p.national_number,{h:(p.nationality||'BE')==='BE'?'au dos de la carte d’identité':'',a:'maxlength="40" autocomplete="off"'+((p.nationality||'BE')==='BE'?' inputmode="numeric" placeholder="AA.MM.JJ-XXX.XX"':'')})+
-   fld('bp','Lieu de naissance',p.birth_place,{a:'maxlength="80" autocomplete="off"'})+'</div></div>'+
+   (DOCS?fld('bp','Lieu de naissance',p.birth_place,{a:'maxlength="80" autocomplete="off"'}):'')+'</div></div>'+
   '<div class="pm"'+(mo?'':' hidden')+'><h3>Société</h3><div class="g">'+
    fld('cn','Nom de la société',p.company_name,{w:1,a:'maxlength="120" autocomplete="organization"'})+fld('en','Numéro d’entreprise (BCE)',p.enterprise_number,{a:'maxlength="40" autocomplete="off"'})+
    '<span></span>'+fld('rln','Nom du représentant',p.rep_last_name,{a:'maxlength="80"'})+fld('rfn','Prénom du représentant',p.rep_first_name,{a:'maxlength="80"'})+'</div></div>'+
@@ -128,7 +128,7 @@ function redrawDocs(p){ const c=card(p); if(!c||!DOCS) return;
  c.querySelector('.fl').innerHTML=p.files.inc.map((f,i)=>'<li><span>'+esc(f.name)+'</span><button type="button" class="lnk frm" data-i="'+i+'">Retirer</button></li>').join(''); }
 function read(p){ const c=card(p), g=s=>c.querySelector('.'+s).value.trim();
  p.person_type=c.querySelector('input[type=radio]:checked').value;
- Object.assign(p,{last_name:g('ln'),first_name:g('fn'),nationality:g('nat'),national_number:g('nid'),birth_place:g('bp'),company_name:g('cn'),enterprise_number:g('en'),rep_last_name:g('rln'),rep_first_name:g('rfn'),street:g('st'),street_number:g('sn'),box:g('bx'),postal_code:g('pc'),city:g('ci'),country:g('co'),phone:g('ph'),email:g('em')}); }
+ Object.assign(p,{last_name:g('ln'),first_name:g('fn'),nationality:g('nat'),national_number:g('nid'),birth_place:DOCS?g('bp'):(p.birth_place||''),company_name:g('cn'),enterprise_number:g('en'),rep_last_name:g('rln'),rep_first_name:g('rfn'),street:g('st'),street_number:g('sn'),box:g('bx'),postal_code:g('pc'),city:g('ci'),country:g('co'),phone:g('ph'),email:g('em')}); }
 async function take(p,side,list){ const c=card(p), E=c.querySelector('.idE'); E.textContent='';
  for(const f of list){ if(!/^image\//.test(f.type)&&!/\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(f.name)&&f.type!=='application/pdf'){ E.textContent='« '+f.name+' » : envoyez une photo ou un PDF.'; continue; }
   if(f.size>25*1024*1024){ E.textContent='« '+f.name+' » est trop lourd (25 Mo au maximum).'; continue; }
@@ -145,7 +145,7 @@ function check(){ let bad=null; document.querySelectorAll('#pl .e').forEach(e=>e
  const err=(c,cl,m)=>{ const i=c.querySelector('.'+cl); i.classList.add('bad'); i.closest('label').querySelector('.e').textContent=m; bad=bad||i; };
  for(const p of P){ read(p); const c=card(p), mo=p.person_type==='morale';
   if(mo){ if(!p.company_name) err(c,'cn','Indiquez le nom de la société.'); if(!p.enterprise_number) err(c,'en','Indiquez le numéro d’entreprise.'); if(!p.rep_last_name) err(c,'rln','Indiquez le nom du représentant.'); if(!p.rep_first_name) err(c,'rfn','Indiquez le prénom du représentant.'); }
-  else{ if(!p.last_name) err(c,'ln','Indiquez le nom.'); if(!p.first_name) err(c,'fn','Indiquez le prénom.'); if(!p.birth_place) err(c,'bp','Indiquez le lieu de naissance.');
+  else{ if(!p.last_name) err(c,'ln','Indiquez le nom.'); if(!p.first_name) err(c,'fn','Indiquez le prénom.'); if(DOCS&&!p.birth_place) err(c,'bp','Indiquez le lieu de naissance.');
    if(!p.national_number) err(c,'nid','Ce numéro est nécessaire pour le bail.'); else if(p.nationality==='BE'&&!nnOk(p.national_number)) err(c,'nid','Numéro national incorrect : vérifiez les 11 chiffres (format AA.MM.JJ-XXX.XX).');
    if(DOCS&&((!p.files.front&&!p.has_front)||(!p.files.back&&!p.has_back))){ c.querySelector('.idE').textContent='Joignez le recto et le verso de la carte d’identité.'; bad=bad||c.querySelector('.drop'); } }
   if(!p.street) err(c,'st','Indiquez la rue.'); if(!p.street_number) err(c,'sn','Indiquez le numéro.'); if(!p.postal_code) err(c,'pc','Indiquez le code postal.'); if(!p.city) err(c,'ci','Indiquez la localité.');
