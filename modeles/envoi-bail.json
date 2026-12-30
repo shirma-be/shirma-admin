@@ -43,10 +43,10 @@
 },
 {
 "if": "dep",
-"r": "**Garantie locative :** elle est à déposer sur un compte bloqué au nom de {{noms}}. Elle doit être versée avant la remise des clés."
+"r": "**Garantie locative :** elle est à déposer sur un compte bloqué au nom de {{caution}}. Elle doit être versée avant la remise des clés."
 },
 {
-"r": "Merci de nous envoyer vos remarques et les informations manquantes avant le {{limite}}, en répondant à ce mail. Nous vous enverrons ensuite la version définitive et nous fixerons ensemble la date de signature."
+"r": "Merci de nous envoyer vos remarques et les informations manquantes au plus vite, en répondant à ce mail. Nous vous enverrons ensuite la version définitive et nous fixerons ensemble la date de signature."
 },
 {
 "r": "Veuillez trouver ci-joint le projet de bail et le PEB {{ref}}."
