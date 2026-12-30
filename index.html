@@ -148,6 +148,11 @@ button.edit{min-height:36px;padding:0 12px;font-size:14px;color:light-dark(#0b6f
 #odX .odHint{grid-column:1/-1;margin:0;font-size:13px}
 #odX .cpG input,#odX .cpG select{width:100%;box-sizing:border-box}
 #odX .e{grid-column:1/-1}
+#odX .odKids{grid-column:1/-1;display:grid;gap:8px}
+#odX .odKids:empty{display:none}
+#odX .odK{display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:end}
+#odX .odK b{font-size:14px;padding-bottom:12px}
+#odX .odK label{display:grid;gap:4px;font-size:14px}
 #odX .odAd{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px 12px}
 #odX .odAd label{display:grid;gap:4px;font-size:14px}.cpG label[hidden]{display:none}#ocrZ[hidden]{display:none}.ocrL{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.ocrL li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.ocrL span{color:var(--mute)}.ck2{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px}.doc+.doc{margin-top:18px}.dlh{align-items:center!important}.dlh .na{margin:0 0 0 auto;align-items:center;font-weight:400;white-space:nowrap;flex:none}.dlh .dl.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.naOn{opacity:.5}
 .ck2 input{width:18px;height:18px;min-height:0;flex:0 0 auto;margin-top:1px}.cpS{grid-column:1/-1;font:600 14px/1.2 Inter,sans-serif;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.f[hidden]{display:none}#cpAdd[hidden],#cpEarly[hidden]{display:none}@media(max-width:560px){.cpG{grid-template-columns:1fr}}.expLinks{display:flex;flex-wrap:nowrap;gap:4px 16px;margin-top:6px}.expLinks .lnk{white-space:nowrap;padding:0}@media(max-width:480px){.expLinks{flex-wrap:wrap}}.expLinks[hidden],.expLinks [hidden]{display:none}.expLinks .dl{color:var(--bad)}
@@ -726,7 +731,7 @@ function renderCandPersons(r){
 }
 /* ---------- Bloc « Autres Données » : état civil, ménage, emploi, revenus et logement actuel ---------- */
 const OD_CIVIL=['Marié(s)','Lié(s) par une déclaration de cohabitation légale','Autre'];
-const OD_PK=['employer','income','allowance','cur_addr','cur_since','landlord'];
+const OD_PK=['job','employer','income','allowance','cur_addr','cur_since','landlord'];
 function odUI(r,who){
  const d=(r&&r.other_data)||{}, pp=d.p||[];
  const opt=(list,v)=>'<option value="">—</option>'+list.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('');
@@ -734,6 +739,7 @@ function odUI(r,who){
  const per=i=>{ const x=pp[i]||{};
   const pi=(k,v,ex)=>'<input data-od="'+k+'" value="'+esc(v==null?'':String(v))+'"'+(ex||'')+'>';
   return '<div class="cp odP" data-i="'+i+'"><div class="cpH"><b class="odT">Personne '+(i+1)+'</b></div><div class="cpG">'
+   +'<label class="w">Profession'+pi('job',x.job,' maxlength="120"')+'</label>'
    +'<label class="w">Employeur éventuel (nom, adresse, téléphone)'+pi('employer',x.employer,' maxlength="300"')+'</label>'
    +'<label>Revenus mensuels nets (€)'+pi('income',x.income!=null?moneyIn(x.income):'',' inputmode="decimal" placeholder="ex. 2.150,00"')+'</label>'
    +'<label>Allocation éventuelle (€)'+pi('allowance',x.allowance!=null?moneyIn(x.allowance):'',' inputmode="decimal" placeholder="ex. 350,00"')+'</label>'
@@ -746,14 +752,15 @@ function odUI(r,who){
   +'<div class="cp"><div class="cpH"><b>Composition du ménage</b></div><div class="cpG">'
    +'<label>Nombre d’adultes'+inp('od_adults',d.adults,' inputmode="numeric" maxlength="2"')+'</label>'
    +'<label>Nombre d’enfants'+inp('od_children',d.children,' inputmode="numeric" maxlength="2"')+'</label>'
-   +'<label class="w">Âge(s) des enfants'+inp('od_ages',d.ages,' maxlength="120" placeholder="ex. 4, 7 et 12 ans"')+'</label>'
+   +'<div class="odKids" id="odKids"></div>'
    +'<label>Animaux<select id="od_pets">'+opt(['Oui','Non'],d.pets)+'</select></label>'
    +'<label>Si oui, le(s)quel(s)'+inp('od_pets_d',d.pets_desc,' maxlength="120"')+'</label></div></div>'
   +'<div class="cpH" style="margin:4px 0 2px"><b>Emploi, revenus et logement actuel</b></div><p class="s odHint" style="margin:0 0 8px">Joignez les preuves de revenus et d’allocations dans le bloc '+(who||'Candidats')+'.</p>'
   +per(0)+per(1)+'<span class="e" id="odErr" role="alert"></span></section>');
- const X=$('odX');
+ const X=$('odX'); odKidsInit=(d.kids&&d.kids.length)?d.kids:String(d.ages||'').match(/\d+/g)?.map(a=>({age:Number(a),sex:null}))||[]; odKidsUI();
  X.addEventListener('input',e=>{ const t=e.target;
-  if(t.id==='od_adults'||t.id==='od_children') t.value=t.value.replace(/\D/g,'').slice(0,2);
+  if(t.id==='od_adults'||t.id==='od_children'||t.dataset.ka!=null) t.value=t.value.replace(/\D/g,'').slice(0,2);
+  if(t.id==='od_children') odKidsUI();
   if(t.dataset.od==='cur_since'){ const at=t.selectionStart===t.value.length; const dd=t.value.replace(/\D/g,'').slice(0,8); t.value=dateFmt(dd); if(at) t.setSelectionRange(t.value.length,t.value.length); }
   odPets(); blockStatusSoon(); });
  X.addEventListener('change',()=>{ odPets(); blockStatusSoon(); });
@@ -761,6 +768,12 @@ function odUI(r,who){
  odPets(); odNames();
  const cl=$('cpList'); if(cl){ cl.addEventListener('input',odNames); new MutationObserver(()=>{ odNames(); blockStatusSoon(); }).observe(cl,{childList:true}); cl.addEventListener('change',odNames); }
 }
+let odKidsInit=[];
+const odKidsCur=()=>[...document.querySelectorAll('#odKids .odK')].map(r=>({age:r.querySelector('[data-ka]').value.trim()===''?null:Number(r.querySelector('[data-ka]').value),sex:r.querySelector('[data-ks]').value||null}));
+function odKidsUI(){ const box=$('odKids'); if(!box) return; const keep=box.children.length?odKidsCur():odKidsInit, n=Math.min(12,Number(($('od_children')?.value||'').trim())||0);
+ box.innerHTML=Array.from({length:n},(_,i)=>{ const k=keep[i]||{};
+  return '<div class="odK"><b>Enfant '+(i+1)+'</b><label>Âge (ans)<input data-ka="'+i+'" inputmode="numeric" maxlength="2" value="'+(k.age==null?'':k.age)+'"></label>'
+   +'<label>Sexe<select data-ks="'+i+'"><option value="">—</option>'+['Fille','Garçon'].map(o=>'<option'+(o===k.sex?' selected':'')+'>'+o+'</option>').join('')+'</select></label></div>'; }).join(''); }
 function odPets(){ const s=$('od_pets'), i=$('od_pets_d'); if(!s||!i) return; const on=s.value==='Oui'; i.disabled=!on; if(!on&&s.value==='Non') i.value=''; }
 function odPersons(){ return [...document.querySelectorAll('#cpList .cp')].slice(0,2).map(c=>{ const mo=c.querySelector('.pt')?.value==='morale';
  const n=mo?(c.querySelector('.cn')?.value||'').trim():[(c.querySelector('.ln')?.value||'').trim().toUpperCase(),(c.querySelector('.fn')?.value||'').trim()].filter(Boolean).join(' '); return n; }); }
@@ -770,9 +783,10 @@ const odPHas=el=>[...el.querySelectorAll('[data-od]')].some(i=>i.value.trim());
 function odVals(){ const g=id=>($(id)?.value||'').trim(), num=v=>v===''?null:Number(v);
  const p=[...document.querySelectorAll('#odX .odP')].map(el=>{ const x={}; for(const i of el.querySelectorAll('[data-od]')){ const k=i.dataset.od, v=i.value.trim();
   x[k]=k==='income'||k==='allowance'?(v===''?null:moneyParse(v)):k==='cur_since'?(v?dateIso(v)||v:null):(v||null); } return x; });
- return {civil:g('od_civil')||null,adults:num(g('od_adults')),children:num(g('od_children')),ages:g('od_ages')||null,pets:g('od_pets')||null,pets_desc:g('od_pets')==='Oui'?(g('od_pets_d')||null):null,p}; }
-const odEmpty=v=>!v.civil&&v.adults==null&&v.children==null&&!v.ages&&!v.pets&&!v.pets_desc&&v.p.every(x=>OD_PK.every(k=>x[k]==null));
+ return {civil:g('od_civil')||null,adults:num(g('od_adults')),children:num(g('od_children')),kids:odKidsCur(),ages:odKidsCur().map(k=>[k.age!=null?k.age+' ans':'',k.sex?k.sex.toLowerCase():''].filter(Boolean).join(', ')).filter(Boolean).join(' ; ')||null,pets:g('od_pets')||null,pets_desc:g('od_pets')==='Oui'?(g('od_pets_d')||null):null,p}; }
+const odEmpty=v=>!v.civil&&v.adults==null&&v.children==null&&!v.ages&&!v.kids.some(k=>k.age!=null||k.sex)&&!v.pets&&!v.pets_desc&&v.p.every(x=>OD_PK.every(k=>x[k]==null));
 function odRow(){ if(!$('odX')) return {}; const v=odVals(); if(odEmpty(v)) return {other_data:null};
+ if(!v.kids.length) delete v.kids;
  v.p=v.p.map(x=>OD_PK.some(k=>x[k]!=null)?x:{}); while(v.p.length&&!Object.keys(v.p[v.p.length-1]).length) v.p.pop(); return {other_data:v}; }
 function odErr(){ if(!$('odX')) return {}; const v=odVals(); let err='';
  v.p.forEach((x,i)=>{ if(err) return; for(const k of ['income','allowance']) if(Number.isNaN(x[k])&&!err) err='Personne '+(i+1)+' : montant incorrect pour « '+(k==='income'?'Revenus mensuels nets':'Allocation éventuelle')+' » (ex. 2.150,00).';
@@ -780,7 +794,7 @@ function odErr(){ if(!$('odX')) return {}; const v=odVals(); let err='';
  $('odErr').textContent=err; return err?{__od:err}:{}; }
 function odStarted(){ return !!$('odX')&&!odEmpty(odVals()); }
 function odDone(){ if(!$('odX')) return false; const v=odVals(), n=Math.max(1,Math.min(2,odPersons().length));
- if(!v.civil||v.adults==null||!(v.adults>0)||v.children==null||!v.pets||(v.pets==='Oui'&&!v.pets_desc)) return false;
+ if(!v.civil||v.adults==null||!(v.adults>0)||v.children==null||v.kids.some(k=>k.age==null||!k.sex)||!v.pets||(v.pets==='Oui'&&!v.pets_desc)) return false;
  return v.p.slice(0,n).every(x=>!!x.employer||Number.isFinite(x.income)&&x.income>0||Number.isFinite(x.allowance)&&x.allowance>0); }
 /* ---------- Formulaire en ligne : le candidat complète lui-même son dossier ---------- */
 const cfDT=d=>{ const x=new Date(d); return isNaN(x)?'':x.toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit',year:'numeric'})+' à '+x.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'}); };
