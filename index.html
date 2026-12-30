@@ -38,6 +38,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .bar input{flex:1 1 240px;width:auto}.bar select{flex:0 1 170px;width:auto}
 button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button.pri{background:var(--or);border-color:var(--or);color:#1a0d00;font-weight:600}
+button.veNo{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600;min-width:88px}
 button.del{color:var(--bad);border-color:currentColor}
 button:disabled{opacity:.5;cursor:default}
 .note{padding:14px 16px;border-radius:8px;background:var(--soft);border:1px solid var(--line);margin-bottom:16px}
@@ -269,6 +270,12 @@ main.band{padding-bottom:96px}
  <table class="stack ixT">
   <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Visite par</th><th></th></tr></thead>
   <tbody id="vpRows"></tbody>
+ </table>
+ </section> <section class="blk dblk"><h2 class="blkh">Visites Effectuées <span class="dCnt" id="veCnt"></span></h2>
+ <p class="dsub">Candidatures au statut « Visite planifiée » dont l’heure de visite est passée depuis au moins 30 minutes. « Ouvrir dossier » passe la candidature en « Dossier en cours » et prépare dans Outlook l’e-mail du formulaire 2 (à relire avant l’envoi) ; « Refuser » la passe en « Refusé ».</p>
+ <table class="stack ixT">
+  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Visite par</th><th></th></tr></thead>
+  <tbody id="veRows"></tbody>
  </table>
  </section>
  <p class="note" id="dEmpty" hidden>Aucune tâche à effectuer pour le moment.</p>
@@ -2477,13 +2484,18 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
  const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&(r.status==='Dossier reçu'||cfEarly(r.status))).sort((x,y)=>String(y.form_submitted_at).localeCompare(String(x.form_submitted_at)));
  $('cfCnt').textContent=F.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+F.length+'</b><span>formulaire'+(F.length>1?'s':'')+' reçu'+(F.length>1?'s':'')+'</span></div>');
  $('cfRows').innerHTML=F.map(r=>'<tr><td>'+esc(cfDT(r.form_submitted_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+(cfEarly(r.status)?'Données':'Données et documents')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join('');
- const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée').sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
+ const vDone=r=>{ if(!r.visit_date) return false; if(!r.visit_time) return r.visit_date<td; const d=new Date(r.visit_date+'T'+String(r.visit_time).slice(0,5)+':00'); return !isNaN(d)&&Date.now()>=d.getTime()+30*60000; };
+ const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée'&&!vDone(r)).sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
  $('vpCnt').textContent=V.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+V.length+'</b><span>visite'+(V.length>1?'s':'')+' planifiée'+(V.length>1?'s':'')+'</span></div>');
  $('vpRows').innerHTML=V.length?V.map(r=>{ const ag=(data.agents||[]).find(a=>a.id===r.visit_agent_id);
    return '<tr><td>'+(r.visit_date?esc(dateIn(r.visit_date))+(r.visit_date<td?' <span class="ixLate">passée</span>':r.visit_date===td?' <span class="vpToday">aujourd’hui</span>':''):'<span class="ixMiss">date à fixer</span>')+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button>'+(r.visit_date&&r.visit_time&&r.visit_agent_id?' <button type="button" class="vpIcs" data-c="'+esc(r.id)+'" title="Ajouter la visite au calendrier Outlook">Outlook</button>':'')+'</td></tr>'; }).join('')
   :'<tr><td colspan="6" class="ixNone">Aucune visite planifiée pour le moment.</td></tr>';
+ const VE=(data.candidats||[]).filter(r=>r.status==='Visite planifiée'&&vDone(r)).sort((x,y)=>String(x.visit_date).localeCompare(String(y.visit_date))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
+ $('veCnt').textContent=VE.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+VE.length+'</b><span>visite'+(VE.length>1?'s':'')+' effectuée'+(VE.length>1?'s':'')+'</span></div>');
+ $('veRows').innerHTML=VE.map(r=>{ const ag=(data.agents||[]).find(a=>a.id===r.visit_agent_id);
+   return '<tr><td>'+esc(dateIn(r.visit_date))+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td class="nowrap"><button type="button" class="pri veGo" data-c="'+esc(r.id)+'">Ouvrir dossier</button> <button type="button" class="veNo" data-c="'+esc(r.id)+'">Refuser</button></td></tr>'; }).join('');
  /* un bloc sans tâche (compteur à 0) est masqué */
- { let any=false; for(const id of ['ixCnt','rcCnt','cfCnt','vpCnt']){ const n=Number($(id).textContent)||0, sec=$(id).closest('section'); sec.hidden=!n; any=any||n>0; } $('dEmpty').hidden=any; }
+ { let any=false; for(const id of ['ixCnt','rcCnt','cfCnt','vpCnt','veCnt']){ const n=Number($(id).textContent)||0, sec=$(id).closest('section'); sec.hidden=!n; any=any||n>0; } $('dEmpty').hidden=any; }
  const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
  const miss=[...new Set(T.flatMap(({t,a})=>ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction)).missing))].sort();
  $('hiMiss').innerHTML=miss.length?'<p class="note err">Indices manquants pour calculer les indexations : '+esc(miss.map(ymLabel).join(', '))+'. Vous les trouvez sur le site de Statbel (indice santé, base 2013).</p>':'';
@@ -3194,6 +3206,12 @@ document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.ma
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ln, .cp input.rln, .cp input.fn, .cp input.rfn')) return; const v=el.value, u=/fn$/.test(el.className.split(' ')[0])?v.replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr')):v.toLocaleUpperCase('fr'); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
 $('cfRows').addEventListener('click',e=>{ const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitIcs({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
+$('veRows').addEventListener('click',async e=>{ const b=e.target.closest('.veGo,.veNo'); if(!b||b.disabled) return; const r=(data.candidats||[]).find(x=>x.id===b.dataset.c); if(!r) return; const go=b.classList.contains('veGo');
+ if(!go&&!confirm('Refuser la candidature de '+candLabel(r)+' ? Son statut passera en « Refusé ».')) return;
+ const st=go?'Dossier en cours':'Refusé'; b.closest('tr').querySelectorAll('button').forEach(x=>x.disabled=true);
+ try{ ok(await sb.from('tenant_candidate').update({status:st}).eq('id',r.id)); r.status=st; toast(candLabel(r)+' : statut « '+st+' »'+(go?(r.unit_id?'. Préparation de l’e-mail du formulaire 2…':'. Choisissez l’unité souhaitée dans la candidature pour envoyer le formulaire.'):'.'),5000); renderDash();
+  if(go&&r.unit_id) await cfSend(r.id,null); }
+ catch(err){ toast('Impossible de changer le statut : '+(err&&err.message||err),8000); renderDash(); } });
 $('rcRows').addEventListener('click',e=>{ const b=e.target.closest('.rcGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) rcOpen(t); });
 $('ixRows').addEventListener('click',e=>{ const b=e.target.closest('.ixGo'); if(!b) return; const t=(data.locataires||[]).find(x=>x.id===b.dataset.t); if(t) ixOpen(t,b.dataset.a); });
 $('ixC').addEventListener('click',()=>$('ixDlg').close());
