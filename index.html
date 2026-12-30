@@ -261,7 +261,7 @@ main.band{padding-bottom:96px}
  <section class="blk dblk"><h2 class="blkh">Formulaires Candidats Reçus <span class="dCnt" id="cfCnt"></span></h2>
  <p class="dsub">Candidats qui ont rempli le formulaire en ligne : aux statuts « Nouveau » et « Visite planifiée », leurs données ; au statut « Dossier reçu », leurs données et leurs documents (vérifiez le dossier). La ligne disparaît quand le statut change.</p>
  <table class="stack ixT">
-  <thead><tr><th>Reçu le</th><th>Unité</th><th>Candidats</th><th>Contenu</th><th></th></tr></thead>
+  <thead id="cfHead"><tr><th class="thf"><button type="button" class="thb" data-k="d">Reçu le<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="u">Unité<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="c">Candidats<span class="ti"></span></button></th><th>Contenu</th><th></th></tr></thead>
   <tbody id="cfRows"></tbody>
  </table>
  </section>
@@ -740,6 +740,7 @@ function fmHtml(D,val,url,qr){ const runs=t=>{ let b=0, o='', L=false; for(const
   o+=q.b?'<li>'+h+'</li>':q.h?'<p style="margin:14px 0 4px;font-weight:bold;color:#1e3a8a">'+h+'</p>':'<p style="margin:0 0 8px">'+h+'</p>';
   if(L&&qr) o+='<p style="margin:0 0 8px">Vous pouvez aussi scanner ce QR code avec votre téléphone :<br><img src="cid:qr@appstraps" width="160" height="160" alt="QR code du formulaire de candidature"></p>'; }
  return o+(ul?'</ul>':''); }
+let cfSort={k:'u',d:1};
 const cfEarly=st=>st==='Nouveau'||st==='Visite planifiée'; /* formulaire 1, sans documents, avant « Dossier en cours » */
 async function cfSend(id,bt){ const bl=bt&&bt.textContent, E=$('cfE'); if(E) E.textContent=''; if(bt){ bt.disabled=true; bt.textContent='Connexion à Outlook…'; }
  try{ const tok=await msToken(), url=await cfLink(id), r=ok(await sb.from('tenant_candidate').select('unit_id,status').eq('id',id).single())||{}, to=mailTo(ok(await sb.from('tenant_candidate_person').select('email').eq('candidate_id',id)));
@@ -2481,7 +2482,10 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
  $('rcRows').innerHTML=R.length?R.map(t=>{ const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, lab=RC_OF[u.unit_type];
    return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td>'+esc(dateIn(t.move_in_date))+(t.move_in_date<td?' <span class="ixLate">entré</span>':t.move_in_date===td?' <span class="vpToday">aujourd’hui</span>':'')+'</td><td>'+(lab?esc(lab):'<span class="ixMiss">Modèle à venir ('+esc(u.unit_type||'type ?')+')</span>')+'</td><td><button type="button" class="pri rcGo" data-t="'+esc(t.id)+'">Préparer</button></td></tr>'; }).join('')
   :'<tr><td colspan="5" class="ixNone">Aucun récapitulatif à envoyer pour le moment.</td></tr>';
- const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&(r.status==='Dossier reçu'||cfEarly(r.status))).sort((x,y)=>String(y.form_submitted_at).localeCompare(String(x.form_submitted_at)));
+ const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&(r.status==='Dossier reçu'||cfEarly(r.status)));
+ { const k=cfSort.k, d=cfSort.d, key=r=>k==='d'?String(r.form_submitted_at||''):k==='u'?unitCodeOf(r):candLabel(r);
+   F.sort((x,y)=>d*key(x).localeCompare(key(y),'fr',{numeric:true,sensitivity:'base'})||String(y.form_submitted_at).localeCompare(String(x.form_submitted_at)));
+   document.querySelectorAll('#cfHead .thb').forEach(b=>{ const on=b.dataset.k===k; b.classList.toggle('on',on); b.title='Trier par '+b.firstChild.textContent.toLowerCase(); b.setAttribute('aria-sort',on?(d>0?'ascending':'descending'):'none'); b.querySelector('.ti').textContent=on?(d>0?' ↑':' ↓'):' ↕'; }); }
  $('cfCnt').textContent=F.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+F.length+'</b><span>formulaire'+(F.length>1?'s':'')+' reçu'+(F.length>1?'s':'')+'</span></div>');
  $('cfRows').innerHTML=F.map(r=>'<tr><td>'+esc(cfDT(r.form_submitted_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+(cfEarly(r.status)?'Données':'Données et documents')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join('');
  const vDone=r=>{ if(!r.visit_date) return false; if(!r.visit_time) return r.visit_date<td; const d=new Date(r.visit_date+'T'+String(r.visit_time).slice(0,5)+':00'); return !isNaN(d)&&Date.now()>=d.getTime()+30*60000; };
@@ -3204,6 +3208,7 @@ function ixOpen(t,a){ ixCur={t,a}; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },
 /* nom de famille : toujours en majuscules, même tapé en minuscules */
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ast, .cp input.aci, .cp input.bp')) return; const v=el.value, u=placeCap(v); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ln, .cp input.rln, .cp input.fn, .cp input.rfn')) return; const v=el.value, u=/fn$/.test(el.className.split(' ')[0])?v.replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr')):v.toLocaleUpperCase('fr'); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
+$('cfHead').addEventListener('click',e=>{ const b=e.target.closest('.thb'); if(!b) return; const k=b.dataset.k; cfSort=cfSort.k===k?{k,d:-cfSort.d}:{k,d:k==='d'?-1:1}; renderDash(); });
 $('cfRows').addEventListener('click',e=>{ const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitIcs({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('veRows').addEventListener('click',async e=>{ const b=e.target.closest('.veGo,.veNo'); if(!b||b.disabled) return; const r=(data.candidats||[]).find(x=>x.id===b.dataset.c); if(!r) return; const go=b.classList.contains('veGo');
