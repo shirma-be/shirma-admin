@@ -5,6 +5,13 @@
 <meta name="app-version" content="__BUILD__">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AppStraps Admin</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/app-icon/icon-192.png">
+<link rel="apple-touch-icon" href="/app-icon/apple-180.png">
+<meta name="theme-color" content="#10223a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AppStraps">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -81,6 +88,9 @@ td .n{font-weight:600}td .s{color:var(--mute);font-size:13px}
 .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;display:none;max-width:90vw}
 .meta{color:var(--mute);font-size:13px;grid-column:1/-1}
 .nav{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:0 max(5vw,16px);background:#10223a;color:#fff;min-height:56px}
+.nav .navLogo{height:30px;width:auto;max-width:110px;object-fit:contain;background:#fff;border-radius:6px;padding:3px 5px;margin-right:8px;display:block}.nav .navLogo[hidden]{display:none}
+.alPrev{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 10px}.alPrev figure{margin:0;text-align:center;font-size:12px;color:var(--mute)}.alPrev img{display:block;border:1px solid var(--line);background:#fff;margin:0 auto 4px}.alPrev .ic{width:72px;height:72px;border-radius:16px}.alPrev .lg{max-height:48px;max-width:220px;border-radius:6px;padding:4px 6px}
+#alW{max-width:560px}
 .nav .brand{font:600 18px Outfit,sans-serif;margin-right:12px;color:#fff;text-decoration:none}
 .nav a.l{color:#c9d7e6;text-decoration:none;padding:16px 2px;border-bottom:3px solid transparent;font-weight:500}
 .nav a.l[aria-current=page]{color:#fff;border-color:var(--or)}
@@ -246,7 +256,7 @@ main.band{padding-bottom:96px}
 </head>
 <body>
 <nav class="nav" aria-label="Navigation principale" id="nav">
- <a class="brand" href="#accueil">AppStraps Admin</a>
+ <img class="navLogo" id="navLogo" alt="" hidden><a class="brand" href="#accueil">AppStraps Admin</a>
  <a class="l" href="#accueil" data-v="accueil">Accueil</a>
  <a class="l" href="#tableau-de-bord" data-v="dash">Dashboard</a>
  <span class="nu" id="navUser" hidden><span id="who"></span><button type="button" id="logout">Déconnexion</button></span>
@@ -264,6 +274,9 @@ main.band{padding-bottom:96px}
  <div class="tiles" id="tiles"></div>
  <h2 class="sec">Dernières modifications</h2>
  <ul class="recent" id="hRecent"><li><span>Chargement…</span></li></ul>
+ <h2 class="sec">Logo de l’app</h2>
+ <div id="alW"><p class="s">Affiché en haut à gauche de l’app, et utilisé comme icône quand l’app est installée sur un téléphone, une tablette ou un ordinateur.</p>
+ <div class="alPrev" id="alPrev"></div><div id="alB"></div><small class="s" id="alS"></small></div>
  <h2 class="sec">Sauvegarde</h2>
  <p class="s">Télécharge toutes les données de l’app (fiches, personnes, baux, modèles…) dans un seul fichier JSON, à garder sur l’ordinateur. Les documents joints (PDF, photos, cartes d’identité) ne sont pas dans ce fichier : seuls leurs noms et emplacements y figurent.</p>
  <p><button type="button" class="pri" id="bkGo">Télécharger une sauvegarde (JSON)</button> <span class="s" id="bkS"></span></p>
@@ -3392,6 +3405,41 @@ async function bkRun(){ const bt=$('bkGo'), S=$('bkS'), out={app:'AppStraps Admi
   S.textContent='Sauvegarde téléchargée : '+name+' ('+Object.values(cnt).reduce((a,b)=>a+b,0)+' lignes, '+BK_TABLES.length+' tables).'; }
  catch(e){ S.textContent='Sauvegarde impossible : '+(e&&e.message||e); } finally{ bt.disabled=false; } }
 $('bkGo').addEventListener('click',bkRun);
+/* ---------- Logo de l'app : en-tête + icônes de l'app installée (dossier public « app-public », servi sous /app-icon/) ---------- */
+const AL_BUCKET='app-public', AL_FILES=['icon-192.png','icon-512.png','icon-mask-512.png','apple-180.png','logo.png'];
+const alUrl=f=>'/app-icon/'+f+'?v='+(localStorage.getItem('alV')||'1');
+function alNav(){ const im=$('navLogo'); if(!im) return; im.onload=()=>{ im.hidden=false; }; im.onerror=()=>{ im.hidden=true; }; im.src=alUrl('logo.png'); }
+function alPng(cv){ return new Promise(r=>cv.toBlob(r,'image/png')); }
+async function alSquare(img,size,pad,bg){ const cv=document.createElement('canvas'); cv.width=cv.height=size; const cx=cv.getContext('2d'); cx.fillStyle=bg||'#fff'; cx.fillRect(0,0,size,size);
+ if(img){ const a=size*(1-2*pad), k=Math.min(a/img.width,a/img.height), w=img.width*k, h=img.height*k; cx.drawImage(img,(size-w)/2,(size-h)/2,w,h); }
+ else { cx.fillStyle='#4fb3e8'; cx.fillRect(0,0,size,size); cx.fillStyle='#fff'; cx.font='600 '+Math.round(size*0.42)+'px Outfit,sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText('AS',size/2,size/2+size*0.02); }
+ return alPng(cv); }
+async function alMake(file){ /* file absent : icône par défaut (AS sur fond bleu), sans logo d'en-tête */
+ let img=null, logo=null;
+ if(file){ const g=await logoToJpeg(file); img=await new Promise((ok_,ko)=>{ const i=new Image(); i.onload=()=>ok_(i); i.onerror=()=>ko(new Error('image illisible')); i.src=g.data; });
+  const h=Math.min(160,img.height), w=Math.round(img.width*h/img.height), cv=document.createElement('canvas'); cv.width=w; cv.height=h; const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,w,h); cx.drawImage(img,0,0,w,h); logo=await alPng(cv); }
+ const out={'icon-192.png':await alSquare(img,192,0.08),'icon-512.png':await alSquare(img,512,0.08),'icon-mask-512.png':await alSquare(img,512,0.2),'apple-180.png':await alSquare(img,180,0.08)};
+ if(logo) out['logo.png']=logo; return out; }
+async function alUpload(files){ for(const [n,b] of Object.entries(files)) ok(await sb.storage.from(AL_BUCKET).upload(n,b,{contentType:'image/png',upsert:true,cacheControl:'300'}));
+ if(!files['logo.png']) await sb.storage.from(AL_BUCKET).remove(['logo.png']).catch(()=>{});
+ localStorage.setItem('alV',String(Date.now())); }
+async function alHas(f){ try{ const r=await sb.storage.from(AL_BUCKET).list('',{search:f}); return !!(r.data||[]).find(o=>o.name===f); }catch(e){ return null; } }
+async function alUi(){ const P=$('alPrev'), B=$('alB'), S=$('alS'); if(!P) return; const hasLogo=await alHas('logo.png'), hasIcon=await alHas('icon-192.png');
+ if(hasIcon===false){ try{ await alUpload(await alMake(null)); }catch(e){} } /* première fois : icône par défaut, pour que l'installation ait toujours une icône */
+ P.innerHTML=(hasLogo?'<figure><img class="lg" alt="Logo de l’app" src="'+alUrl('logo.png')+'">En-tête</figure>':'')+'<figure><img class="ic" alt="Icône de l’app" src="'+alUrl('icon-192.png')+'">Icône</figure>';
+ B.innerHTML=(hasLogo?'<div class="pebf"><span class="fn">Logo de l’app</span><span class="sp"></span><button type="button" class="del" id="alRm">Retirer</button></div>':'')+
+  '<label class="drop'+(hasLogo?' sm':'')+'" id="alZ" tabindex="0" aria-label="'+(hasLogo?'Remplacer le logo':'Ajouter un logo')+'"><input type="file" id="alIn" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" hidden>'+
+  '<b>'+(hasLogo?'Remplacer le logo':'Déposez le logo de l’app ici (photo ou PDF)')+'</b><span>ou cliquez pour le choisir (5 Mo maximum)</span></label>';
+ S.textContent=hasLogo?'':'Sans logo, l’icône par défaut « AS » sur fond bleu est utilisée.';
+ const go=async f=>{ if(!f) return; if(!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)){ S.textContent='Format non pris en charge : envoyez une photo JPEG, PNG ou WebP, ou un PDF.'; return; }
+  if(f.size>LOGO_MAX){ S.textContent='Fichier trop lourd : 5 Mo maximum.'; return; }
+  S.textContent='Envoi du logo…'; try{ await alUpload(await alMake(f)); alNav(); await alUi(); $('alS').textContent='Logo enregistré. Il apparaît en haut à gauche et servira d’icône aux prochaines installations de l’app.'; }catch(e){ S.textContent='Envoi impossible : '+(e&&e.message||e); } };
+ const z=$('alZ'); $('alIn').addEventListener('change',e=>{ go(e.target.files[0]); e.target.value=''; });
+ z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('alIn').click(); } });
+ z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
+ z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); go(e.dataTransfer.files[0]); });
+ if($('alRm')) $('alRm').addEventListener('click',async()=>{ if(!confirm('Retirer le logo de l’app ? L’icône par défaut « AS » sera utilisée.')) return; try{ await alUpload(await alMake(null)); alNav(); await alUi(); }catch(e){ S.textContent='Impossible de retirer le logo : '+(e&&e.message||e); } }); }
+alNav();
 const BK_DOC={'building-photos':'photos-immeubles','id-cards':'cartes-identite','peb-certificates':'certificats-peb','inspection-photos':'photos-etats-des-lieux'}, BK_PART=900*1024*1024;
 function bkZip(ents){ const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
  for(const e of ents){ const nm=enc.encode(e.name), n=e.size, h=new DataView(new ArrayBuffer(30));
@@ -3572,7 +3620,7 @@ const FLOW=(/type=(invite|recovery)/.exec(location.hash)||[])[1]||null;
 function showAuth(which){ for(const id of ['a-login','a-forgot','a-setpw']) $(id).hidden=id!==which; $('auth').hidden=!which; document.body.classList.toggle('locked',!!which); }
 async function enter(session){
  signedIn=true; $('who').textContent=session.user.email||''; $('navUser').hidden=false; showAuth(null);
- await loadAll(); route();
+ await loadAll(); route(); alUi();
 }
 function leave(){ signedIn=false; $('navUser').hidden=true; for(const k in data) delete data[k]; showAuth('a-login'); }
 $('a-login').addEventListener('submit',async e=>{
