@@ -232,6 +232,8 @@ main.band{padding-bottom:96px}
 .tplR{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.tplR:first-child{border-top:0}.tplN{display:flex;flex-direction:column;gap:2px}.tplA{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tplR .drop,.tplR .e,.tplR .tplW{grid-column:1/-1}.tplR .drop.busy{opacity:.5;pointer-events:none}.tplW{color:#b45309;font-weight:600}.tplHelp{margin-top:14px}.tplHelp summary{cursor:pointer;font-weight:600}.tplPhL{columns:2;margin:8px 0 0;padding-left:18px}.tplPhL code{color:#c00000;font-weight:600}
 .dblk{margin-top:8px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}
 /* Dashboard : pastilles alignées verticalement, à gauche du bouton Déplier */
+.nlBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}.nlBar .lnk{background:none;border:0;padding:0;min-height:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit}.nlBar .lnk:disabled{opacity:.5;cursor:default;text-decoration:none}.nlLast{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.nlDlg{width:min(640px,94vw);max-height:84vh;border:1px solid var(--line);border-radius:14px;padding:22px}.nlDlg h2{margin:0 0 14px;font:600 20px Outfit,Inter,sans-serif}#nlList{max-height:60vh;overflow:auto}.nlI{border-top:1px solid var(--line);padding:10px 0}.nlH{display:flex;align-items:center;gap:8px}.nlDel{margin-left:auto;font-size:13px;padding:4px 10px;min-height:0}.nlTx{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.nlF{display:flex;justify-content:flex-end;margin-top:14px}
 #v-tpl .blk:not(.shut)>.blkh,#v-dash .blk:not(.shut)>.blkh{background:light-dark(#d7f0e1,#14402a);border-left-color:light-dark(#2e9e5b,#3fbf74)}#v-tpl .blk:not(.shut),#v-dash .blk:not(.shut){--bline:light-dark(#7cc39a,#2f7a50)}
 #v-dash .blkt>span:first-child{display:flex;flex:1;align-items:center;gap:10px;min-width:0}
 #v-dash .dT{min-width:var(--dTw,0)}
@@ -736,8 +738,30 @@ function personsUI(orig,title,early){
  $('cpList').addEventListener('blur',e=>{ if(e.target.matches('.ph')) e.target.value=phoneFmt(e.target.value); if(!e.target.matches('.nid')) return; const c=e.target.closest('.cp'), r=idVal(c.querySelector('.nat').value,idKind(c),e.target.value); if(r) e.target.value=r.v; },true);
  return mode;
 }
+/* ---------- Remarques : historique de remarques datées (candidats et locataires) ---------- */
+let nlLog=[];
+const nlDT=iso=>{ const d=new Date(iso); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' à '+p(d.getHours())+':'+p(d.getMinutes()); };
+function nlInit(r){ const L=Array.isArray(r&&r.notes_log)?r.notes_log.filter(x=>x&&String(x.text||'').trim()):[]; nlLog=L.length?L.map(x=>({...x})):(r&&String(r.notes||'').trim()?[{at:r.updated_at||r.created_at||new Date().toISOString(),text:String(r.notes).trim()}]:[]); }
+function nlRow(){ const i=$('f_notes'), t=i?i.value.trim():''; if(t){ nlLog.push({at:new Date().toISOString(),text:t,by:$('who').textContent||''}); i.value=''; } return {notes_log:nlLog}; }
+function nlPaint(){ const n=nlLog.length, last=nlLog[n-1], H=$('nlLast'), B=$('nlAll'); if(!H) return;
+ H.innerHTML=last?'<b>Dernière remarque, le '+esc(nlDT(last.at))+' :</b> '+esc(last.text):'Aucune remarque pour le moment.';
+ B.textContent='Historique des remarques ('+n+')'; B.disabled=!n; }
+async function nlStore(msg){ if(!cur||!cur.id||!UUID.test(cur.id)||!cardMod){ nlPaint(); return; } const T=cardMod.table.replace('public.','');
+ try{ ok(await sb.from(T).update({notes_log:nlLog}).eq('id',cur.id)); cur.notes_log=nlLog.map(x=>({...x})); const rr=(data[cardMod.id]||[]).find(x=>x.id===cur.id); if(rr) rr.notes_log=cur.notes_log; if(msg) toast(msg); }
+ catch(e){ toast('Remarque non enregistrée : '+errText(e),8000); } nlPaint(); }
+function nlAdd(){ const i=$('f_notes'), t=i.value.trim(); if(!t){ i.focus(); return; } nlLog.push({at:new Date().toISOString(),text:t,by:$('who').textContent||''}); i.value='';
+ nlStore(cur&&cur.id?'Remarque ajoutée':''); if(!(cur&&cur.id)) toast('Remarque ajoutée : elle sera enregistrée avec la fiche'); }
+function nlShow(){ let d=$('nlDlg'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="nlDlg" class="nlDlg" aria-labelledby="nlT"><h2 id="nlT">Historique des remarques</h2><div id="nlList"></div><div class="nlF"><button type="button" class="pri" id="nlClose">Fermer</button></div></dialog>'); d=$('nlDlg');
+  $('nlClose').addEventListener('click',()=>d.close());
+  $('nlList').addEventListener('click',e=>{ const b=e.target.closest('.nlDel'); if(!b) return; const k=+b.dataset.i, x=nlLog[k]; if(!x||!confirm('Supprimer la remarque du '+nlDT(x.at)+' ?')) return; nlLog.splice(k,1); nlStore('Remarque supprimée'); nlList(); if(!nlLog.length) d.close(); }); }
+ nlList(); d.showModal(); $('nlClose').focus(); }
+function nlList(){ $('nlList').innerHTML=nlLog.map((x,i)=>[x,i]).reverse().map(([x,i])=>'<div class="nlI"><div class="nlH"><b>'+esc(nlDT(x.at))+'</b>'+(x.by?' <span class="s">· '+esc(x.by)+'</span>':'')+'<button type="button" class="nlDel" data-i="'+i+'" title="Supprimer cette remarque">Supprimer</button></div><div class="nlTx">'+esc(x.text)+'</div></div>').join('')||'<p class="s">Aucune remarque.</p>'; }
+function nlUI(r){ nlInit(r); const i=$('f_notes'); if(!i) return; const w=i.closest('.f');
+ i.insertAdjacentHTML('afterend','<div class="nlBar"><button type="button" class="pri" id="nlAdd">Ajouter la remarque</button><button type="button" class="lnk" id="nlAll"></button></div><p class="nlLast s" id="nlLast"></p>');
+ $('nlAdd').addEventListener('click',nlAdd); $('nlAll').addEventListener('click',nlShow);
+ i.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); nlAdd(); } }); nlPaint(); }
 function renderCandPersons(r){
- wireAgent(r);
+ wireAgent(r); nlUI(r);
  const mode=personsUI(r?personsOf(r.id):[],'Candidats',candEarly); renderCandLease(r);
  $('extra').insertAdjacentHTML('afterbegin','<section class="blk" id="visitX"><h3 class="blkh">Visite</h3></section>');
  for(const k of ['visit_date','visit_time','visit_agent_id']) $('visitX').append($('f_'+k).closest('.f'));
@@ -933,7 +957,7 @@ function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$
  const paste=e=>{ const cd=e.clipboardData; if(!cd) return; const t=cd.getData('text/html')||cd.getData('text/plain'); if(!t) return; e.preventDefault(); apply(t); };
  z.addEventListener('paste',paste); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('imwI').click(); } });
 }
-function renderTenPersons(r){ personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); odUI(r,'Locataires'); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
+function renderTenPersons(r){ nlUI(r); personsUI(r?tenPersonsOf(r.id):[],'Locataires',()=>false); odUI(r,'Locataires'); ocrLease=null; if(!r) renderOcr(); renderLease(r); }
 /* ---------- Lecture d'un bail scanné (OCR) : repérage des données ---------- */
 const MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
 const deacc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1497,10 +1521,10 @@ const MODULES=[
    {k:'visit_date',blk:1,l:'Date de la Visite',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/01/2027).',get:x=>({visit_date:candNew()||!x?null:dateIso(x)}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
    {k:'visit_time',blk:1,l:'Heure de la Visite',select:QUARTERS,get:x=>({visit_time:candNew()||!x?null:x})},
    {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
-   {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
+   {k:'notes',l:'Remarques',w:1,max:1000,opt:1,ph:'Nouvelle remarque…',show:()=>'',get:()=>({})}],
   validate:()=>({...visitErr(),...candErr(),...finErr(),...chgErr(),...odErr()}), vdep:[],
-  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name','form_sent_at','form_submitted_at','form_expires_at','other_data','visit_event_id'],
-  extra:{render:renderCandPersons, row:()=>({...finRow(),...chgRow(),...odRow()}), after:saveCandPersons},
+  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name','form_sent_at','form_submitted_at','form_expires_at','other_data','visit_event_id','notes_log'],
+  extra:{render:renderCandPersons, row:()=>({...finRow(),...chgRow(),...odRow(),...nlRow()}), after:saveCandPersons},
   cols:[['Candidats',r=>'<span class="candc">'+nb(r,candFirst(r),CAND_CLS[r.status]||'','Statut : '+(r.status||'—')+' · cliquer pour modifier')+impDot(r.impression)+'</span>'],
    ['Contact',r=>personsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
    ['Unité souhaitée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],['Statut',r=>esc(r.status)+(r.visit_date&&r.status!=='Nouveau'?'<div class="s">'+esc(dateIn(r.visit_date))+(r.visit_time?' à '+esc(r.visit_time):'')+(r.visit_agent_id?' · '+esc(agName((data.agents||[]).find(a=>a.id===r.visit_agent_id))):'')+'</div>':''),'nowrap',{values:CAND_STATUS,get:r=>r.status,sortTitle:'Trier par statut',key:r=>r.status?String(CAND_STATUS.indexOf(r.status)).padStart(2,'0')+' '+(r.visit_date&&r.status!=='Nouveau'?r.visit_date+' '+(r.visit_time||''):'9999'):null,sortLabels:['Nouveau → Refusé (visites par date)','Refusé → Nouveau']}],['Ajoutée le',r=>esc(dt(r.created_at)),'nowrap',{key:r=>r.created_at||null}]],
@@ -1510,12 +1534,12 @@ const MODULES=[
   intro:'',
   search:'Rechercher : nom, prénom, société, email, téléphone ou unité',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')), defSort:0,
-  more:['candidate_id','other_data','notice_post_date','indexation_type','indexation_reduction','recap_sent_at',...BAIL_COLS,'charges_not_applicable',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name']),...NA_COLS],
+  more:['candidate_id','other_data','notes_log','notice_post_date','indexation_type','indexation_reduction','recap_sent_at',...BAIL_COLS,'charges_not_applicable',...TEN_DOCS.flatMap(d=>[d.col,d.col+'_name']),...NA_COLS],
   fields:[
    {k:'unit_id',l:'Unité louée (IP-U)',w:1,none:'Pas encore choisie',opts:()=>(data.unites||[]).filter(u=>u.unit_type!=='Commun').map(u=>[u.id,u.unit_code||ipuOf(u)]).sort((a,b)=>cmpTxt(a[1],b[1]))},
-   {k:'notes',l:'Remarques',w:1,max:1000,opt:1}],
+   {k:'notes',l:'Remarques',w:1,max:1000,opt:1,ph:'Nouvelle remarque…',show:()=>'',get:()=>({})}],
   validate:()=>({...tenErr(),...odErr()}), vdep:[],
-  extra:{render:renderTenPersons, row:()=>({...finRow(),...chgRow(),...odRow()}), after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveCharges(id); await saveLease(id); await saveEdl(id,'in'); await saveEdl(id,'out'); return await ocrApplyUnit(); }},
+  extra:{render:renderTenPersons, row:()=>({...finRow(),...chgRow(),...odRow(),...nlRow()}), after:async id=>{ await savePersons('tenant_person','tenant_id',id); await saveCharges(id); await saveLease(id); await saveEdl(id,'in'); await saveEdl(id,'out'); return await ocrApplyUnit(); }},
   onDelete:async r=>{ const f=TEN_DOCS.map(d=>r[d.col]).filter(Boolean); if(f.length) await sb.storage.from(DOC_BUCKET).remove(f);
    try{ const ph=ok(await sb.from('tenant_entry_photo').select('path,thumb').eq('tenant_id',r.id)); if(ph.length) await sb.storage.from(EDL_BUCKET).remove(ph.flatMap(x=>[x.path,x.thumb])); }catch(e){} },
   cols:[['Unité louée',r=>{const u=(data.unites||[]).find(x=>x.id===r.unit_id);return u?esc(u.unit_code):'<span class="s">—</span>';},'nowrap',{key:r=>((data.unites||[]).find(x=>x.id===r.unit_id)||{}).unit_code||null}],
