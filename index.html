@@ -1514,7 +1514,7 @@ const MODULES=[
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
- {id:'candidats', table:'public.tenant_candidate', title:'Candidats Locataires', one:'candidature', add:'Nouvelle candidature', fem:true, block:'Candidature',
+ {id:'candidats', table:'public.tenant_candidate', title:'Candidats', one:'candidature', add:'Nouvelle candidature', fem:true, block:'Candidature',
   /* une candidature acceptée est devenue locataire : elle quitte la liste des candidats */
   visible:r=>r.status!=='Accepté'&&(showArch?CAND_ARCH(r.status):!CAND_ARCH(r.status)),
   /* les candidats refusés ou désistés sont archivés : un bouton affiche leur liste */
