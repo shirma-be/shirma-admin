@@ -742,7 +742,7 @@ function personsUI(orig,title,early){
 /* ---------- Remarques : historique de remarques datées (candidats et locataires) ---------- */
 let nlLog=[];
 const nlDT=iso=>{ const d=new Date(iso); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' à '+p(d.getHours())+':'+p(d.getMinutes()); };
-function nlInit(r){ const L=Array.isArray(r&&r.notes_log)?r.notes_log.filter(x=>x&&String(x.text||'').trim()):[]; nlLog=L.length?L.map(x=>({...x})):(r&&String(r.notes||'').trim()?[{at:r.updated_at||r.created_at||new Date().toISOString(),text:String(r.notes).trim()}]:[]); }
+function nlInit(r){ const L=Array.isArray(r&&r.notes_log)?r.notes_log.filter(x=>x&&String(x.text||'').trim()):[]; nlLog=L.map(x=>({...x})); } /* l’ancienne remarque unique a été reprise dans l’historique (migration 105) : on ne la relit plus, sinon une remarque supprimée réapparaîtrait */
 function nlRow(){ const i=$('f_notes'), t=i?i.value.trim():''; if(t){ nlLog.push({at:new Date().toISOString(),text:t,by:$('who').textContent||''}); i.value=''; } return {notes_log:nlLog}; }
 function nlPaint(){ const n=nlLog.length, last=nlLog[n-1], H=$('nlLast'), B=$('nlAll'); if(!H) return;
  H.innerHTML=last?'<b>Dernière remarque, le '+esc(nlDT(last.at))+' :</b> '+esc(last.text):'Aucune remarque pour le moment.';
