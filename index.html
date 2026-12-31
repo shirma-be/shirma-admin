@@ -1949,7 +1949,7 @@ async function deedLoad(){ const box=document.getElementById('deedB'); if(!box) 
  blockStatus(); }
 async function deedUp(files){ const eid=crEnt&&crEnt.id, E=$('deedE'); if(!eid||!files.length) return; const bad=files.filter(f=>!(/\.pdf$/i.test(f.name)||f.type==='application/pdf')), big=files.filter(f=>f.size>30*1024*1024);
  if(bad.length||big.length){ if(E) E.textContent=bad.length?'Seuls les fichiers PDF sont acceptés.':'Fichier trop lourd : 30 Mo maximum.'; return; } if(E) E.textContent='';
- const NM=await nmFiles(files,{code:'',names:nmTok(crEnt.name),type:'',title:'Documents notariés – '+(crEnt.name||'')}); if(!NM){ if(E) E.textContent='Envoi annulé.'; return; }
+ const NM=await nmFiles(files,{code:'',names:nmTok(crEnt.name),type:'',guess:nmGuessPdf,title:'Documents notariés – '+(crEnt.name||'')}); if(!NM){ if(E) E.textContent='Envoi annulé.'; return; }
  let n=0; for(const [fi,f] of files.entries()){ const path='entity/'+eid+'/acte-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.pdf';
   try{ ok(await sb.storage.from(DOC_BUCKET).upload(path,f,{contentType:'application/pdf'})); ok(await sb.from('legal_entity_deed_doc').insert({legal_entity_id:eid,file_path:path,file_name:NM[fi]})); n++; }catch(err){ toast('Envoi impossible : '+(err&&err.message||err)); } }
  if(n) toast(n+' document'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+'.'); deedLoad(); }
@@ -2996,13 +2996,39 @@ function nmDateIn(v){ v=String(v||'').trim(); let m;
  if((m=/^(\d{4})[.\-\/](\d{1,2})$/.exec(v))) return m[1]+'.'+m[2].padStart(2,'0')+'.00';
  if((m=/^(\d{4})$/.exec(v))) return m[1]+'.00.00';
  return ''; }
+/* lecture d'un PDF déposé pour proposer son type et sa date : texte du PDF, sinon reconnaissance des 2 premières pages (scan) */
+const NM_MOIS={JANVIER:1,FEVRIER:2,MARS:3,AVRIL:4,MAI:5,JUIN:6,JUILLET:7,AOUT:8,SEPTEMBRE:9,OCTOBRE:10,NOVEMBRE:11,DECEMBRE:12};
+async function pdfTextQuick(file,pages){ const lib=await pdfLib(), doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise, n=Math.min(doc.numPages,pages); let t='';
+ for(let i=1;i<=n;i++){ const c=await (await doc.getPage(i)).getTextContent(); t+='\n'+c.items.map(x=>x.str).join(' '); }
+ if(t.replace(/\s/g,'').length>=150) return t;
+ const T=await tesseractLib(), w=await T.createWorker('fra',1,{workerPath:'vendor/tesseract/worker.min.js',corePath:'vendor/tesseract',langPath:'vendor/tesseract',gzip:false,workerBlobURL:false}); t='';
+ try{ for(let i=1;i<=Math.min(doc.numPages,2);i++){ const pg=await doc.getPage(i), vp=pg.getViewport({scale:2}), c=document.createElement('canvas'); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height); await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; t+='\n'+(await w.recognize(c)).data.text; c.width=c.height=0; } }
+ finally{ await w.terminate(); }
+ return t; }
+function nmGuessText(raw){ const t=' '+String(raw||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ')+' ', h=re=>re.test(t);
+ const cons=h(/CONSTITUTION/), mb=h(/MONITEUR BELGE|BELGISCH STAATSBLAD|ANNEXES? DU MONITEUR/);
+ const type=mb?(cons?'PUBLICATION_CONSTITUTION_MONITEUR_BELGE':h(/STATUTS/)?'PUBLICATION_MODIFICATION_STATUTS_MONITEUR_BELGE':'PUBLICATION_MONITEUR_BELGE')
+  :h(/\bUBO\b|BENEFICIAIRES? EFFECTIFS?/)?'REGISTRE_UBO'
+  :h(/REGISTRE DES (ACTIONNAIRES|ASSOCIES|PARTS|TITRES)|LIVRE DES ACTIONNAIRES/)?'LIVRE_ACTIONNAIRES'
+  :h(/STATUTS COORDONNES/)?'STATUTS_COORDONNES'
+  :h(/ASSEMBLEE GENERALE EXTRAORDINAIRE/)?'ACTE_AGE'
+  :h(/ASSEMBLEE GENERALE (ORDINAIRE|ANNUELLE)/)?'PV_ASSEMBLEE_GENERALE_ORDINAIRE'
+  :h(/CONSEIL D.ADMINISTRATION/)?'PV_CONSEIL_ADMINISTRATION'
+  :cons&&h(/SOCIETE|ACTE|NOTAIRE/)?'ACTE_CONSTITUTION'
+  :h(/CODE NACE|CODES? NACE/)?'CODE_NACE'
+  :h(/BANQUE.CARREFOUR DES ENTREPRISES|\bBCE\b|\bKBO\b/)?'EXTRAIT_BCE'
+  :h(/STATUTS/)?'STATUTS':h(/NOTAIRE/)?'ACTE_NOTARIE':'';
+ let date='', m; const re=/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b|\b(\d{1,2})(?:ER)? (JANVIER|FEVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE) (\d{4})\b/g;
+ while((m=re.exec(t))){ const d=m[1]?+m[1]:+m[4], mo=m[2]?+m[2]:NM_MOIS[m[5]], y=+(m[3]||m[6]); if(y>=1950&&y<=2100&&mo>=1&&mo<=12&&d>=1&&d<=31){ date=y+'.'+String(mo).padStart(2,'0')+'.'+String(d).padStart(2,'0'); break; } }
+ return {type,date}; }
+async function nmGuessPdf(file){ if(!(file.type==='application/pdf'||/\.pdf$/i.test(file.name))) return {}; toast('Lecture du document « '+file.name+' »…'); return nmGuessText(await pdfTextQuick(file,3)); }
 const nmDateValid=d=>{ const m=/^(\d{4})\.(\d{2})\.(\d{2})$/.exec(d||''); return !!m&&+m[2]<=12&&+m[3]<=31&&!(+m[2]===0&&+m[3]!==0); };
 /* items : [{name, code, names, type, desc, date, opt}] -> noms (null pour une ligne facultative laissée vide), ou null si annulé */
 function nmAsk(items,title){ return new Promise(res=>{
  const d=document.createElement('dialog'); d.className='nlDlg nmDlg'; d.setAttribute('aria-labelledby','nmT');
  d.innerHTML='<h2 id="nmT">'+esc(title||'Nommer les fichiers selon la nomenclature')+'</h2><p class="s">Le nom du fichier ne suit pas la nomenclature. Indiquez la date réelle du document (jamais celle du scan) et son type. Si seule l’année est connue : 2019 ; si le mois est connu : 03/2019.</p>'+
   '<div class="nmL">'+items.map((it,i)=>'<div class="nmR" data-i="'+i+'"><p class="nmO">'+(it.opt?'Déjà enregistré : ':'Fichier : ')+'<b>'+esc(it.name)+'</b></p>'+
-   '<div class="nmG"><label>Date du document'+(it.opt?' (facultatif)':'')+'<input class="nmD" placeholder="AAAA.MM.JJ ou JJ/MM/AAAA" value="'+esc(it.date||'')+'"></label>'+
+   (it.guessed?'<p class="s nmQ">Date et type proposés après lecture du document : vérifiez-les.</p>':'')+'<div class="nmG"><label>Date du document'+(it.opt?' (facultatif)':'')+'<input class="nmD" placeholder="AAAA.MM.JJ ou JJ/MM/AAAA" value="'+esc(it.date||'')+'"></label>'+
    (it.rest?'':'<label>Type<input class="nmTy" placeholder="ex. FACTURE_ARCHITECTE" value="'+esc(it.type||'')+'"></label>'+
    '<label>Description (facultatif)<input class="nmDe" placeholder="ex. ANNEXE, nom de la société…" value="'+esc(it.desc||'')+'"></label>')+'</div>'+
    '<p class="nmP s"></p><span class="e nmE" role="alert"></span></div>').join('')+'</div>'+
@@ -3041,8 +3067,9 @@ async function nmPrep(){ psRen={};
 async function nmFiles(files,o){ const names=files.map(f=>nmClean(f.name||'')), ask=[];
  names.forEach((n,i)=>{ if(!nmOk(n,o.code)) ask.push(i); });
  if(!ask.length) return names;
- const r=await nmAsk(ask.map(i=>{ const c=nmBase(names[i]), dm=/^(\d{4}\.\d{2}\.\d{2})_(.*)$/.exec(c);
-   return {name:files[i].name, code:o.code, names:o.names||'', type:o.type||'', desc:o.desc||'', date:dm&&nmDateValid(dm[1])?dm[1]:''}; }),o.title);
+ const G={}; if(o.guess) for(const i of ask){ try{ G[i]=await o.guess(files[i])||{}; }catch(e){ G[i]={}; } }
+ const r=await nmAsk(ask.map(i=>{ const c=nmBase(names[i]), dm=/^(\d{4}\.\d{2}\.\d{2})_(.*)$/.exec(c), g=G[i]||{};
+   return {name:files[i].name, code:o.code, names:o.names||'', type:g.type||o.type||'', desc:g.desc||o.desc||'', date:dm&&nmDateValid(dm[1])?dm[1]:(g.date||''), guessed:!!(g.type||g.date)}; }),o.title);
  if(!r) return null; ask.forEach((i,j)=>{ names[i]=r[j]; }); return names; }
 /* type d'un bail généré (non signé) : convention → CONVENTION_OCCUPATION_PRECAIRE_<GARAGE|HALL>, bail → PROJET_BAIL */
 const leaseDocType=t=>t==='Convention Garage'?'CONVENTION_OCCUPATION_PRECAIRE_GARAGE':t==='Convention Hall'?'CONVENTION_OCCUPATION_PRECAIRE_HALL':'PROJET_BAIL';
