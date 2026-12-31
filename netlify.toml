@@ -40,6 +40,13 @@
   status = 200
   force = true
 
+# Icône de l'onglet et des favoris (les navigateurs demandent aussi /favicon.ico)
+[[redirects]]
+  from = "/favicon.ico"
+  to = "https://menucmsznhsmdlardwae.supabase.co/storage/v1/object/public/app-public/icon-192.png"
+  status = 200
+  force = true
+
 [[headers]]
   for = "/manifest.webmanifest"
   [headers.values]
