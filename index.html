@@ -243,7 +243,10 @@ main.band{padding-bottom:96px}
 .dblk{margin-top:8px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}
 /* Dashboard : pastilles alignées verticalement, à gauche du bouton Déplier */
 .nlBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}.nlBar .lnk{background:none;border:0;padding:0;min-height:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit}.nlBar .lnk:disabled{opacity:.5;cursor:default;text-decoration:none}.nlLast{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.nmL{max-height:58vh;overflow:auto;display:grid;gap:14px;margin:10px 0}.nmR{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.nmO{margin:0 0 8px;font-size:13px;word-break:break-all}.nmG{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px}.nmG label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.nmG input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.nmP{margin:8px 0 0;word-break:break-all}.nmDlg{width:min(860px,96vw)}@media(max-width:640px){.nmG{grid-template-columns:1fr}}
+.nmL{max-height:58vh;overflow:auto;display:grid;gap:14px;margin:10px 0}.nmR{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.nmO{margin:0 0 8px;font-size:13px;word-break:break-all}.nmG{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px}.nmG label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.nmG input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.nmP{margin:8px 0 0;word-break:break-all}.nmDlg{width:min(860px,96vw)}
+.ccC{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 10px}.ccH{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.ccH .del{padding:4px 10px;font-size:13px}
+.ccR{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;padding:6px 0;border-top:1px solid var(--line)}.ccL{flex:1;min-width:0;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccR .ck2{margin:0;white-space:nowrap;align-items:center;font-size:13px}.ccUp{white-space:nowrap;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px;background:#fff}.ccUp.dis{opacity:.45;pointer-events:none}.ccP .pebf{margin:0 0 6px}@media(max-width:640px){.nmG{grid-template-columns:1fr}}
 .nlDlg{width:min(640px,94vw);max-height:84vh;border:1px solid var(--line);border-radius:14px;padding:22px}.nlDlg h2{margin:0 0 14px;font:600 20px Outfit,Inter,sans-serif}#nlList{max-height:60vh;overflow:auto}.nlI{border-top:1px solid var(--line);padding:10px 0}.nlH{display:flex;align-items:center;gap:8px}.nlDel{margin-left:auto;font-size:13px;padding:4px 10px;min-height:0}.nlTx{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.nlF{display:flex;justify-content:flex-end;margin-top:14px}
 #v-tpl .blk:not(.shut)>.blkh,#v-dash .blk:not(.shut)>.blkh{background:light-dark(#d7f0e1,#14402a);border-left-color:light-dark(#2e9e5b,#3fbf74)}#v-tpl .blk:not(.shut),#v-dash .blk:not(.shut){--bline:light-dark(#7cc39a,#2f7a50)}
 #v-dash .blkt>span:first-child{display:flex;flex:1;align-items:center;gap:10px;min-width:0}
@@ -1909,7 +1912,7 @@ function renderLinks(r){ accDel=[]; logoUi(r); sigUi(r);
  $('extra').innerHTML='<section class="blk" id="bankX"><h3 class="blkh">Banques et Financements</h3><div class="cp"><div class="cpH"><b>Comptes bancaires</b></div><div id="acList">'+accountsOf(r?r.id:null).map(accRowHtml).join('')+'</div>'+
   '<p class="s" id="acNone"'+(r&&accountsOf(r.id).length?' hidden':'')+'>Aucun compte bancaire pour cette identité juridique.</p><button type="button" id="acAdd">+ Ajouter un compte</button><span class="e" id="acErr" role="alert"></span></div>'+
   '<div class="cp"><div class="cpH"><b>Crédits</b></div><div id="crB"></div></div><div class="cp"><div class="cpH"><b>Correspondance</b></div><div id="coB"></div></div></section>';
- crEnt=r||null; crLoad('credit'); crLoad('correspondance');
+ crEnt=r||null; ccLoad(); crLoad('correspondance');
  const L=$('acList'), none=()=>{ $('acNone').hidden=!!L.children.length; };
  $('acAdd').addEventListener('click',()=>{ L.insertAdjacentHTML('beforeend',accRowHtml(null)); none(); L.lastElementChild.querySelector('select').focus(); blockStatusSoon(); });
  L.addEventListener('click',e=>{ const b=e.target.closest('.acRm'); if(!b) return; const row=b.closest('.acc'); if(row.dataset.acc){ const used=(data.unites||[]).filter(u=>u.rent_account_id===row.dataset.acc).length;
@@ -1934,6 +1937,37 @@ async function saveLinks(id){
   else ok(await sb.from('bank_account').insert(row)); }
  accDel=[];
 }
+/* Crédits numérotés d'une identité juridique (table legal_entity_credit) : par crédit, 5 parties avec leurs PDF et une case « Pas de… » */
+const CC_P=[['contract','Contrat','Pas de contrat','CONTRAT_CREDIT'],['amort','Tableau d’amortissement','Pas de tableau','TABLEAU_AMORTISSEMENT'],['hyp_const','Acte de constitution d’hypothèque','Pas d’acte','ACTE_CONSTITUTION_HYPOTHEQUE'],['hyp_mandat','Acte de mandat d’hypothèque','Pas d’acte','ACTE_MANDAT_HYPOTHEQUE'],['other','Autres','Pas d’autres documents','']];
+const ccNum=n=>String(n).padStart(2,'0'); let ccList=[];
+async function ccLoad(){ const box=document.getElementById('crB'); if(!box) return; const eid=crEnt&&UUID.test(crEnt.id||'')?crEnt.id:null;
+ if(!eid){ box.innerHTML='<p class="s">Enregistrez d’abord l’identité juridique pour ajouter des crédits.</p>'; return; }
+ let C=[],D=[]; try{ C=ok(await sb.from('legal_entity_credit').select('id,position,no_docs').eq('legal_entity_id',eid).order('position')); D=ok(await sb.from('legal_entity_credit_doc').select('id,credit_id,part,file_path,file_name,created_at').eq('legal_entity_id',eid).eq('kind','credit').order('created_at')); }catch(e){ C=[]; D=[]; }
+ if(document.getElementById('crB')!==box) return; ccList=C;
+ box.innerHTML=C.map(c=>'<div class="ccC" data-c="'+esc(c.id)+'"><div class="ccH"><b>Crédit '+ccNum(c.position)+'</b><button type="button" class="del ccRm">Supprimer le crédit</button></div>'+
+  CC_P.map(([k,l,na])=>{ const L=D.filter(d=>d.credit_id===c.id&&d.part===k), no=!!((c.no_docs||{})[k]);
+   return '<div class="ccP" data-p="'+k+'"><div class="ccR"><span class="ccL" title="'+esc(l)+'">'+esc(l)+(L.length?' <span class="s">('+L.length+')</span>':'')+'</span><label class="ck2 na"><input type="checkbox" class="ccNo"'+(no?' checked':'')+(L.length?' disabled':'')+'> '+esc(na)+'</label><label class="ccUp'+(no?' dis':'')+'" tabindex="0">+ PDF<input type="file" class="ccIn" multiple accept="application/pdf,.pdf" hidden'+(no?' disabled':'')+'></label></div>'+
+    L.map(x=>'<div class="pebf"><span class="fn" title="'+esc(x.file_name||'')+'">'+esc(x.file_name||'Document')+'</span><span class="sp"></span><button type="button" class="docV plV" data-p="'+esc(x.file_path)+'">Voir</button><button type="button" class="del ccDel" data-id="'+esc(x.id)+'" data-p="'+esc(x.file_path)+'">Retirer</button></div>').join('')+'</div>'; }).join('')+
+  '<span class="e ccE" role="alert"></span></div>').join('')+(C.length?'':'<p class="s">Aucun crédit pour cette identité juridique.</p>')+'<button type="button" id="ccAdd">+ Ajouter un crédit</button>';
+ if(box.dataset.w) return; box.dataset.w='1';
+ box.addEventListener('click',async e=>{
+  if(e.target.closest('#ccAdd')){ const pos=Math.max(0,...ccList.map(c=>c.position||0))+1; try{ ok(await sb.from('legal_entity_credit').insert({legal_entity_id:crEnt.id,position:pos})); }catch(err){ toast('Ajout impossible : '+(err&&err.message||err)); } ccLoad(); return; }
+  const rm=e.target.closest('.ccRm'); if(rm){ const C=rm.closest('.ccC'), c=ccList.find(x=>x.id===C.dataset.c); if(!c||!confirm('Supprimer le Crédit '+ccNum(c.position)+' et tous ses documents ?')) return;
+   try{ const P=[...C.querySelectorAll('.ccDel')].map(b=>b.dataset.p); ok(await sb.from('legal_entity_credit').delete().eq('id',c.id)); if(P.length) await sb.storage.from(DOC_BUCKET).remove(P); toast('Crédit supprimé.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } ccLoad(); return; }
+  const dl=e.target.closest('.ccDel'); if(dl){ if(!confirm('Retirer ce document ?')) return; try{ ok(await sb.from('legal_entity_credit_doc').delete().eq('id',dl.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([dl.dataset.p]); toast('Document retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } ccLoad(); return; } });
+ box.addEventListener('keydown',e=>{ const u=e.target.closest('.ccUp'); if(u&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); u.querySelector('input').click(); } });
+ box.addEventListener('change',async e=>{ const t=e.target, C=t.closest('.ccC'), P=t.closest('.ccP'); if(!C||!P) return; const c=ccList.find(x=>x.id===C.dataset.c); if(!c) return;
+  if(t.classList.contains('ccNo')){ const nd={...(c.no_docs||{})}; if(t.checked) nd[P.dataset.p]=true; else delete nd[P.dataset.p]; try{ ok(await sb.from('legal_entity_credit').update({no_docs:nd}).eq('id',c.id)); }catch(err){ toast('Enregistrement impossible : '+(err&&err.message||err)); } ccLoad(); return; }
+  if(t.classList.contains('ccIn')){ const files=[...t.files]; t.value=''; ccUp(c,P.dataset.p,files,C.querySelector('.ccE')); } });
+ box.addEventListener('dragover',e=>{ if(e.target.closest('.ccR')) e.preventDefault(); });
+ box.addEventListener('drop',e=>{ const R=e.target.closest('.ccR'); if(!R) return; e.preventDefault(); const C=R.closest('.ccC'), c=ccList.find(x=>x.id===C.dataset.c), k=R.closest('.ccP').dataset.p; if(c&&!((c.no_docs||{})[k])) ccUp(c,k,[...e.dataTransfer.files],C.querySelector('.ccE')); }); }
+async function ccUp(c,k,files,E){ const eid=crEnt&&crEnt.id, pt=CC_P.find(x=>x[0]===k); if(!eid||!files.length||!pt) return;
+ const bad=files.filter(f=>!(/\.pdf$/i.test(f.name)||f.type==='application/pdf')), big=files.filter(f=>f.size>30*1024*1024);
+ if(bad.length||big.length){ if(E) E.textContent=bad.length?'Seuls les fichiers PDF sont acceptés.':'Fichier trop lourd : 30 Mo maximum.'; return; } if(E) E.textContent='';
+ const NM=await nmFiles(files,{code:'',names:nmTok(crEnt.name),type:pt[3],desc:'CREDIT_'+ccNum(c.position),title:'Crédit '+ccNum(c.position)+' – '+pt[1]}); if(!NM){ if(E) E.textContent='Envoi annulé.'; return; }
+ let n=0; for(const [fi,f] of files.entries()){ const path='entity/'+eid+'/credit-'+k+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.pdf';
+  try{ ok(await sb.storage.from(DOC_BUCKET).upload(path,f,{contentType:'application/pdf'})); ok(await sb.from('legal_entity_credit_doc').insert({legal_entity_id:eid,kind:'credit',credit_id:c.id,part:k,file_path:path,file_name:NM[fi]})); n++; }catch(err){ toast('Envoi impossible : '+(err&&err.message||err)); } }
+ if(n) toast(n+' document'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+'.'); ccLoad(); }
 /* Crédits d'une identité juridique : un ou plusieurs PDF (table legal_entity_credit_doc), enregistrés dès le dépôt, nommés selon la nomenclature */
 let crEnt=null;
 const CR_K={credit:{box:'crB',err:'crE',l:'Documents de crédit',type:'CREDIT',t:'Crédits',one:'de crédit',drop:'Déposez un ou plusieurs PDF de crédit ici'},correspondance:{box:'coB',err:'coE',l:'Correspondance',type:'CORRESPONDANCE',t:'Correspondance',one:'de correspondance',drop:'Déposez un ou plusieurs PDF de correspondance ici'}};
@@ -2987,7 +3021,7 @@ async function nmFiles(files,o){ const names=files.map(f=>nmClean(f.name||'')), 
  names.forEach((n,i)=>{ if(!nmOk(n,o.code)) ask.push(i); });
  if(!ask.length) return names;
  const r=await nmAsk(ask.map(i=>{ const c=nmBase(names[i]), dm=/^(\d{4}\.\d{2}\.\d{2})_(.*)$/.exec(c);
-   return {name:files[i].name, code:o.code, names:o.names||'', type:o.type||'', desc:'', date:dm&&nmDateValid(dm[1])?dm[1]:''}; }),o.title);
+   return {name:files[i].name, code:o.code, names:o.names||'', type:o.type||'', desc:o.desc||'', date:dm&&nmDateValid(dm[1])?dm[1]:''}; }),o.title);
  if(!r) return null; ask.forEach((i,j)=>{ names[i]=r[j]; }); return names; }
 /* type d'un bail généré (non signé) : convention → CONVENTION_OCCUPATION_PRECAIRE_<GARAGE|HALL>, bail → PROJET_BAIL */
 const leaseDocType=t=>t==='Convention Garage'?'CONVENTION_OCCUPATION_PRECAIRE_GARAGE':t==='Convention Hall'?'CONVENTION_OCCUPATION_PRECAIRE_HALL':'PROJET_BAIL';
