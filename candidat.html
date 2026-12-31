@@ -61,6 +61,8 @@ button:disabled{opacity:.6;cursor:default}
 .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .note{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px}
 .okm{border-color:var(--ok)}
+.rqB{margin-top:14px}.rqM{margin:10px 0 0;font-weight:600}
+#incDlg{border:1px solid var(--line);border-radius:12px;padding:20px;max-width:520px;width:calc(100% - 32px);background:var(--bg);color:inherit}#incDlg::backdrop{background:rgba(0,0,0,.45)}
 .seg{display:flex;gap:16px;flex-wrap:wrap;font-weight:400}
 .seg label{flex-direction:row;align-items:center;gap:6px;font-weight:400}
 .seg input{width:auto;min-height:0}
@@ -71,8 +73,10 @@ button:disabled{opacity:.6;cursor:default}
 <header><h1>Dossier de candidature</h1><p id="sub">Location d’un bien</p></header>
 <main>
  <div id="load" class="note">Chargement de votre dossier…</div>
- <div id="dead" class="note" hidden><h2 style="margin-top:0">Ce lien n’est plus valable</h2><p>Le formulaire a peut-être déjà été envoyé, ou le lien a expiré. Pour recevoir un nouveau lien, répondez simplement à l’e-mail qui vous l’a envoyé.</p></div>
+ <div id="dead" class="note" hidden><h2 style="margin-top:0">Ce lien n’est plus valable</h2><p>Ce lien ne peut servir qu’une fois : le formulaire a peut-être déjà été envoyé, ou le lien a expiré. Pour compléter ou corriger votre dossier, demandez un nouveau lien : nous vous l’enverrons par e-mail après vérification.</p><div class="rqB"><button type="button" class="pri rqGo">Demander un nouveau lien</button><p class="rqM" role="status"></p></div></div>
  <div id="done" class="note okm" hidden><h2 style="margin-top:0">Merci, votre dossier a bien été envoyé</h2><p>Nous l’examinons et revenons vers vous rapidement. Vous pouvez fermer cette page.</p></div>
+ <div id="part" class="note" hidden><h2 style="margin-top:0">Merci, votre dossier a bien été envoyé, mais il est incomplet</h2><p>Certaines informations obligatoires manquent encore. Pour les compléter plus tard, rouvrez le lien reçu par e-mail ou cliquez ci-dessous sur « Demander un nouveau lien » : nous vous enverrons un nouveau lien par e-mail après vérification. Chaque lien ne sert qu’une fois.</p><div class="rqB"><button type="button" class="pri rqGo">Demander un nouveau lien</button><p class="rqM" role="status"></p></div></div>
+ <dialog id="incDlg" aria-labelledby="incT"><h2 id="incT" style="margin-top:0">Votre dossier est incomplet</h2><p>Certaines informations obligatoires manquent : elles sont indiquées en rouge. Vous pouvez les compléter maintenant, ou envoyer votre dossier tel quel et le compléter plus tard en demandant un nouveau lien.</p><div class="bar" style="justify-content:flex-end;gap:10px"><button type="button" id="incFix">Compléter maintenant</button><button type="button" class="pri" id="incGo">Envoyer quand même</button></div></dialog>
  <form id="fm" novalidate hidden>
   <p class="intro" id="intro">Complétez ou corrigez les informations ci-dessous pour chaque personne qui signera le bail, puis joignez les documents demandés. Les champs déjà remplis viennent de votre demande.</p>
   <div id="pl"></div>
@@ -195,8 +199,9 @@ function hhCheck(err){ if(!DOCS) return; const v=hhVals(), c=$('hh');
  if(!v.civil) err(c,'#h_civil','Choisissez la situation.'); if(v.adults==null||!(v.adults>0)) err(c,'#h_adults','Indiquez le nombre d’adultes.'); if(v.children==null) err(c,'#h_children','Indiquez le nombre d’enfants (0 si aucun).');
  c.querySelectorAll('#h_kids .kid').forEach((r,i)=>{ if(!r.querySelector('.ka').value.trim()) err(r,'.ka','Indiquez l’âge.'); if(!r.querySelector('.ks').value) err(r,'.ks','Choisissez.'); });
  if(!v.pets) err(c,'#h_pets','Répondez oui ou non.'); else if(v.pets==='Oui'&&!v.pets_desc) err(c,'#h_pets_d','Indiquez le(s)quel(s).'); }
-function check(){ let bad=null; document.querySelectorAll('#pl .e,#hh .e').forEach(e=>e.textContent=''); document.querySelectorAll('#pl .bad,#hh .bad').forEach(e=>e.classList.remove('bad'));
- const err=(c,cl,m)=>{ const i=c.querySelector(/^[#.]/.test(cl)?cl:'.'+cl); i.classList.add('bad'); i.closest('label').querySelector('.e').textContent=m; bad=bad||i; };
+let BLOCK=null;
+function check(){ let bad=null; BLOCK=null; document.querySelectorAll('#pl .e,#hh .e').forEach(e=>e.textContent=''); document.querySelectorAll('#pl .bad,#hh .bad').forEach(e=>e.classList.remove('bad'));
+ const err=(c,cl,m)=>{ const i=c.querySelector(/^[#.]/.test(cl)?cl:'.'+cl); i.classList.add('bad'); i.closest('label').querySelector('.e').textContent=m; bad=bad||i; if(/incorrect|incomplet|nouveau lien/i.test(m)) BLOCK=BLOCK||i; };
  for(const p of P){ read(p); const c=card(p), mo=p.person_type==='morale';
   if(mo){ if(!p.company_name) err(c,'cn','Indiquez le nom de la société.'); if(!p.enterprise_number) err(c,'en','Indiquez le numéro d’entreprise.'); if(!p.rep_last_name) err(c,'rln','Indiquez le nom du représentant.'); if(!p.rep_first_name) err(c,'rfn','Indiquez le prénom du représentant.'); }
   else{ if(!p.last_name) err(c,'ln','Indiquez le nom.'); if(!p.first_name) err(c,'fn','Indiquez le prénom.'); if(DOCS&&!p.birth_place) err(c,'bp','Indiquez le lieu de naissance.');
@@ -204,13 +209,17 @@ function check(){ let bad=null; document.querySelectorAll('#pl .e,#hh .e').forEa
    if(DOCS&&((!p.files.front&&!p.has_front)||(!p.files.back&&!p.has_back))){ c.querySelector('.idE').textContent='Joignez le recto et le verso de la carte d’identité.'; bad=bad||c.querySelector('.drop'); } }
   if(!p.street) err(c,'st','Indiquez la rue.'); if(!p.street_number) err(c,'sn','Indiquez le numéro.'); if(!p.postal_code) err(c,'pc','Indiquez le code postal.'); if(!p.city) err(c,'ci','Indiquez la localité.');
   if(!p.phone) err(c,'ph','Indiquez un numéro de téléphone.'); else if(!phoneOk(p.phone)) err(c,'ph','Numéro incomplet : indiquez-le avec l’indicatif du pays (ex. +32 4XX XX XX XX).');
-  if(!p.email) err(c,'em','Indiquez une adresse e-mail.'); else if(!emailOk(p.email)) err(c,'em','Adresse e-mail incorrecte.');
+  if(!p.email) err(c,'em',p===P[0]?'Indiquez une adresse e-mail : elle sert à vous envoyer un nouveau lien.':'Indiquez une adresse e-mail.'); else if(!emailOk(p.email)) err(c,'em','Adresse e-mail incorrecte.');
   if(DOCS){ for(const [k,cl] of [['income','oi'],['allowance','oa']]) if(Number.isNaN(mnyParse(p.od[k]))) err(c,cl,'Montant incorrect (ex. 2.150,00).'); if(p.od.cur_since&&!dIso(p.od.cur_since)) err(c,'ocs','Date incorrecte : utilisez JJ/MM/AAAA.'); } }
  hhCheck(err);
  return bad; }
 async function upload(it,suffix){ const path='formulaire/'+TOKEN+'/'+uid()+'_'+suffix+(it.pdf?'.pdf':'.jpg');
  const {error}=await sb.storage.from('id-cards').upload(path,it.pdf?new Blob([it.blob],{type:'application/pdf'}):it.blob,{contentType:it.pdf?'application/pdf':'image/jpeg',upsert:false}); if(error) throw error; return path; }
-async function submit(e){ e.preventDefault(); $('gErr').textContent=''; const bad=check(); if(bad){ $('gErr').textContent='Certaines informations manquent ou sont incorrectes : elles sont indiquées en rouge.'; bad.scrollIntoView({block:'center',behavior:'smooth'}); if(bad.focus) bad.focus({preventScroll:true}); return; }
+function goBad(bad,m){ $('gErr').textContent=m; bad.scrollIntoView({block:'center',behavior:'smooth'}); if(bad.focus) bad.focus({preventScroll:true}); }
+async function submit(e){ e.preventDefault(); $('gErr').textContent=''; const bad=check();
+ if(BLOCK){ goBad(BLOCK,'Certaines informations sont incorrectes : elles sont indiquées en rouge. Corrigez-les avant d’envoyer.'); return; }
+ if(bad){ const go=await new Promise(res=>{ const d=$('incDlg'); d.returnValue=''; const end=v=>{ d.close(); res(v); }; $('incGo').onclick=()=>end(true); $('incFix').onclick=()=>end(false); d.onclose=()=>res(false); d.showModal(); $('incFix').focus(); });
+  if(!go){ goBad(bad,'Certaines informations obligatoires manquent : elles sont indiquées en rouge.'); return; } }
  const bt=$('sv'); bt.disabled=true;
  try{ const out=[]; let n=0, tot=P.reduce((s,p)=>s+(p.files.front?1:0)+(p.files.back?1:0)+p.files.inc.length,0);
   for(const p of P){ const mo=p.person_type==='morale', x={id:p.id||null,person_type:p.person_type};
@@ -223,8 +232,8 @@ async function submit(e){ e.preventDefault(); $('gErr').textContent=''; const ba
    x.payslips_add=[]; for(const f of p.files.inc){ prog(); x.payslips_add.push({path:await upload(f,mo?'bilan':'fiche-de-paie'),name:f.name}); }
    if(DOCS){ const o=p.od||{}; x.od={job:(o.job||'').trim(),employer:(o.employer||'').trim(),income:mnyParse(o.income),allowance:mnyParse(o.allowance),cur_addr:(o.cur_addr||'').trim(),cur_since:dIso(o.cur_since),landlord:(o.landlord||'').trim()}; }
    out.push(x); }
-  bt.textContent='Enregistrement…'; const {error}=await (DOCS?sb.rpc('cand_form_save2',{p_token:TOKEN,p_persons:out,p_other:hhVals()}):sb.rpc('cand_form_save',{p_token:TOKEN,p_persons:out})); if(error) throw error;
-  $('fm').hidden=true; $('done').hidden=false; scrollTo(0,0); }
+  bt.textContent='Enregistrement…'; const {error}=await sb.rpc('cand_form_save3',{p_token:TOKEN,p_persons:out,p_other:DOCS?hhVals():null,p_complete:!bad}); if(error) throw error;
+  $('fm').hidden=true; $(bad?'part':'done').hidden=false; scrollTo(0,0); }
  catch(err){ $('gErr').textContent='L’envoi n’a pas abouti ('+(err&&err.message||err)+'). Vérifiez votre connexion internet et réessayez.'; bt.disabled=false; bt.textContent='Envoyer mon dossier'; } }
 function wire(){
  $('pl').addEventListener('change',e=>{ const c=e.target.closest('.per'); if(!c) return; const p=P.find(x=>String(x._k)===c.dataset.k);
@@ -245,6 +254,11 @@ function wire(){
 async function city(c){ const pc=c.querySelector('.pc').value.trim(), ci=c.querySelector('.ci'), dl=c.querySelector('datalist'); dl.innerHTML='';
  if(c.querySelector('.co').value!=='BE'||!/^\d{4}$/.test(pc)) return; const list=((await zips())[pc]||[]).map(placeCap); if(c.querySelector('.pc').value.trim()!==pc) return;
  if(list.length===1) ci.value=list[0]; else if(list.length>1){ if(!list.includes(ci.value)) ci.value=''; dl.innerHTML=list.map(n=>'<option value="'+esc(n)+'">').join(''); } }
+document.querySelectorAll('.rqGo').forEach(b=>b.addEventListener('click',async()=>{ const m=b.parentNode.querySelector('.rqM'); b.disabled=true; m.textContent='Envoi de la demande…';
+ try{ const {data:r,error}=await sb.rpc('cand_form_request',{p_token:TOKEN}); if(error) throw error;
+  m.textContent=r==='ok'?'Votre demande est bien enregistrée. Vous recevrez un nouveau lien par e-mail après vérification.':r==='deja'?'Une demande est déjà en cours : vous recevrez un nouveau lien par e-mail après vérification.':r==='valide'?'Votre lien est encore valable : rechargez cette page pour compléter votre dossier.':'Ce lien n’est pas reconnu. Répondez à l’e-mail qui vous l’a envoyé pour recevoir un nouveau lien.';
+  if(r!=='ok'&&r!=='deja') b.disabled=false; else b.hidden=true; }
+ catch(e){ m.textContent='La demande n’a pas abouti. Vérifiez votre connexion internet et réessayez.'; b.disabled=false; } }));
 const np=x=>({...x,person_type:x.person_type||'physique',nationality:x.nationality||'BE',country:x.country||'BE',_k:++K,od:x.od||{},files:{front:null,back:null,inc:[]}});
 (async()=>{
  if(!/^[0-9a-f-]{36}$/.test(TOKEN)){ $('load').hidden=true; $('dead').hidden=false; return; }
