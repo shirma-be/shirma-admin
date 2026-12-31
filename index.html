@@ -1906,8 +1906,10 @@ function sigUi(r){ const fb=$('fields'); if(!fb) return;
  ed.addEventListener('input',blockStatusSoon);
  $('sigClr').addEventListener('click',()=>{ ed.innerHTML=''; $('sigE').textContent=''; ed.focus(); blockStatusSoon(); }); }
 function renderLinks(r){ accDel=[]; logoUi(r); sigUi(r);
- $('extra').innerHTML='<section class="blk" id="bankX"><h3 class="blkh">Comptes Bancaires</h3><div id="acList">'+accountsOf(r?r.id:null).map(accRowHtml).join('')+'</div>'+
-  '<p class="s" id="acNone"'+(r&&accountsOf(r.id).length?' hidden':'')+'>Aucun compte bancaire pour cette identité juridique.</p><button type="button" id="acAdd">+ Ajouter un compte</button><span class="e" id="acErr" role="alert"></span></section>';
+ $('extra').innerHTML='<section class="blk" id="bankX"><h3 class="blkh">Banques et Financements</h3><div class="cp"><div class="cpH"><b>Comptes bancaires</b></div><div id="acList">'+accountsOf(r?r.id:null).map(accRowHtml).join('')+'</div>'+
+  '<p class="s" id="acNone"'+(r&&accountsOf(r.id).length?' hidden':'')+'>Aucun compte bancaire pour cette identité juridique.</p><button type="button" id="acAdd">+ Ajouter un compte</button><span class="e" id="acErr" role="alert"></span></div>'+
+  '<div class="cp"><div class="cpH"><b>Crédits</b></div><div id="crB"></div></div></section>';
+ crEnt=r||null; crLoad();
  const L=$('acList'), none=()=>{ $('acNone').hidden=!!L.children.length; };
  $('acAdd').addEventListener('click',()=>{ L.insertAdjacentHTML('beforeend',accRowHtml(null)); none(); L.lastElementChild.querySelector('select').focus(); blockStatusSoon(); });
  L.addEventListener('click',e=>{ const b=e.target.closest('.acRm'); if(!b) return; const row=b.closest('.acc'); if(row.dataset.acc){ const used=(data.unites||[]).filter(u=>u.rent_account_id===row.dataset.acc).length;
@@ -1932,6 +1934,21 @@ async function saveLinks(id){
   else ok(await sb.from('bank_account').insert(row)); }
  accDel=[];
 }
+/* Crédits d'une identité juridique : un ou plusieurs PDF (table legal_entity_credit_doc), enregistrés dès le dépôt, nommés selon la nomenclature */
+let crEnt=null;
+async function crLoad(){ const box=document.getElementById('crB'); if(!box) return; const eid=crEnt&&UUID.test(crEnt.id||'')?crEnt.id:null;
+ let L=[]; if(eid){ try{ L=ok(await sb.from('legal_entity_credit_doc').select('id,file_path,file_name,created_at').eq('legal_entity_id',eid).order('created_at')); }catch(e){ L=[]; } }
+ if(document.getElementById('crB')!==box) return;
+ box.innerHTML='<div class="doc">'+(L.length?'<div class="dlh"><b class="dl one">Documents de crédit <span class="s">('+L.length+')</span></b></div>':'')+
+  L.map(x=>'<div class="pebf"><span class="fn" title="'+esc(x.file_name||'')+'">'+esc(x.file_name||'Crédit')+'</span><span class="sp"></span><button type="button" class="docV plV" data-p="'+esc(x.file_path)+'">Voir</button><button type="button" class="del crDel" data-id="'+esc(x.id)+'" data-p="'+esc(x.file_path)+'">Retirer</button></div>').join('')+
+  (eid?'<label class="drop'+(L.length?' sm':'')+'" tabindex="0" aria-label="Ajouter des documents de crédit"><input type="file" multiple accept="application/pdf,.pdf" hidden><b>Déposez un ou plusieurs PDF de crédit ici</b><span>ou cliquez pour les choisir (PDF, 30 Mo maximum par fichier)</span></label><span class="e" id="crE" role="alert"></span>':'<p class="s">Enregistrez d’abord l’identité juridique pour déposer des documents de crédit.</p>')+'</div>';
+ const z=box.querySelector('.drop'); if(z){ z.addEventListener('dragover',e=>{ e.preventDefault(); z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over')); z.addEventListener('drop',e=>{ e.preventDefault(); z.classList.remove('over'); crUp([...e.dataTransfer.files]); }); z.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); z.querySelector('input').click(); } }); z.querySelector('input').addEventListener('change',e=>{ crUp([...e.target.files]); e.target.value=''; }); } }
+async function crUp(files){ const eid=crEnt&&crEnt.id, E=$('crE'); if(!eid||!files.length) return; const bad=files.filter(f=>!(/\.pdf$/i.test(f.name)||f.type==='application/pdf')), big=files.filter(f=>f.size>30*1024*1024);
+ if(bad.length||big.length){ if(E) E.textContent=bad.length?'Seuls les fichiers PDF sont acceptés.':'Fichier trop lourd : 30 Mo maximum.'; return; } if(E) E.textContent='';
+ const NM=await nmFiles(files,{code:'',names:nmTok(crEnt.name),type:'CREDIT',title:'Crédits – '+(crEnt.name||'')}); if(!NM){ if(E) E.textContent='Envoi annulé.'; return; }
+ let n=0; for(const [fi,f] of files.entries()){ const path='entity/'+eid+'/credit-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.pdf';
+  try{ ok(await sb.storage.from(DOC_BUCKET).upload(path,f,{contentType:'application/pdf'})); ok(await sb.from('legal_entity_credit_doc').insert({legal_entity_id:eid,file_path:path,file_name:NM[fi]})); n++; }catch(err){ toast('Envoi impossible : '+(err&&err.message||err)); } }
+ if(n) toast(n+' document'+(n>1?'s':'')+' de crédit ajouté'+(n>1?'s':'')+'.'); crLoad(); }
 /* ---------- Composition d'une unité : espaces et quantités (table unit_room) ---------- */
 const ROOM_TYPES=['Salle à Manger','Living','Cuisine','Chambre','Bureau','SDB avec WC','SDB sans WC','WC','Buanderie','Hall','Grenier','Cave','Véranda','Terrasse','Jardin','Espace de Stockage','Parking Intérieur','Parking Extérieur','Local Vélos','Local Poubelles'];
 const roomOrd=t=>{ const i=ROOM_TYPES.indexOf(t); return i<0?999:i; };
@@ -2580,6 +2597,7 @@ function blockStatus(){
 }
 const blockStatusSoon=()=>setTimeout(blockStatus,0);
 $('fm').addEventListener('click',async e=>{ const nd=e.target.closest('.bdDel'); if(nd){ const k=nd.dataset.k; if(!confirm('Retirer ce document ?')) return; try{ ok(await sb.from(BLD_DOCS[k].table).delete().eq('id',nd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([nd.dataset.p]); toast('Document retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } bdLoad(k); return; }
+ const cd=e.target.closest('.crDel'); if(cd){ if(!confirm('Retirer ce document de crédit ?')) return; try{ ok(await sb.from('legal_entity_credit_doc').delete().eq('id',cd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([cd.dataset.p]); toast('Document retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } crLoad(); return; }
  const pd=e.target.closest('.plDel'); if(pd){ if(!confirm('Retirer ce plan ?')) return; try{ ok(await sb.from('unit_plan').delete().eq('id',pd.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([pd.dataset.p]); toast('Plan retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } planLoad(); return; }
  const dl=e.target.closest('.ixLetDel'); if(dl){ if(!confirm('Retirer ce courrier d’indexation de l’historique ?')) return; try{ ok(await sb.from('tenant_index_letter').delete().eq('id',dl.dataset.id)); await sb.storage.from(DOC_BUCKET).remove([dl.dataset.p]); toast('Courrier retiré.'); }catch(err){ toast('Suppression impossible : '+(err&&err.message||err)); } ixHistLoad(); return; }
  const pv=e.target.closest('.plV'); if(pv){ /* plans et documents : carrousel, comme les photos (PDF affichés dans la visionneuse) */
@@ -2962,7 +2980,8 @@ async function nmPrep(){ psRen={};
   if(ask.length){ const r=await nmAsk(ask,'Preuves de revenus : noms selon la nomenclature'); if(!r) return false;
    ask.forEach((a,i)=>{ if(r[i]){ if(a.opt) psRen[a.path]=r[i]; else a.ref.nm=r[i]; } }); } }
  return true; }
-/* noms finaux pour des fichiers déposés : conformes gardés (nettoyés), les autres demandés ; null si annulé */
+/* noms finaux pour des fichiers déposés : conformes gardés (nettoyés), les autres demandés ; null si annulé.
+   RÈGLE : tout nouveau champ de dépôt de fichier doit passer par nmFiles (ou nmPrep) avant l'envoi, pour respecter la nomenclature. */
 async function nmFiles(files,o){ const names=files.map(f=>nmClean(f.name||'')), ask=[];
  names.forEach((n,i)=>{ if(!nmOk(n,o.code)) ask.push(i); });
  if(!ask.length) return names;
