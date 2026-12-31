@@ -240,6 +240,7 @@ main.band{padding-bottom:96px}
 #v-dash .ixT th:last-child,#v-dash .ixT td:last-child{width:1%;text-align:right;white-space:nowrap}
 #v-dash .ixT td:last-child .pri{min-width:88px}.dblk .ixT{margin:0}.dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}.vpToday{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#2563eb;border-radius:999px;padding:1px 8px;margin-left:6px}.expLinks{flex-wrap:wrap!important}.expLinks .lnk{flex:none}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
+.vpTel{color:var(--accent,#1d4ed8);font-weight:600;text-decoration:none}.vpTel:hover{text-decoration:underline}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -312,7 +313,7 @@ main.band{padding-bottom:96px}
  <section class="blk dblk"><h2 class="blkh">Visites Planifiées <span class="dCnt" id="vpCnt"></span></h2>
  <p class="dsub">Candidatures au statut « Visite planifiée », de la plus proche à la plus lointaine.</p>
  <table class="stack ixT">
-  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Visite par</th><th></th></tr></thead>
+  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Téléphone</th><th>Visite par</th><th></th></tr></thead>
   <tbody id="vpRows"></tbody>
  </table>
  </section> <section class="blk dblk"><h2 class="blkh">Visites Effectuées <span class="dCnt" id="veCnt"></span></h2>
@@ -2685,8 +2686,8 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
  const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée'&&!vDone(r)).sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
  $('vpCnt').textContent=V.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+V.length+'</b><span>visite'+(V.length>1?'s':'')+' planifiée'+(V.length>1?'s':'')+'</span></div>');
  $('vpRows').innerHTML=V.length?V.map(r=>{ const ag=(data.agents||[]).find(a=>a.id===r.visit_agent_id);
-   return '<tr><td data-s="'+esc((r.visit_date||'9999')+' '+String(r.visit_time||'').slice(0,5))+'">'+(r.visit_date?esc(dateIn(r.visit_date))+(r.visit_date<td?' <span class="ixLate">passée</span>':r.visit_date===td?' <span class="vpToday">aujourd’hui</span>':''):'<span class="ixMiss">date à fixer</span>')+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button>'+'</td></tr>'; }).join('')
-  :'<tr><td colspan="6" class="ixNone">Aucune visite planifiée pour le moment.</td></tr>';
+   return '<tr><td data-s="'+esc((r.visit_date||'9999')+' '+String(r.visit_time||'').slice(0,5))+'">'+(r.visit_date?esc(dateIn(r.visit_date))+(r.visit_date<td?' <span class="ixLate">passée</span>':r.visit_date===td?' <span class="vpToday">aujourd’hui</span>':''):'<span class="ixMiss">date à fixer</span>')+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td class="nowrap">'+([...new Set(candPhones(r.id))].map(ph=>'<a class="vpTel" href="tel:'+esc(ph.replace(/[^\d+]/g,''))+'" title="Appeler">'+esc(ph)+'</a>').join('<br>')||'—')+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button>'+'</td></tr>'; }).join('')
+  :'<tr><td colspan="7" class="ixNone">Aucune visite planifiée pour le moment.</td></tr>';
  /* tri choisi dans chaque bloc */ for(const id of Object.keys(D_SORT)) dSortApply(id);
  const VE=(data.candidats||[]).filter(r=>r.status==='Visite planifiée'&&vDone(r)).sort((x,y)=>String(x.visit_date).localeCompare(String(y.visit_date))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
  $('veCnt').textContent=VE.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+VE.length+'</b><span>visite'+(VE.length>1?'s':'')+' effectuée'+(VE.length>1?'s':'')+'</span></div>');
