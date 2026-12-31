@@ -1509,7 +1509,7 @@ const MODULES=[
   more:['logo_file','logo_file_name','email_signature'], block:'Identité Juridique', validate:()=>{ const e=accCheck(); if($('acErr')) $('acErr').textContent=e; return e?{__acc:e}:{}; }, vdep:[],
   extra:{render:renderLinks, after:saveLinks},
   cols:[
-   ['Identité Juridique',r=>nb(r,r.name)+(r.legal_form?'<div class="s nowrap">'+esc(r.legal_form)+'</div>':'')],
+   ['Identité Juridique',r=>nb(r,r.name)],
    ['N° entreprise',r=>esc(r.enterprise_number),'nowrap'],
    ['Administrateur',r=>esc(r.admin_name)],
    ['Adresse',r=>esc(addr(r))],
