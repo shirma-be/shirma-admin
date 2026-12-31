@@ -66,6 +66,9 @@
 },
 {
 "r": "Ce lien est personnel et reste valable pendant 30 jours."
+},
+{
+"r": "Vous pouvez envoyer le formulaire même s'il n'est pas encore complet. Chaque lien ne sert qu'une fois : pour compléter votre dossier plus tard, rouvrez ce lien et cliquez sur « **Demander un nouveau lien** ». Nous vous enverrons un nouveau lien par e-mail."
 }
 ]
 }
