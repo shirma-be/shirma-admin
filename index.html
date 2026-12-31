@@ -295,10 +295,10 @@ main.band{padding-bottom:96px}
   <tbody id="rcRows"></tbody>
  </table>
  </section>
- <section class="blk dblk"><h2 class="blkh">Formulaires Envoyés, pas encore Remplis <span class="dCnt" id="fwCnt"></span></h2>
- <p class="dsub">Candidats à qui le formulaire en ligne a été envoyé et qui ne l’ont pas encore rempli. Un lien expiré peut être renvoyé depuis la fiche (« Renvoyer le formulaire en ligne »).</p>
+ <section class="blk dblk"><h2 class="blkh">Formulaires Candidats Envoyés <span class="dCnt" id="fwCnt"></span></h2>
+ <p class="dsub">Candidats à qui le formulaire en ligne a été envoyé et qui ne l’ont pas encore rempli : aux statuts « Nouveau » et « Visite planifiée », leurs données ; à partir de « Dossier en cours », leurs données et leurs documents. La ligne disparaît quand le candidat a rempli le formulaire. Un lien expiré peut être renvoyé depuis la fiche.</p>
  <table class="stack ixT">
-  <thead><tr><th>Envoyé le</th><th>Lien valable jusqu’au</th><th>Unité</th><th>Candidats</th><th>Formulaire</th><th></th></tr></thead>
+  <thead><tr><th>Envoyé le</th><th>Lien valable jusqu’au</th><th>Unité</th><th>Candidats</th><th>Contenu</th><th></th></tr></thead>
   <tbody id="fwRows"></tbody>
  </table>
  </section>
@@ -2650,9 +2650,9 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
    return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenLabel(t))+'</td><td data-s="'+esc(t.move_in_date||'')+'">'+esc(dateIn(t.move_in_date))+(t.move_in_date<td?' <span class="ixLate">entré</span>':t.move_in_date===td?' <span class="vpToday">aujourd’hui</span>':'')+'</td><td>'+(lab?esc(lab):'<span class="ixMiss">Modèle à venir ('+esc(u.unit_type||'type ?')+')</span>')+'</td><td><button type="button" class="pri rcGo" data-t="'+esc(t.id)+'">Préparer</button></td></tr>'; }).join('')
   :'<tr><td colspan="5" class="ixNone">Aucun récapitulatif à envoyer pour le moment.</td></tr>';
  const FW=(data.candidats||[]).filter(r=>r.form_sent_at&&!r.form_submitted_at&&r.status!=='Accepté'&&!CAND_ARCH(r.status)), now=new Date();
- $('fwCnt').textContent=FW.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+FW.length+'</b><span>formulaire'+(FW.length>1?'s':'')+' en attente</span></div>');
+ $('fwCnt').textContent=FW.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+FW.length+'</b><span>formulaire'+(FW.length>1?'s':'')+' envoyé'+(FW.length>1?'s':'')+'</span></div>');
  $('fwRows').innerHTML=FW.map(r=>{ const ex=r.form_expires_at&&new Date(r.form_expires_at)<=now;
-   return '<tr><td data-s="'+esc(r.form_sent_at)+'">'+esc(cfDT(r.form_sent_at))+'</td><td data-s="'+esc(r.form_expires_at||'')+'">'+(r.form_expires_at?esc(dateIn(String(r.form_expires_at).slice(0,10))):'—')+(ex?' <span class="ixLate">expiré</span>':'')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+(cfEarly(r.status)?'Formulaire 1':'Formulaire 2')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>'; }).join('');
+   return '<tr><td data-s="'+esc(r.form_sent_at)+'">'+esc(cfDT(r.form_sent_at))+'</td><td data-s="'+esc(r.form_expires_at||'')+'">'+(r.form_expires_at?esc(dateIn(String(r.form_expires_at).slice(0,10))):'—')+(ex?' <span class="ixLate">expiré</span>':'')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candLabel(r))+'</td><td>'+(cfEarly(r.status)?'Données':'Données et documents')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>'; }).join('');
  const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&(r.status==='Dossier reçu'||r.status==='Nouveau'));
  { const k=cfSort.k, d=cfSort.d, key=r=>k==='d'?String(r.form_submitted_at||''):k==='u'?unitCodeOf(r):candLabel(r);
    F.sort((x,y)=>d*key(x).localeCompare(key(y),'fr',{numeric:true,sensitivity:'base'})||String(y.form_submitted_at).localeCompare(String(x.form_submitted_at)));
