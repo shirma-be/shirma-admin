@@ -939,7 +939,7 @@ function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$
   const c=document.querySelector('#cpList .cp'), put=(cl,v,fm)=>{ const i=c&&c.querySelector('.'+cl); if(i&&v&&!i.value.trim()){ i.value=fm?fm(v):v; i.dispatchEvent(new Event('input',{bubbles:true})); return 1; } return 0; };
   if($('personsX')) setBlock($('personsX'),false);
   put('ln',o.last_name,upName); put('fn',o.first_name,capName); put('ph',o.phone,phoneFmt); put('em',(o.email||'').toLowerCase());
-  const n=$('f_notes'); if(n&&!n.value.trim()&&(o.msg||o.ref)){ n.value=('Demande Immoweb'+(o.ref?' n°'+o.ref:'')+(o.street?' ('+[o.street,o.num].filter(Boolean).join(' ')+(o.city?', '+o.city:'')+')':'')+(o.msg?' : '+o.msg:'')).slice(0,1000); n.dispatchEvent(new Event('input',{bubbles:true})); }
+  /* le contenu de l’e-mail Immoweb n’est pas recopié dans les remarques */
   unfilter(); const U=imwUnits(o); let msg='Candidat prérempli depuis l’e-mail Immoweb : vérifiez les données. ';
   if(U&&U.B.length){ const ids=new Set(U.B.map(b=>b.id)), keep=new Set((data.unites||[]).filter(u=>ids.has(u.building_id)).map(u=>String(u.id)));
    for(const x of [...sel.options]) if(x.value&&!keep.has(x.value)&&x.value!==sel.value) x.remove();
