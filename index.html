@@ -881,8 +881,14 @@ function fmHtml(D,val,url,qr){ const runs=t=>{ let b=0, o='', L=false; for(const
  return o+(ul?'</ul>':''); }
 let cfSort={k:'u',d:1};
 const cfEarly=st=>st==='Nouveau'||st==='Visite planifiée'; /* formulaire 1, sans documents, avant « Dossier en cours » */
+/* fenêtre d’information au centre de l’écran (un seul bouton OK) */
+function infoDlg(title,text){ let d=$('infoDlg'); if(!d){ document.body.insertAdjacentHTML('beforeend','<dialog id="infoDlg" class="nlDlg" aria-labelledby="infoT"><h2 id="infoT"></h2><p id="infoX"></p><div class="nlF"><button type="button" class="pri" id="infoOk">OK</button></div></dialog>'); d=$('infoDlg'); $('infoOk').addEventListener('click',()=>d.close()); }
+ $('infoT').textContent=title; $('infoX').textContent=text; d.showModal(); $('infoOk').focus(); }
 async function cfSend(id,bt){ const bl=bt&&bt.textContent, E=$('cfE'); if(E) E.textContent=''; if(bt){ bt.disabled=true; bt.textContent='Connexion à Outlook…'; }
- try{ const tok=await msToken(), url=await cfLink(id), r=ok(await sb.from('tenant_candidate').select('unit_id,status').eq('id',id).single())||{}, to=mailTo(ok(await sb.from('tenant_candidate_person').select('email').eq('candidate_id',id)));
+ try{ /* le formulaire en ligne n’est envoyé qu’à la personne 1 de la candidature */
+  const P1=(ok(await sb.from('tenant_candidate_person').select('email,person_type,last_name,first_name,company_name,position').eq('candidate_id',id).order('position').limit(1))||[])[0], to=mailTo(P1?[P1]:[]);
+  if(!to.length){ if(bt){ bt.disabled=false; bt.textContent=bl; } infoDlg('Pas d’adresse e-mail pour la personne 1',(P1&&pName(P1)?pName(P1)+' (personne 1 de la candidature)':'La personne 1 de la candidature')+' n’a pas d’adresse e-mail valide dans le champ « Adresse Email ». Le formulaire en ligne est envoyé uniquement à la personne 1 : encodez son adresse e-mail, enregistrez, puis envoyez le formulaire.'); return; }
+  const tok=await msToken(), url=await cfLink(id), r=ok(await sb.from('tenant_candidate').select('unit_id,status').eq('id',id).single())||{};
   const u=(data.unites||[]).find(x=>x.id===r.unit_id)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E2=data.entites||[], ent=E2.find(x=>x.id===b.legal_entity_id)||E2.find(x=>sigClean(x.email_signature))||{};
   const qr=await qrPng(url).catch(()=>null);
   const addr=[[b.street,b.street_number].filter(Boolean).join(' '),[b.postal_code,b.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -891,7 +897,7 @@ async function cfSend(id,bt){ const bl=bt&&bt.textContent, E=$('cfE'); if(E) E.t
   const M=msInline(html); if(qr) M.inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'qr-code.png',contentType:'image/png',contentBytes:qr,isInline:true,contentId:'qr@appstraps'});
   const d=await msDraft(tok,{subject:String(D.subject||'Votre dossier de candidature').replace(/\*\*/g,'').replace(/\{\{(\w+)\}\}/g,(_,k)=>k==='lien'?'':(val[k]??'…')).trim(),body:{contentType:'HTML',content:M.html},toRecipients:to.map(a=>({emailAddress:{address:a}})),attachments:M.inl});
   if(d.webLink) window.open(d.webLink,'_blank');
-  const m='Brouillon créé dans Outlook'+(to.length?'':' (sans destinataire : aucune adresse e-mail dans la candidature)')+' : relisez-le puis cliquez « Envoyer » dans Outlook.';
+  const m='Brouillon créé dans Outlook pour '+to[0]+' : relisez-le puis cliquez « Envoyer » dans Outlook.';
   if($('cfS')&&bt) $('cfS').innerHTML=esc(m)+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); else toast(m,6000); }
  catch(err){ const m=msErr(err).replace('Impossible de créer le brouillon','Impossible de préparer l’e-mail'); if(E&&bt) E.textContent=m; else toast(m,8000); }
  finally{ if(bt){ bt.disabled=false; bt.textContent=bl; } } }
