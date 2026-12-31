@@ -232,6 +232,7 @@ main.band{padding-bottom:96px}
 .tplR{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.tplR:first-child{border-top:0}.tplN{display:flex;flex-direction:column;gap:2px}.tplA{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tplR .drop,.tplR .e,.tplR .tplW{grid-column:1/-1}.tplR .drop.busy{opacity:.5;pointer-events:none}.tplW{color:#b45309;font-weight:600}.tplHelp{margin-top:14px}.tplHelp summary{cursor:pointer;font-weight:600}.tplPhL{columns:2;margin:8px 0 0;padding-left:18px}.tplPhL code{color:#c00000;font-weight:600}
 .dblk{margin-top:8px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}
 /* Dashboard : pastilles alignées verticalement, à gauche du bouton Déplier */
+#v-tpl .blk:not(.shut)>.blkh,#v-dash .blk:not(.shut)>.blkh{background:light-dark(#d7f0e1,#14402a);border-left-color:light-dark(#2e9e5b,#3fbf74)}#v-tpl .blk:not(.shut),#v-dash .blk:not(.shut){--bline:light-dark(#7cc39a,#2f7a50)}
 #v-dash .blkt>span:first-child{display:flex;flex:1;align-items:center;gap:10px;min-width:0}
 #v-dash .dT{min-width:var(--dTw,0)}
 #v-dash .ixT th:last-child,#v-dash .ixT td:last-child{width:1%;text-align:right;white-space:nowrap}
@@ -1070,7 +1071,7 @@ async function ocrRun(file){
    '<p class="s">Reportées dans le bloc Bail ci-dessous (seulement les champs encore vides)'+(L.deposit_iban?' ; le compte caution sera reporté dans l’unité louée si elle n’en a pas encore':'')+'.</p></div>':'';
   ocrFill(L);
   say('Lecture terminée en '+Math.round((Date.now()-t0)/1000)+' s. Prérempli : '+(got.length?got.join(', '):'rien')+(ks.length?', '+ks.length+' données du bail':'')+'. Vérifiez avant d’enregistrer.'+(r.persons.length?'':' Aucune personne n’a été trouvée dans ce bail : encodez-les à la main.')+(word?' Pensez à déposer le bail signé en PDF dans le bloc « Bail ».':''));
-  for(const id of ['personsX','bailX']) if($(id)) setBlock($(id),false); blockStatus();
+  if($('personsX')) setBlock($('personsX'),false); blockStatus();
  }catch(e){ say(''); $('ocrE').textContent='Lecture du bail impossible : '+errText(e); }
  finally{ $('ocrZ').hidden=false; $('ocrZ').classList.add('sm'); $('ocrZ').querySelector('b').textContent='Lire un autre bail'; }
 }
@@ -2437,7 +2438,9 @@ function wireBlocks(){
   h.firstChild.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut')));
  }
 }
+/* un seul bloc déplié à la fois : déplier un bloc replie les autres de la même fiche ou de la même page */
 function setBlock(blk,shut){
+ if(!shut){ const sc=blk.parentElement&&blk.parentElement.closest('.card,.view')||document; for(const o of sc.querySelectorAll('.blk:not(.shut)')) if(o!==blk&&!o.contains(blk)&&!blk.contains(o)&&o.querySelector(':scope>.blkh .blkt')) setBlock(o,true); }
  blk.classList.toggle('shut',shut); const b=blk.querySelector('.blkt'); if(!b) return;
  b.setAttribute('aria-expanded',String(!shut)); b.querySelector('.tg').textContent=shut?'Déplier':'Replier';
 }
@@ -2497,7 +2500,7 @@ $('fm').addEventListener('click',async e=>{ const nd=e.target.closest('.bdDel');
  const bt=e.target.closest('#ixLetOpen,.ixLetV'); if(!bt) return; const w=window.open('','_blank');
  try{ const x=ok(await sb.storage.from(DOC_BUCKET).createSignedUrl(bt.dataset.p,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); toast('Fichier introuvable : '+(err&&err.message||err)); } });
 $('fm').addEventListener('input',blockStatusSoon); $('fm').addEventListener('input',()=>setTimeout(idxFigDraw,0)); $('fm').addEventListener('click',()=>setTimeout(idxFigDraw,0)); $('fm').addEventListener('change',blockStatusSoon); $('fm').addEventListener('click',blockStatusSoon);
-const openErrBlocks=()=>{ for(const blk of document.querySelectorAll('.blk.shut')) if([...blk.querySelectorAll('.e')].some(e=>e.textContent.trim())) setBlock(blk,false); };
+const openErrBlocks=()=>{ const blk=[...document.querySelectorAll('.blk')].find(b=>[...b.querySelectorAll('.e')].some(e=>e.textContent.trim())); if(blk&&blk.classList.contains('shut')) setBlock(blk,false); };
 function closeCard(){document.body.classList.remove('open');cur=null;}
 /* fermeture demandée par l'utilisateur : pas pendant un enregistrement (photos en préparation ou en envoi) */
 function userClose(){ if(busy){ toast('Enregistrement en cours : attendez la fin avant de fermer la fiche.'); return; } closeCard(); }
@@ -3433,7 +3436,7 @@ function route(){
  const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, dash=!m&&h==='tableau-de-bord', tpl=!m&&h==='modeles', v=m?m.id:dash?'dash':tpl?'tpl':'accueil';
  if(m!==mod){ if(busy) toast('Enregistrement en cours : la fiche se fermera à la fin.'); else closeCard(); $('q').value=''; }
  mod=m;
- $('v-accueil').hidden=!!m||dash||tpl; $('v-mod').hidden=!m; $('v-dash').hidden=!dash; $('v-tpl').hidden=!tpl; if(dash) renderDash(); if(tpl) renderTpl();
+ $('v-accueil').hidden=!!m||dash||tpl; $('v-mod').hidden=!m; $('v-dash').hidden=!dash; $('v-tpl').hidden=!tpl; if(dash){ renderDash(); for(const b of $('v-dash').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); } if(tpl){ const fold=()=>{ for(const b of $('v-tpl').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); }; fold(); Promise.resolve(renderTpl()).then(fold); }
  for(const a of document.querySelectorAll('.nav a.l')){ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
  if(m) renderMod();
  window.scrollTo(0,0);
