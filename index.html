@@ -783,7 +783,7 @@ function renderCandPersons(r){
  $('visitIcs').addEventListener('click',()=>visitCal({btn:$('visitIcs'),hint:$('visitIcsH'),id:r&&r.id,date:dateIso($('f_visit_date').value.trim()),time:$('f_visit_time').value,agent_id:$('f_visit_agent_id').value,unit_id:$('f_unit_id')?.value||(r&&r.unit_id),label:candLabel(r),phones:candPhones(r&&r.id)}));
  $('f_status').addEventListener('change',()=>{ mode(); visitShow(); $('cpErr').textContent=''; if($('f_status').value==='Visite planifiée'&&!$('f_visit_date').value){ setBlock($('visitX'),false); $('f_visit_date').focus(); } }); visitShow();
  odUI(r);
- if(!(r&&r.id)) imwUI(); cfUI(r);
+ if(!(r&&r.id)) imwUI(); else IMW_REF=null; cfUI(r);
 }
 /* ---------- Bloc « Autres Données » : état civil, ménage, emploi, revenus et logement actuel ---------- */
 const OD_CIVIL=['Marié(s)','Lié(s) par une déclaration de cohabitation légale','Autre'];
@@ -938,13 +938,16 @@ function imwParse(t){ t=imwText(t); const L=t.split('\n').map(x=>x.trim()).filte
  o.email=get(/(?:Adresse\s+)?e?-?mail\s*:\s*<?([^\s<>"]+@[^\s<>"]+?\.[a-z]{2,})/i)||((d.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).find(x=>!/immoweb|straps/i.test(x))||'');
  o.ref=get(/N°\s*(\d{5,})/i);
  const ci=L.findIndex((x,i)=>/^\d{4}\s+\S/.test(x)&&L[i+1]&&/\d/.test(L[i+1])&&!/:/.test(L[i+1]));
- if(ci>=0){ o.zip=L[ci].slice(0,4); o.city=L[ci].slice(5).trim(); const m=L[ci+1].match(/^(.*?\D)\s*(\d+\s*[A-Za-z]?)\b/); if(m){ o.street=m[1].trim(); o.num=m[2].replace(/\s/g,''); } }
+ if(ci>=0){ o.zip=L[ci].slice(0,4); o.city=L[ci].slice(5).trim(); const m=L[ci+1].replace(/^\d+\s*[A-Za-z]?\s*,\s*/,'').match(/^(.*?\D)\s*(\d+\s*[A-Za-z]?)\b/); if(m){ o.street=m[1].replace(/,\s*$/,'').trim(); o.num=m[2].replace(/\s/g,''); } else if(/^\d/.test(L[ci+1])){ const n=L[ci+1].match(/^(\d+\s*[A-Za-z]?)\s*,?\s*(\D.*)$/); if(n){ o.num=n[1].replace(/\s/g,''); o.street=n[2].trim(); } } }
  const di=L.findIndex(x=>/^D[ée]tails de la demande/i.test(x));
  if(di>=0){ const q=[]; for(const x of L.slice(di+1)){ if(/^immoweb\b|^un visiteur souhaite|^©|tous droits|d[ée]sinscri|confidenti|^-{2,}/i.test(x)) break; q.push(x); if(q.join(' ').length>700) break; } o.msg=q.join(' ').trim(); }
  return o; }
 const imwKey=t=>normK(t).replace(/^(rue|avenue|av\.?|chaussee|place|boulevard|bd|quai|route|chemin|allee|impasse|clos|square)\s+(de la |de l'|des |du |de |d')?/,'').replace(/[^a-z0-9]/g,'');
-function imwUnits(o){ if(!o.street) return null; const k=imwKey(o.street), B=(data.immeubles||[]).filter(b=>imwKey(b.street)===k&&(!o.zip||!b.postal_code||String(b.postal_code)===o.zip));
+function imwUnits(o){ if(!o.street) return null; const k=imwKey(o.street); let B=(data.immeubles||[]).filter(b=>imwKey(b.street)===k&&(!o.zip||!b.postal_code||String(b.postal_code)===o.zip));
+ /* même numéro que l'annonce s'il existe (ex. 180 et 182 Rue Reine Astrid) */
+ const nk=x=>String(x||'').replace(/\s/g,'').toUpperCase(), Bn=o.num?B.filter(b=>nk(b.street_number)===nk(o.num)||nk(b.street_number).split(/[-\/]/).includes(nk(o.num))):[]; if(Bn.length) B=Bn;
  return {B}; }
+let IMW_REF=null; /* n° d'annonce Immoweb de la candidature en cours, mémorisé sur l'unité à l'enregistrement */
 async function imwGraph(strs,apply,H){ let tok; try{ tok=await msToken(); }catch(e){ if(e&&/popup|interaction/i.test(String(e.errorCode||e.message))){ H.innerHTML='Outlook demande de vous reconnecter. <button type="button" class="lnk" id="imwCo">Se connecter à Outlook</button> puis glissez à nouveau l’e-mail.'; $('imwCo').addEventListener('click',async()=>{ try{ await msToken(); H.textContent='Connecté : glissez à nouveau l’e-mail.'; }catch(x){ H.textContent=msErr(x); } }); return; } throw e; }
  const G=async u=>{ const r=await fetch('https://graph.microsoft.com/v1.0/me/'+u,{headers:{Authorization:'Bearer '+tok,Prefer:'outlook.body-content-type="html"'}}); if(!r.ok) throw new Error('Outlook a répondu '+r.status); return r.json(); };
  const open=async id=>{ const m=await G('messages/'+encodeURIComponent(id)+'?$select=subject,body,receivedDateTime'); apply(m.body&&m.body.content||''); };
@@ -961,7 +964,7 @@ async function imwGraph(strs,apply,H){ let tok; try{ tok=await msToken(); }catch
  H.innerHTML='Quel e-mail Immoweb voulez-vous reprendre ?<span style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px">'+(hit.length?hit:R).slice(0,8).map(m=>'<button type="button" class="lnk imwPick" data-id="'+esc(m.id)+'">'+esc(fmtDT(m.receivedDateTime))+' · '+esc(who(m))+'</button>').join('')+'</span>';
  H.querySelectorAll('.imwPick').forEach(b=>b.addEventListener('click',async()=>{ H.textContent='Lecture de l’e-mail dans Outlook…'; try{ await open(b.dataset.id); }catch(x){ H.textContent='Impossible de lire cet e-mail : '+(x.message||x); } })); }
 const fmtDT=d=>{ const x=new Date(d); return isNaN(x)?'':x.toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'}); };
-function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$('imwZ')) return;
+function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$('imwZ')) return; IMW_REF=null;
  f.insertAdjacentHTML('beforebegin','<div class="f w" id="imwF"><label class="drop" id="imwZ" tabindex="0" aria-label="Glisser un e-mail de candidature Immoweb"><input type="file" id="imwI" class="sr" accept=".msg,.eml,.txt,.htm,.html,message/rfc822,text/plain,text/html"><b>Glissez ici l’e-mail de candidature Immoweb</b><span>ou cliquez pour choisir le fichier (.msg ou .eml)</span></label><span class="s" id="imwH" role="status"></span></div>');
  const sel=$('f_unit_id'), all=[...sel.options].map(x=>x.cloneNode(true)), z=$('imwZ'), H=$('imwH');
  const unfilter=()=>{ const v=sel.value; sel.replaceChildren(...all.map(x=>x.cloneNode(true))); sel.value=v; };
@@ -971,10 +974,17 @@ function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$
   put('ln',o.last_name,upName); put('fn',o.first_name,capName); put('ph',o.phone,phoneFmt); put('em',(o.email||'').toLowerCase());
   /* le contenu de l’e-mail Immoweb n’est pas recopié dans les remarques */
   unfilter(); const U=imwUnits(o); let msg='Candidat prérempli depuis l’e-mail Immoweb : vérifiez les données. ';
-  if(U&&U.B.length){ const ids=new Set(U.B.map(b=>b.id)), keep=new Set((data.unites||[]).filter(u=>ids.has(u.building_id)).map(u=>String(u.id)));
-   for(const x of [...sel.options]) if(x.value&&!keep.has(x.value)&&x.value!==sel.value) x.remove();
-   msg+='La liste des unités est limitée aux immeubles situés '+esc(o.street+(o.city?', '+o.city:''))+'. <button type="button" class="lnk" id="imwAll">Afficher toutes les unités</button>'; }
-  else if(o.street) msg+='Aucun immeuble n’est situé '+esc(o.street)+' : toutes les unités restent dans la liste.';
+  IMW_REF=o.ref||null;
+  /* unité : 1) celle déjà liée à ce n° d'annonce Immoweb, 2) sinon la seule unité « A Louer » de l'immeuble de l'annonce */
+  const ids=new Set(U&&U.B.length?U.B.map(b=>b.id):[]), byRef=o.ref?(data.unites||[]).find(u=>String(u.immoweb_ref||'').replace(/\D/g,'')===o.ref):null,
+   free=(data.unites||[]).filter(u=>ids.has(u.building_id)&&/^A Louer/.test(unitStatus(u))), pick=byRef||(free.length===1?free[0]:null), where=o.street?esc((o.num?o.street+' '+o.num:o.street)+(o.city?', '+o.city:'')):'';
+  if(ids.size){ const keep=new Set((data.unites||[]).filter(u=>ids.has(u.building_id)).map(u=>String(u.id))); if(byRef) keep.add(String(byRef.id));
+   for(const x of [...sel.options]) if(x.value&&!keep.has(x.value)&&x.value!==sel.value) x.remove(); }
+  if(pick&&!sel.value&&[...sel.options].some(x=>x.value===String(pick.id))){ sel.value=String(pick.id); sel.dispatchEvent(new Event('change',{bubbles:true}));
+   msg+='Unité choisie : <b>'+esc(pick.unit_code||'')+'</b>'+(pick===byRef?' (déjà liée à l’annonce Immoweb n° '+esc(o.ref)+')':' (seule unité à louer '+where+')')+' : vérifiez-la. '; }
+  else if(ids.size) msg+=(free.length>1?free.length+' unités sont à louer '+where+' : choisissez la bonne. ':'Aucune unité n’est marquée « A Louer » '+where+' : choisissez l’unité. ')+(o.ref?'Elle sera ensuite liée à l’annonce Immoweb n° '+esc(o.ref)+' pour les prochaines demandes. ':'');
+  if(ids.size) msg+='La liste des unités est limitée '+(U.B.length>1?'aux immeubles situés ':'à l’immeuble situé ')+where+'. <button type="button" class="lnk" id="imwAll">Afficher toutes les unités</button>';
+  else if(o.street) msg+='Aucun immeuble n’est situé '+where+' : toutes les unités restent dans la liste.';
   H.innerHTML=msg; if($('imwAll')) $('imwAll').addEventListener('click',()=>{ unfilter(); H.textContent='Toutes les unités sont de nouveau dans la liste.'; }); };
  const take=async fl=>{ if(!fl) return; try{ apply(await imwFile(fl)); }catch(e){ H.textContent='Impossible de lire ce fichier. Collez plutôt le texte de l’e-mail (Ctrl+A puis Ctrl+C dans l’e-mail, Ctrl+V ici).'; } };
  z.addEventListener('dragover',e=>{ e.preventDefault(); try{ e.dataTransfer.dropEffect='copy'; }catch(x){} z.classList.add('over'); }); z.addEventListener('dragleave',()=>z.classList.remove('over'));
@@ -1433,6 +1443,9 @@ function personsCheck(early){
  return err;
 }
 async function saveCandPersons(id){
+ if(IMW_REF){ const ref=IMW_REF, uid=$('f_unit_id')?.value, U=(data.unites||[]).find(u=>String(u.id)===String(uid)); IMW_REF=null;
+  if(U&&U.immoweb_ref!==ref) try{ for(const x of (data.unites||[]).filter(u=>u!==U&&u.immoweb_ref===ref)){ ok(await sb.from('unit').update({immoweb_ref:null}).eq('id',x.id)); x.immoweb_ref=null; }
+   ok(await sb.from('unit').update({immoweb_ref:ref}).eq('id',U.id)); U.immoweb_ref=ref; }catch(e){ console.warn('immoweb_ref',e); } }
  const st=$('f_status')?.value, cfGo=!!($('cfAuto')&&$('cfAuto').checked&&$('f_unit_id')&&$('f_unit_id').value); if(cfGo) setTimeout(()=>cfSend(id),1500); await savePersons('tenant_candidate_person','candidate_id',id); await saveCharges(id); await saveLease(id);
  if(st!=='Accepté') return; const had=(data.locataires||[]).some(t=>t.candidate_id===id);
  ok(await sb.rpc('tenant_from_candidate',{p_candidate:id}));
@@ -1531,6 +1544,7 @@ const MODULES=[
    {k:'peb_date',l:'Établi le',blk:'peb',ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 15/03/2024).',get:x=>({peb_date:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v,skip:()=>$('f_peb')?.value==='NA'},
    {k:'peb_valid_until',l:'Validité Maximale',blk:'peb',opt:1,ph:'JJ/MM/AAAA',im:'numeric',mask:dateFmt,check:x=>!x||dateIso(x)?'':'Date invalide : utilisez JJ/MM/AAAA (ex. 02/06/2031).',get:x=>({peb_valid_until:x?dateIso(x):null}),show:v=>/^\d{4}-/.test(v)?dateIn(v):v},
    {k:'door_code',l:'Code Porte Entrée',max:40,opt:1,hint:'Facultatif'},
+   {k:'immoweb_ref',l:'N° Annonce Immoweb',max:20,opt:1,im:'numeric',hint:'Facultatif. Sert à choisir cette unité automatiquement quand on importe un e-mail Immoweb ; rempli tout seul à l’enregistrement d’une candidature Immoweb.'},
    {k:'status_override',l:'Statut',select:['Inactif'],empty:()=>{ const s=cur?unitStatus({...cur,status_override:null}):''; return 'Automatique'+(s?' : '+s:''); },opt:1,hint:'Loué / A Louer (Renon) / A Louer (Libre) : calculé d’après les locataires. Choisissez Inactif pour une unité hors location.'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
   more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable','meters_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...meterNaRow()}), render:r=>{$('extra').innerHTML='<section class="blk blkg" id="pebX"><h3 class="blkh">PEB</h3></section><section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section><section class="blk" id="planX"><h3 class="blkh">Plans</h3><div id="planB"></div></section>'; renderRooms(r); renderMeters(r); renderFin(r); pebBlock(); renderDocs(r); planUnit=r?.id||null; planN=0; planLoad(); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
