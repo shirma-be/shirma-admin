@@ -94,7 +94,7 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
 #rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px;width:190px;justify-content:space-between}
-#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows .nb.nb-new{background:#fff;border-color:#c9d1db;color:#1f2937}#rows .nb.nb-ye{background:#fdf3c4;border-color:#e3c65a;color:#713f12}#rows .nb.nb-ko{background:#fbdcdc;border-color:#e89a9a;color:#7f1d1d}.okc.or{background:#ea580c}.candc{display:inline-flex;align-items:center;gap:8px}.impe{font-size:22px;line-height:1}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ds{background:#e5e7eb;border-color:#b8bec7;color:#374151}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows .nb.nb-new{background:#fff;border-color:#c9d1db;color:#1f2937}#rows .nb.nb-ye{background:#fdf3c4;border-color:#e3c65a;color:#713f12}#rows .nb.nb-ko{background:#fbdcdc;border-color:#e89a9a;color:#7f1d1d}.okc.or{background:#ea580c}.candc{display:inline-flex;align-items:center;gap:8px}.impe{font-size:22px;line-height:1}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=entites] .nb{width:180px;justify-content:space-between}#rows[data-m=entites] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=immeubles] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
@@ -519,11 +519,12 @@ const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim()
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 /* couleur du bouton candidat selon le statut, pastille selon l'impression */
-const CAND_CLS={'Nouveau':'nb-new','Visite planifiée':'nb-in','Dossier en cours':'nb-rn','Dossier reçu':'nb-ye','Accepté':'nb-ok','Refusé':'nb-ko'};
+const CAND_CLS={'Nouveau':'nb-new','Visite planifiée':'nb-in','Dossier en cours':'nb-rn','Dossier reçu':'nb-ye','Accepté':'nb-ok','Refusé':'nb-ko','Désisté':'nb-ds'};
 const IMPRESSIONS=['Vert','Orange','Rouge'];
 const IMP_EMO={Vert:'😊',Orange:'😐',Rouge:'😞'}, IMP_TXT={Vert:'bonne',Orange:'mitigée',Rouge:'mauvaise'};
 const impDot=v=>IMP_EMO[v]?'<span class="impe" role="img" title="Impression '+IMP_TXT[v]+'" aria-label="Impression '+IMP_TXT[v]+'">'+IMP_EMO[v]+'</span>':'';
-const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en cours','Dossier reçu','Accepté','Refusé'];
+const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en cours','Dossier reçu','Accepté','Refusé','Désisté']; /* Désisté : le candidat a changé d’avis ou trouvé un autre logement */
+const CAND_ARCH=st=>st==='Refusé'||st==='Désisté';
 // plusieurs personnes (physiques ou morales) possibles à tous les statuts de la candidature
 const candEarly=()=>false;
 const candNew=()=>($('f_status')?.value||'Nouveau')==='Nouveau';
@@ -1508,9 +1509,9 @@ const MODULES=[
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
  {id:'candidats', table:'public.tenant_candidate', title:'Candidats Locataires', one:'candidature', add:'Nouvelle candidature', fem:true, block:'Candidature',
   /* une candidature acceptée est devenue locataire : elle quitte la liste des candidats */
-  visible:r=>r.status!=='Accepté'&&(showArch?r.status==='Refusé':r.status!=='Refusé'),
-  /* les candidats refusés sont archivés : un bouton affiche leur liste */
-  archive:{is:r=>r.status==='Refusé',show:n=>'Candidats refusés ('+n+')',back:'Retour aux candidats',title:'Candidats refusés'},
+  visible:r=>r.status!=='Accepté'&&(showArch?CAND_ARCH(r.status):!CAND_ARCH(r.status)),
+  /* les candidats refusés ou désistés sont archivés : un bouton affiche leur liste */
+  archive:{is:r=>CAND_ARCH(r.status),show:n=>'Candidats refusés ou désistés ('+n+')',back:'Retour aux candidats',title:'Candidats refusés ou désistés'},
   intro:'',
   search:'Rechercher : nom, prénom, email, téléphone, unité ou statut',
   sort:(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')), defSort:2,
