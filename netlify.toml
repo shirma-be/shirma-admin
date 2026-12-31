@@ -33,6 +33,19 @@
   [headers.values]
     Content-Type = "text/javascript; charset=utf-8"
 
+# Logo de l'app : icônes servies depuis le dossier public Supabase « app-public » (envoyées depuis la page Accueil)
+[[redirects]]
+  from = "/app-icon/*"
+  to = "https://menucmsznhsmdlardwae.supabase.co/storage/v1/object/public/app-public/:splat"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+    Cache-Control = "no-cache"
+
 # Ancienne adresse : tout renvoyer vers l'adresse principale admin.straps.be (chemin et paramètres conservés)
 [[redirects]]
   from = "https://shirma-admin.netlify.app/*"
