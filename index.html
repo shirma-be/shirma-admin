@@ -285,6 +285,12 @@ main.band{padding-bottom:96px}
  <p><button type="button" class="pri" id="bkGo">Télécharger une sauvegarde (JSON)</button> <span class="s" id="bkS"></span></p>
  <p>Les documents joints (photos des immeubles, cartes d’identité, certificats PEB, photos des états des lieux) se téléchargent à part, dans des fichiers ZIP (un par type de document, découpé en parties d’environ 900 Mo). Cela peut prendre un moment : laissez la page ouverte jusqu’à la fin. Si le navigateur demande d’autoriser plusieurs téléchargements, acceptez.</p>
  <p><button type="button" class="pri" id="bkDocGo">Télécharger les documents (ZIP)</button> <span class="s" id="bkDocS"></span></p>
+ <h2 class="sec">Texte des documents</h2>
+ <p class="s">Le texte des documents (PDF et photos de documents, sans les cartes d’identité ni les photos d’états des lieux) est enregistré dans la base pour pouvoir y faire des recherches. Chaque nouveau document est lu automatiquement à son dépôt. Le bouton ci-dessous traite les documents qui ne l’ont pas encore été : laissez la page ouverte pendant le traitement (les scans prennent quelques secondes par page). S’il est interrompu, recliquez : il reprend là où il s’était arrêté.</p>
+ <p id="dtStat" class="s"></p>
+ <p><button type="button" class="pri" id="dtGo">Lire les documents non traités</button> <button type="button" id="dtStop" hidden>Arrêter</button></p>
+ <progress id="dtBar" max="1" value="0" hidden style="width:100%;max-width:520px"></progress>
+ <p class="s" id="dtS" role="status" aria-live="polite"></p>
 </div></main>
 </div>
 
@@ -1632,6 +1638,13 @@ const data={}, errs={};
 const SUPABASE_URL='https://menucmsznhsmdlardwae.supabase.co';
 const SUPABASE_KEY='sb_publishable_GgEByuo0kb3BPkXAJicNnw_9sHtIs7D'; // publishable key: safe in the browser, access is enforced by row-level security
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+/* Texte des documents : chaque PDF ou photo de document déposé dans DOC_BUCKET est lu (texte du PDF, sinon reconnaissance) et son texte enregistré dans doc_text */
+{ const from0=sb.storage.from.bind(sb.storage);
+  sb.storage.from=b=>{ const api=from0(b); if(b!=='peb-certificates') return api;
+   const up=api.upload.bind(api), rm=api.remove.bind(api);
+   api.upload=async(path,body,o)=>{ const r=await up(path,body,o); if(!r.error) dtQueue(b,path,body,(o&&o.contentType)||body&&body.type||''); return r; };
+   api.remove=async paths=>{ const r=await rm(paths); if(!r.error&&paths&&paths.length) sb.from('doc_text').delete().eq('bucket_id',b).in('name',paths).then(()=>{},()=>{}); return r; };
+   return api; }; }
 const nz=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v===''?null:v]));
 const ok=({data,error})=>{ if(error) throw error; return data; };
 function errText(e){
@@ -1754,6 +1767,7 @@ $('lbP').addEventListener('click',e=>{ e.stopPropagation(); lbStep(-1); }); $('l
 const SING_KEEP=new Set(['à','avec','hors','sans','pas','plus','dans','mois','fois']);
 const sing=t=>String(t).split(/(\([^)]*\))/).map(part=>part.startsWith('(')?part:part.replace(/[\p{L}-]+/gu,w=>{ const l=w.toLowerCase(); if(SING_KEEP.has(l)||w.length<3) return w; if(/eaux$/.test(l)) return w.slice(0,-1); if(/aux$/.test(l)&&!/^(travaux)$/.test(l)) return w.slice(0,-3)+(w===w.toUpperCase()?'AL':'al'); if(/[^s]s$/.test(l)) return w.slice(0,-1); return w; })).join('');
 function renderHome(){
+ if(!$('dtGo').disabled) dtStatShow();
  const nT=data.rentIdx?ixTasks().length+rcTasks().length:null;
  $('tiles').innerHTML='<a class="tile" href="#tableau-de-bord"><h2>Dashboard</h2><span class="big">'+(nT==null?'–':nT)+'</span><span>'+(nT==null?'Chargement…':nT<=1?'tâche à effectuer':'tâches à effectuer')+'</span><span class="row"><span class="dsub">Indexations des loyers à valider, récapitulatifs avant entrée</span></span></a>'+MODULES.filter(m=>!m.hidden).map(m=>{const rs=data[m.id], n=rs?(m.visible?rs.filter(m.visible):rs).length:null;
   return '<a class="tile" href="#'+m.id+'"><h2>'+esc(m.title)+'</h2><span class="big">'+(n==null?'–':n)+'</span><span>'+
@@ -2518,6 +2532,25 @@ async function saveDocs(id){
 for(const ev of ['dragover','drop']) window.addEventListener(ev,e=>{ if(!e.target.closest||!e.target.closest('.drop')) e.preventDefault(); });
 /* ---------- Date du certificat PEB lue dans le PDF (pdf.js, chargé à la demande) ---------- */
 let pdfjs=null;
+const DT_MAX_OCR=15, DT_MAX_PAGES=200;
+let dtW=null, dtWIdle=null; const dtQ=[]; let dtBusy=false;
+async function dtWorker(){ clearTimeout(dtWIdle); if(!dtW){ const T=await tesseractLib(); dtW=await T.createWorker('fra',1,{workerPath:'vendor/tesseract/worker.min.js',corePath:'vendor/tesseract',langPath:'vendor/tesseract',gzip:false,workerBlobURL:false}); } return dtW; }
+function dtWorkerRelease(){ clearTimeout(dtWIdle); dtWIdle=setTimeout(async()=>{ if(dtW){ const w=dtW; dtW=null; try{ await w.terminate(); }catch(e){} } },60000); }
+async function dtExtract(blob,type,say){ const isPdf=/pdf/i.test(type||blob.type||'');
+ if(!isPdf){ if(!/^image\/(jpeg|png)/i.test(type||blob.type||'')) return {content:'',pages:0,method:'empty'};
+  say&&say('reconnaissance du texte'); const w=await dtWorker(); const t=(await w.recognize(blob)).data.text||''; return {content:t,pages:1,method:t.trim()?'ocr':'empty'}; }
+ const lib=await pdfLib(), doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise, n=doc.numPages; let t='';
+ for(let i=1;i<=Math.min(n,DT_MAX_PAGES);i++){ const c=await (await doc.getPage(i)).getTextContent(); t+=c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n\n'; }
+ if(t.replace(/\s/g,'').length>=40*Math.min(n,3)) return {content:t,pages:n,method:'text'};
+ const w=await dtWorker(), m=Math.min(n,DT_MAX_OCR); t='';
+ for(let i=1;i<=m;i++){ say&&say('reconnaissance de la page '+i+' sur '+m); const pg=await doc.getPage(i), vp=pg.getViewport({scale:2}), c=document.createElement('canvas'); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height);
+  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; t+=(await w.recognize(c)).data.text+'\n\n'; c.width=c.height=0; }
+ return {content:t,pages:n,method:t.trim()?'ocr':'empty'}; }
+async function dtSave(b,name,r){ const content=String(r.content||'').replace(/\u0000/g,'').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim().slice(0,500000);
+ ok(await sb.from('doc_text').upsert({bucket_id:b,name,content:content||null,pages:r.pages||null,method:content?r.method:(r.method==='error'?'error':'empty'),indexed_at:new Date().toISOString()})); }
+async function dtOne(b,name,blob,type,say){ try{ await dtSave(b,name,await dtExtract(blob,type,say)); return true; }catch(e){ try{ await dtSave(b,name,{content:'',method:'error'}); }catch(_){} return false; } }
+function dtQueue(b,name,body,type){ if(!(body instanceof Blob)) return; dtQ.push([b,name,body,type]); if(dtBusy) return; dtBusy=true;
+ (async()=>{ try{ for(let it;(it=dtQ.shift());) await dtOne(...it); } finally{ dtBusy=false; dtWorkerRelease(); } })(); }
 async function pdfLib(){ if(!pdfjs){ pdfjs=await import('./vendor/pdfjs/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc='vendor/pdfjs/pdf.worker.min.mjs'; } return pdfjs; }
 // returns 'YYYY-MM-DD' from "Établi le : 02/06/2021" on the first pages, or null
 async function pebDateOf(blob){ return (await pebInfoOf(blob)).date; }
@@ -3638,6 +3671,25 @@ async function bkDocRun(){ const bt=$('bkDocGo'), S=$('bkDocS'); bt.disabled=tru
  catch(e){ S.textContent='Erreur : '+(e&&e.message||e); }
  finally{ bt.disabled=false; } }
 $('bkDocGo').addEventListener('click',bkDocRun);
+let dtStopAsk=false;
+async function dtStatShow(){ try{ const r=await sb.rpc('doc_text_stats'); ok(r); const x=(r.data||[])[0]||{total:0,done:0}; $('dtStat').textContent=x.done+' document'+(x.done>1?'s':'')+' lu'+(x.done>1?'s':'')+' sur '+x.total+'.'; }catch(e){ $('dtStat').textContent=''; } }
+async function dtRun(){ const bt=$('dtGo'), st=$('dtStop'), bar=$('dtBar'), S=$('dtS'); bt.disabled=true; dtStopAsk=false; st.hidden=false; st.disabled=false;
+ let n=0, okN=0, err=0;
+ try{ S.textContent='Liste des documents à lire…'; const r=await sb.rpc('doc_text_todo'); ok(r); const list=r.data||[];
+  if(!list.length){ S.textContent='Tous les documents sont déjà lus.'; return; }
+  bar.hidden=false; bar.max=list.length; bar.value=0; const t0=Date.now();
+  for(const f of list){ if(dtStopAsk) break; n++;
+   const left=n>1?Math.round((Date.now()-t0)/(n-1)*(list.length-n+1)/60000):null;
+   const say=x=>{ S.textContent='Document '+n+' sur '+list.length+(x?' : '+x:'')+(left!=null?' · environ '+(left<1?'moins d’une minute':left+' min')+' restantes':'')+'…'; }; say('');
+   try{ const d=await sb.storage.from(f.bucket_id).download(f.name); if(d.error||!d.data) throw d.error||new Error('vide');
+    (await dtOne(f.bucket_id,f.name,d.data,f.mimetype,say))?okN++:err++; }
+   catch(e){ err++; try{ await dtSave(f.bucket_id,f.name,{content:'',method:'error'}); }catch(_){} }
+   bar.value=n; }
+  S.textContent=(dtStopAsk?'Arrêté : ':'Terminé : ')+okN+' document'+(okN>1?'s':'')+' lu'+(okN>1?'s':'')+(err?', '+err+' illisible'+(err>1?'s':''):'')+'.'+(dtStopAsk?' Recliquez pour reprendre.':''); }
+ catch(e){ S.textContent='Erreur : '+(e&&e.message||e)+'. Recliquez pour reprendre.'; }
+ finally{ bt.disabled=false; st.hidden=true; dtWorkerRelease(); dtStatShow(); } }
+$('dtGo').addEventListener('click',dtRun);
+$('dtStop').addEventListener('click',()=>{ dtStopAsk=true; $('dtStop').disabled=true; $('dtS').textContent='Arrêt après le document en cours…'; });
 /* images de signature (data:) → pièces jointes intégrées (cid:), affichées par tous les clients de messagerie */
 function msInline(h){ const inl=[]; const html=h.replace(/src="data:(image\/[a-z+]+);base64,([^"]+)"/gi,(_,ct,b64)=>{ const id='sig'+inl.length+'@appstraps'; inl.push({'@odata.type':'#microsoft.graph.fileAttachment',name:'signature'+inl.length+'.'+(ct.split('/')[1]||'png').replace('jpeg','jpg'),contentType:ct,contentBytes:b64,isInline:true,contentId:id}); return 'src="cid:'+id+'"'; }); return {html,inl}; }
 const mailSign=(ent,signer,entName)=>sigClean(ent&&ent.email_signature)?'<p>Bien à vous,</p><br>'+sigClean(ent.email_signature):'<p>Bien à vous,</p><p>'+esc(signer||entName||'')+(signer&&!entPhys(ent)?'<br>'+esc(entName):'')+'</p>';
