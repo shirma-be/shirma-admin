@@ -249,7 +249,7 @@ main.band{padding-bottom:96px}
 .nlDlg{width:min(640px,94vw);max-height:84vh;border:1px solid var(--line);border-radius:14px;padding:22px}.nlDlg h2{margin:0 0 14px;font:600 20px Outfit,Inter,sans-serif}#nlList{max-height:60vh;overflow:auto}.nlI{border-top:1px solid var(--line);padding:10px 0}.nlH{display:flex;align-items:center;gap:8px}.nlDel{margin-left:auto;font-size:13px;padding:4px 10px;min-height:0}.nlTx{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.nlF{display:flex;justify-content:flex-end;margin-top:14px}
 #v-tab .blk:not(.shut)>.blkh,#v-tpl .blk:not(.shut)>.blkh,#v-dash .blk:not(.shut)>.blkh{background:light-dark(#d7f0e1,#14402a);border-left-color:light-dark(#2e9e5b,#3fbf74)}#v-tab .blk:not(.shut),#v-tpl .blk:not(.shut),#v-dash .blk:not(.shut){--bline:light-dark(#7cc39a,#2f7a50)}
 #v-dash .blkt>span:first-child{display:flex;flex:1;align-items:center;gap:10px;min-width:0}
-#v-dash .dT{min-width:var(--dTw,0)}
+#v-dash .dT,#v-tab .dT{min-width:var(--dTw,0)}
 #v-dash .ixT th:last-child,#v-dash .ixT td:last-child{width:1%;text-align:right;white-space:nowrap}
 #v-dash .ixT td:last-child .pri{min-width:88px}.dblk .ixT{margin:0}.dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}.vpToday{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#2563eb;border-radius:999px;padding:1px 8px;margin-left:6px}.expLinks{flex-wrap:wrap!important}.expLinks .lnk{flex:none}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
@@ -2834,10 +2834,10 @@ const unitCodeOf=t=>((data.unites||[]).find(u=>u.id===t.unit_id)||{}).unit_code|
 function foldBlocks(sel){ for(const h of document.querySelectorAll(sel+' .blkh')) if(!h.querySelector('.blkt')){ const blk=h.closest('.blk'), b=document.createElement('button'), sp=document.createElement('span');
   b.type='button'; b.className='blkt'; b.setAttribute('aria-expanded','false'); while(h.firstChild) sp.appendChild(h.firstChild); b.append(sp); b.insertAdjacentHTML('beforeend','<span class="tg">Déplier</span>'); h.append(b); blk.classList.add('shut');
   b.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut'))); } }
-function dashAlign(){ const V=$('v-dash'); if(!V||V.hidden) return;
+function dashAlign(id='v-dash'){ const V=$(id); if(!V||V.hidden) return;
  V.querySelectorAll('.blkt>span:first-child').forEach(sp=>{ if(sp.querySelector('.dT')) return; const t=[...sp.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(!t) return; const d=document.createElement('span'); d.className='dT'; d.textContent=t.textContent.trim(); sp.replaceChild(d,t); });
  V.style.setProperty('--dTw','0px'); let w=0; V.querySelectorAll('.dT').forEach(d=>{ w=Math.max(w,d.getBoundingClientRect().width); }); V.style.setProperty('--dTw',Math.ceil(w)+'px'); }
-addEventListener('resize',()=>dashAlign());
+addEventListener('resize',()=>{ dashAlign(); dashAlign('v-tab'); });
 /* tri des tableaux du Dashboard : clic sur un titre de colonne (flèche) ; 2e clic = ordre inverse */
 const D_SORT={fwRows:{c:0,d:1},ixRows:{c:2,d:1},rcRows:{c:2,d:1},vpRows:{c:0,d:1},veRows:{c:0,d:1}};
 function dSortApply(id){ const tb=$(id), st=D_SORT[id]; if(!tb||!st) return; const head=tb.closest('table').querySelector('thead');
@@ -2922,7 +2922,7 @@ function mtFilterOpts(){ const all=data.compteurs||[], opt=(id,k,lbl)=>{ const e
 function tbPlace(h){ const tg=h.querySelector('.tg'); if(!tg) return; const set=()=>{ if(!h.offsetParent) return; const hr=h.getBoundingClientRect(), tr=tg.getBoundingClientRect(); h.style.setProperty('--tbR',Math.round(hr.right-h.clientLeft-(hr.width-h.clientWidth-h.clientLeft)-tr.left+28)+'px');
   const bt=h.querySelector('.blkt>span:first-child'), x=h.querySelector('.tbX'); if(bt&&x) bt.style.paddingRight=(x.offsetWidth+16)+'px'; };
  new ResizeObserver(set).observe(tg); new ResizeObserver(set).observe(h); requestAnimationFrame(set); }
-function renderTab(){ foldBlocks('#v-tab');
+function renderTab(){ foldBlocks('#v-tab'); setTimeout(()=>dashAlign('v-tab'),0);
  for(const id of Object.keys(TB)){ const h=$(id).querySelector('.blkh'); if(h.querySelector('.tbX')) continue; tbPlace(h); h.insertAdjacentHTML('beforeend','<span class="tbX"><button type="button" class="pri tbGo" aria-haspopup="true" aria-expanded="false">Exporter</button><span class="tbM" hidden role="menu"><button type="button" role="menuitem" data-x="pdf">PDF (paysage)</button><button type="button" role="menuitem" data-x="xlsx">Excel (.xlsx)</button></span></span>'); }
  ulFilterUi(); const ul=ulData(); $('ulCnt').textContent=ul.length;
  $('ulRows').innerHTML=ul.length?ul.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':'')+'>'+(k===7?(unitStatusHtml(r.u)||'—'):v?esc(v):'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(ulOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>';
