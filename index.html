@@ -255,7 +255,7 @@ main.band{padding-bottom:96px}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 .tbX{position:absolute;top:50%;transform:translateY(-50%);right:var(--tbR,110px);z-index:2}#v-tab .dblk>.blkh{position:relative}.tbX>.pri{min-height:0;height:32px;padding:0 14px;font-size:13.5px;border-radius:7px;margin:0}.tbM{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--bg,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;display:grid;gap:4px;min-width:190px}.tbM[hidden]{display:none}.tbM button{justify-content:flex-start;text-align:left;margin:0;min-height:36px;border:0;background:none}.tbM button:hover{background:light-dark(#f1f5f9,#1f2937)}
 #v-tab .blkt{flex:1;min-width:0}#v-tab .blkt>span:first-child{display:flex;align-items:center;gap:12px;min-width:0}.mtT td.mtU{font-weight:600}.mtT tr.mtG td{border-top:2px solid var(--line)}.mtT .mtE{font-variant-numeric:tabular-nums;white-space:nowrap}.mtT tbody tr td{background:light-dark(#fff,var(--bg,#111827))}.mtT tbody tr.mtZ td{background:light-dark(#e9edf2,#243042)}.tbF{margin:0 0 14px}.tbF input,.tbF select{min-width:200px}#ocBlk .tbF select{min-width:120px}
-#v-tab .mtT th,#v-tab .mtT td{white-space:nowrap;padding-left:8px;padding-right:8px}#v-tab .mtT td{font-size:13.5px}#v-tab .dblk{overflow-x:auto}#cpBlk .tbF label{flex:0 1 340px}
+#v-tab .mtT th,#v-tab .mtT td{white-space:nowrap;padding-left:8px;padding-right:8px}#v-tab .mtT td{font-size:13.5px}#v-tab .dblk{overflow-x:auto}#cbBlk .cbH{margin:18px 0 6px;font-size:15px;color:#1d4ed8}#cpBlk .tbF label{flex:0 1 340px}
 #ulRows .ust{display:inline-block;box-sizing:border-box;min-width:128px;text-align:center;padding:0 10px;border:2px solid transparent;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}#ulRows .ust-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#ulRows .ust-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#ulRows .ust-lb{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d}#ulRows .ust-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}
 .tbF{flex-wrap:nowrap}.tbF label{flex:1 1 0;min-width:0}.tbF label select,.tbF label input{width:100%;min-width:0}.tbF .lnk{flex:0 0 auto;white-space:nowrap}
 @media (max-width:700px){.tbF{flex-wrap:wrap}.tbF label{flex-basis:45%}}.tbF .lnk{align-self:center;margin-top:20px}.mtT .mtNo{color:var(--mut,#55606e);font-style:italic}
@@ -421,6 +421,19 @@ main.band{padding-bottom:96px}
  <table class="stack ixT mtT">
   <thead><tr><th>IP-U</th><th>Rue</th><th>Numéro</th><th>Étage</th><th>Code postal</th><th>Commune</th><th>Pays</th><th>Communication structurée</th></tr></thead>
   <tbody id="ocRows"><tr><td colspan="8">Chargement…</td></tr></tbody>
+ </table>
+ </section>
+ <section class="blk dblk" id="cbBlk"><h2 class="blkh">ID.05 - Comptes Bancaires <span class="dCnt" id="cbCnt"></span></h2>
+ <p class="dsub">Les comptes caution de chaque IP-U (unité), tels qu’encodés dans le bloc Finance de l’unité, et les comptes bancaires de chaque identité juridique.</p>
+ <h3 class="cbH">Comptes Caution des Unités</h3>
+ <table class="stack ixT mtT">
+  <thead><tr><th>IP-U</th><th>Nom du Compte Caution</th><th>Numéro du Compte Caution</th></tr></thead>
+  <tbody id="cbRows1"><tr><td colspan="3">Chargement…</td></tr></tbody>
+ </table>
+ <h3 class="cbH">Comptes Bancaires des Identités Juridiques</h3>
+ <table class="stack ixT mtT">
+  <thead><tr><th>Identité Juridique</th><th>Banque</th><th>Type de Compte</th><th>Numéro de Compte</th></tr></thead>
+  <tbody id="cbRows2"><tr><td colspan="4">Chargement…</td></tr></tbody>
  </table>
  </section>
  <section class="blk dblk" id="mtBlk"><h2 class="blkh">ID.06 - Compteurs <span class="dCnt" id="mtCnt"></span></h2>
@@ -2863,6 +2876,9 @@ const TB={
  ijBlk:{title:'ID.02 - Identités Juridiques',file:'TABLEAU_IDENTITES_JURIDIQUES',cols:['Propriétaire','Numéro d’entreprise','Siège social','Administrateur','Tél. en urgence','Canal de communication','Compte bancaire bailleur'],w:[42,41,55,34,31,46,44],rows:()=>ijData().map(r=>({...r,p:r.first?r.c:['','','','','','',r.c[6]]}))},
  ocBlk:{title:'ID.04 - Communications Structurées',file:'TABLEAU_COMMUNICATIONS_STRUCTUREES',cols:['IP-U','Rue','Numéro','Étage','Code postal','Commune','Pays','Communication structurée'],w:[44,62,20,18,24,40,26,48],rows:()=>ocData()},
  cpBlk:{title:'ID.08 - Codes Portes',file:'TABLEAU_CODES_PORTES',cols:['IP-U','Code Cellule','Code Privatif'],w:[60,60,60],rows:()=>cpData()},
+ cbBlk:{title:'ID.05 - Comptes Bancaires',file:'TABLEAU_COMPTES_BANCAIRES',parts:[
+  {title:'Comptes Caution des Unités',cols:['IP-U','Nom du Compte Caution','Numéro du Compte Caution'],w:[50,80,60],rows:()=>cbUnits()},
+  {title:'Comptes Bancaires des Identités Juridiques',cols:['Identité Juridique','Banque','Type de Compte','Numéro de Compte'],w:[60,50,50,60],rows:()=>cbEnts().map(r=>({...r,p:r.first?r.c:['',r.c[1],r.c[2],r.c[3]]}))}]},
  mtBlk:{title:'ID.06 - Compteurs',file:'TABLEAU_COMPTEURS',cols:['IP-U','Type','Numéro de compteur','Compagnie','Numéro EAN'],w:[70,45,60,55,47],rows:()=>mtData().map(r=>({...r,first:r.first||r.none,c:r.none?[r.c[0],'','Aucun compteur','','']:r.c,p:r.none?[r.c[0],'','Aucun compteur encodé','','']:[r.first?r.c[0]:'',r.c[1],r.c[2],r.c[3],r.c[4]?eanFmt(r.c[4]):''],it:r.none?2:-1}))}};
 const unitsSorted=()=>{ const M=byId.unites; return (data.unites||[]).slice().sort(M&&M.sort||((a,b)=>cmpTxt(a.unit_code,b.unit_code))); };
 const ctryName=c=>{ c=String(c||'').trim(); if(/^[A-Za-z]{2}$/.test(c)){ try{ return new Intl.DisplayNames(['fr'],{type:'region'}).of(c.toUpperCase())||c; }catch(e){} } return c; };
@@ -2901,6 +2917,11 @@ function cpFilterUi(){ const B=$('cpBlk'); if(!B.querySelector('.tbF')){
   const go=()=>{ CP_F.u=$('cpFu').value; $('cpF0').hidden=!CP_F.u; renderTab(); };
   $('cpFu').addEventListener('change',go); $('cpF0').addEventListener('click',()=>{ $('cpFu').value=''; go(); }); }
  const el=$('cpFu'), cur=el.value; el.innerHTML='<option value="">Toutes les IP-I</option>'+ipiList().map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); }
+/* bloc ID.05 : comptes caution (unités, bloc Finance) et comptes bancaires des identités juridiques */
+function cbUnits(){ const E={}; for(const e of data.entites||[]) E[e.id]=e.name||'';
+ return unitsSorted().map(u=>{ const c=[u.unit_code||'',E[u.deposit_account_entity_id]||'',u.deposit_iban?ibanFmt(u.deposit_iban):'']; return {c,p:c,first:true,it:-1}; }); }
+function cbEnts(){ const out=[]; for(const e of (data.entites||[]).slice().sort((a,b)=>cmpTxt(a.name||'',b.name||''))){ const acc=accountsOf(e.id).filter(a=>a.account_number);
+  (acc.length?acc:[null]).forEach((a,i)=>out.push({c:[e.name||'',a?a.bank_name||'':'',a?a.account_type||'':'',a?ibanFmt(a.account_number):''],first:i===0,it:-1})); } return out; }
 /* filtres du bloc ID.04 (IP-I, numéro, étage, commune) : appliqués à la liste et aux exports */
 const OC_F={u:'',n:'',e:'',v:''};
 const ocKeep=r=>{ const u=OC_F.u; return (!u||r.ip===u)&&(!OC_F.n||r.c[2]===OC_F.n)&&(!OC_F.e||r.c[3]===OC_F.e)&&(!OC_F.v||r.c[5]===OC_F.v); };
@@ -2951,33 +2972,45 @@ function renderTab(){ foldBlocks('#v-tab'); setTimeout(()=>dashAlign('v-tab'),0)
  $('ocRows').innerHTML=oc.length?oc.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===7?' class="mtE"':'')+'>'+(v?esc(v):k===7?'<span class="mtNo">Aucune</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(ocOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>';
  cpFilterUi(); { const cp=cpData(); $('cpCnt').textContent=cp.filter(r=>r.c[1]||r.c[2]).length;
   $('cpRows').innerHTML=cp.length?cp.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':' class="mtE"')+'>'+(v?esc(v):k?'<span class="mtNo">Aucun</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="3">'+(CP_F.u?'Aucune IP-U ne correspond au filtre.':'Aucune unité.')+'</td></tr>'; }
+ { const U=cbUnits(), G=cbEnts(); $('cbCnt').textContent=U.filter(r=>r.c[2]).length+G.filter(r=>r.c[3]).length;
+  const td=(v,k,no)=>'<td'+(k===0?' class="mtU"':'')+'>'+(v?esc(v):no?'<span class="mtNo">'+no+'</span>':'—')+'</td>';
+  $('cbRows1').innerHTML=U.length?U.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+td(r.c[0],0)+td(r.c[1],1,'Aucun')+'<td class="mtE">'+(r.c[2]?esc(r.c[2]):'<span class="mtNo">Aucun</span>')+'</td></tr>').join(''):'<tr><td colspan="3">Aucune unité.</td></tr>';
+  let z=1; $('cbRows2').innerHTML=G.length?G.map(r=>{ if(r.first) z^=1; return '<tr class="'+(r.first?'mtG':'')+(z?' mtZ':'')+'">'+td(r.first?r.c[0]:'',0).replace('>—<','><')+td(r.c[1],1)+td(r.c[2],2)+'<td class="mtE">'+(r.c[3]?esc(r.c[3]):'<span class="mtNo">Aucun compte</span>')+'</td></tr>'; }).join(''):'<tr><td colspan="4">Aucune identité juridique.</td></tr>'; }
  mtFilterUi(); const rows=mtData(), n=rows.filter(r=>!r.none).length; $('mtCnt').textContent=n;
  let z=1; rows.forEach(r=>{ if(r.none||r.first) z^=1; r.z=z; });
  $('mtRows').innerHTML=rows.length?rows.map(r=>r.none?'<tr class="mtG'+(r.z?' mtZ':'')+'"><td class="mtU">'+esc(r.u)+'</td><td></td><td class="mtNo" colspan="3">Aucun compteur encodé</td></tr>'
   :'<tr class="'+(r.first?'mtG':'')+(r.z?' mtZ':'')+'"><td class="mtU">'+(r.first?esc(r.u):'')+'</td><td>'+esc(r.c[1]||'—')+'</td><td>'+esc(r.c[2]||'—')+'</td><td>'+esc(r.c[3]||'—')+'</td><td class="mtE">'+esc(r.c[4]?eanFmt(r.c[4]):'—')+'</td></tr>').join(''):'<tr><td colspan="5">'+(MT_F.u||MT_F.t||MT_F.c?'Aucun compteur ne correspond aux filtres.':'Aucune unité.')+'</td></tr>'; }
 const tbStamp=()=>{ const d=new Date(), p=x=>String(x).padStart(2,'0'); return {f:d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate()),t:p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()}; };
-async function tbPdf(id){ const T=TB[id], rows=T.rows(), J=await jsPdfLib(), doc=new J({orientation:'landscape',unit:'mm',format:'a4'}), st=tbStamp();
- const W=297, H=210, L=14, tw=W-2*L, sum=T.w.reduce((a,b)=>a+b,0), cw=T.w.map(x=>x/sum*tw), rh=7;
- let y=0, page=1; const head=()=>{ doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(20); doc.text(T.title,L,16); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110); doc.text('Exporté le '+st.t,W-L,16,{align:'right'});
-  y=24; doc.setFillColor(29,78,216); doc.rect(L,y,tw,rh+1,'F'); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); let x=L; T.cols.forEach((c,i)=>{ doc.text(titleCase(c),x+2,y+5.2); x+=cw[i]; }); y+=rh+1; doc.setFont('helvetica','normal'); doc.setTextColor(25); };
+/* un bloc peut avoir plusieurs groupements (parts) : chacun a son sous-titre, ses colonnes et ses lignes */
+const tbParts=T=>T.parts?T.parts.map(P=>({...P,rows:P.rows()})):[{cols:T.cols,w:T.w,rows:T.rows()}];
+async function tbPdf(id){ const T=TB[id], parts=tbParts(T), J=await jsPdfLib(), doc=new J({orientation:'landscape',unit:'mm',format:'a4'}), st=tbStamp();
+ const W=297, H=210, L=14, tw=W-2*L, rh=7; let y=0, page=1, cw=[], P=null;
+ const top=()=>{ doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(20); doc.text(T.title,L,16); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110); doc.text('Exporté le '+st.t,W-L,16,{align:'right'}); y=24; };
+ const colHead=()=>{ doc.setFillColor(29,78,216); doc.rect(L,y,tw,rh+1,'F'); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); let x=L; P.cols.forEach((c,i)=>{ doc.text(titleCase(c),x+2,y+5.2); x+=cw[i]; }); y+=rh+1; doc.setFont('helvetica','normal'); doc.setTextColor(25); };
  const foot=()=>{ doc.setFontSize(8); doc.setTextColor(130); doc.text('Page '+page,W-L,H-8,{align:'right'}); };
- head(); let zebra=0;
- for(const r of rows){ if(y+rh>H-14){ foot(); doc.addPage(); page++; head(); }
-  if(r.first){ zebra^=1; doc.setDrawColor(200); doc.setLineWidth(.3); doc.line(L,y,L+tw,y); }
-  if(zebra){ doc.setFillColor(243,246,250); doc.rect(L,y,tw,rh,'F'); }
-  let x=L; const vals=r.p;
-  vals.forEach((v,i)=>{ doc.setFont('helvetica',i===0?'bold':(r.it===i?'italic':'normal')); doc.setFontSize(9); const t=doc.splitTextToSize(String(v||''),cw[i]-3)[0]||''; doc.text(t,x+2,y+4.8); x+=cw[i]; }); y+=rh; }
+ const newPage=()=>{ foot(); doc.addPage(); page++; top(); };
+ top();
+ parts.forEach((Q,pi)=>{ P=Q; const sum=P.w.reduce((a,b)=>a+b,0); cw=P.w.map(x=>x/sum*tw);
+  if(pi&&y+rh*3+10>H-14) newPage(); else if(pi) y+=6;
+  if(P.title){ doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(29,78,216); doc.text(P.title,L,y+5); y+=9; }
+  colHead(); let zebra=0;
+  if(!P.rows.length){ doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.text('Aucune donnée.',L+2,y+4.8); y+=rh; }
+  for(const r of P.rows){ if(y+rh>H-14){ newPage(); if(P.title){ doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(29,78,216); doc.text(P.title+' (suite)',L,y+5); y+=9; } colHead(); }
+   if(r.first){ zebra^=1; doc.setDrawColor(200); doc.setLineWidth(.3); doc.line(L,y,L+tw,y); }
+   if(zebra){ doc.setFillColor(243,246,250); doc.rect(L,y,tw,rh,'F'); }
+   let x=L; r.p.forEach((v,i)=>{ doc.setFont('helvetica',i===0?'bold':(r.it===i?'italic':'normal')); doc.setFontSize(9); const t=doc.splitTextToSize(String(v||''),cw[i]-3)[0]||''; doc.text(t,x+2,y+4.8); x+=cw[i]; }); y+=rh; } });
  foot(); doc.save(st.f+'_'+T.file+'.pdf'); }
-function tbXlsx(id){ const T=TB[id], rows=T.rows(), st=tbStamp(), enc=new TextEncoder(), xe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function tbXlsx(id){ const T=TB[id], parts=tbParts(T), st=tbStamp(), enc=new TextEncoder(), xe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  const col=i=>String.fromCharCode(65+i), cell=(r,i,v,s)=>'<c r="'+col(i)+r+'" t="inlineStr"'+(s?' s="'+s+'"':'')+'><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
- const all=[T.cols.map(titleCase),...rows.map(r=>r.c)];
- const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+T.w.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.round(w/2.2+6)+'" customWidth="1"/>').join('')+'</cols><sheetData>'+all.map((r,k)=>'<row r="'+(k+1)+'">'+r.map((v,i)=>cell(k+1,i,v,k?0:1)).join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:'+col(T.cols.length-1)+all.length+'"/></worksheet>';
- const F={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+ const names=parts.map((P,i)=>String(P.title||T.title).replace(/[\\\/?*\[\]:']/g,' ').slice(0,31).trim()||('Feuille '+(i+1)));
+ const sheets=parts.map(P=>{ const all=[P.cols.map(titleCase),...P.rows.map(r=>r.c)];
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+P.w.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.round(w/2.2+6)+'" customWidth="1"/>').join('')+'</cols><sheetData>'+all.map((r,k)=>'<row r="'+(k+1)+'">'+r.map((v,i)=>cell(k+1,i,v,k?0:1)).join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:'+col(P.cols.length-1)+all.length+'"/></worksheet>'; });
+ const F={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((x,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
   '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-  'xl/workbook.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(T.title)+'" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''+xe(T.title)+'\'!$A$1:$'+col(T.cols.length-1)+'$'+all.length+'</definedName></definedNames></workbook>',
-  'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+  'xl/workbook.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((n,i)=>'<sheet name="'+xe(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><definedNames>'+parts.map((P,i)=>'<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">\''+xe(names[i])+'\'!$A$1:$'+col(P.cols.length-1)+'$'+(P.rows.length+1)+'</definedName>').join('')+'</definedNames></workbook>',
+  'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((x,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
   'xl/styles.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D4ED8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
-  'xl/worksheets/sheet1.xml':sheet};
+  ...Object.fromEntries(sheets.map((x,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',x]))};
  const ents=Object.entries(F).map(([name,t])=>{ const u=enc.encode(t); return {name,blob:new Blob([u]),size:u.length,crc:crc32(u)}; });
  bkSave(new Blob([bkZip(ents)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),st.f+'_'+T.file+'.xlsx'); }
 document.addEventListener('click',e=>{ const g=e.target.closest('.tbGo'), it=e.target.closest('.tbM [data-x]');
