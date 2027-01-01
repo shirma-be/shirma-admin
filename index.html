@@ -255,7 +255,7 @@ main.band{padding-bottom:96px}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 .tbX{position:absolute;top:50%;transform:translateY(-50%);right:var(--tbR,110px);z-index:2}#v-tab .dblk>.blkh{position:relative}.tbX>.pri{min-height:0;height:32px;padding:0 14px;font-size:13.5px;border-radius:7px;margin:0}.tbM{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--bg,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;display:grid;gap:4px;min-width:190px}.tbM[hidden]{display:none}.tbM button{justify-content:flex-start;text-align:left;margin:0;min-height:36px;border:0;background:none}.tbM button:hover{background:light-dark(#f1f5f9,#1f2937)}
 #v-tab .blkt{flex:1;min-width:0}#v-tab .blkt>span:first-child{display:flex;align-items:center;gap:12px;min-width:0}.mtT td.mtU{font-weight:600}.mtT tr.mtG td{border-top:2px solid var(--line)}.mtT .mtE{font-variant-numeric:tabular-nums;white-space:nowrap}.mtT tbody tr td{background:light-dark(#fff,var(--bg,#111827))}.mtT tbody tr.mtZ td{background:light-dark(#e9edf2,#243042)}.tbF{margin:0 0 14px}.tbF input,.tbF select{min-width:200px}#ocBlk .tbF select{min-width:120px}
-#v-tab .mtT th,#v-tab .mtT td{white-space:nowrap;padding-left:8px;padding-right:8px}#v-tab .mtT td{font-size:13.5px}#v-tab .dblk{overflow-x:auto}
+#v-tab .mtT th,#v-tab .mtT td{white-space:nowrap;padding-left:8px;padding-right:8px}#v-tab .mtT td{font-size:13.5px}#v-tab .dblk{overflow-x:auto}#cpBlk .tbF label{flex:0 1 340px}
 #ulRows .ust{display:inline-block;box-sizing:border-box;min-width:128px;text-align:center;padding:0 10px;border:2px solid transparent;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}#ulRows .ust-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#ulRows .ust-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#ulRows .ust-lb{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d}#ulRows .ust-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}
 .tbF{flex-wrap:nowrap}.tbF label{flex:1 1 0;min-width:0}.tbF label select,.tbF label input{width:100%;min-width:0}.tbF .lnk{flex:0 0 auto;white-space:nowrap}
 @media (max-width:700px){.tbF{flex-wrap:wrap}.tbF label{flex-basis:45%}}.tbF .lnk{align-self:center;margin-top:20px}.mtT .mtNo{color:var(--mut,#55606e);font-style:italic}
@@ -428,6 +428,13 @@ main.band{padding-bottom:96px}
  <table class="stack ixT mtT">
   <thead><tr><th>IP-U</th><th>Type</th><th>Numéro de compteur</th><th>Compagnie</th><th>Numéro EAN</th></tr></thead>
   <tbody id="mtRows"><tr><td colspan="5">Chargement…</td></tr></tbody>
+ </table>
+ </section>
+ <section class="blk dblk" id="cpBlk"><h2 class="blkh">ID.08 - Codes Portes <span class="dCnt" id="cpCnt"></span></h2>
+ <p class="dsub">Les codes d’accès de chaque IP-U (unité), repris de la fiche de son immeuble : code cellule (code barrière) et code privatif (code porte d’entrée).</p>
+ <table class="stack ixT mtT">
+  <thead><tr><th>IP-U</th><th>Code Cellule</th><th>Code Privatif</th></tr></thead>
+  <tbody id="cpRows"><tr><td colspan="3">Chargement…</td></tr></tbody>
  </table>
  </section>
 </div></main>
@@ -2853,6 +2860,7 @@ const TB={
  ulBlk:{title:'ID.01 - Unités',file:'TABLEAU_UNITES',cols:['IP-U','Rue','Numéro','Étage','Code postal','Commune','Pays','Statut'],w:[44,62,20,18,24,40,26,40],rows:()=>ulData()},
  ijBlk:{title:'ID.02 - Identités Juridiques',file:'TABLEAU_IDENTITES_JURIDIQUES',cols:['Propriétaire','Numéro d’entreprise','Siège social','Administrateur','Tél. en urgence','Canal de communication','Compte bancaire bailleur'],w:[42,41,55,34,31,46,44],rows:()=>ijData().map(r=>({...r,p:r.first?r.c:['','','','','','',r.c[6]]}))},
  ocBlk:{title:'ID.04 - Communications Structurées',file:'TABLEAU_COMMUNICATIONS_STRUCTUREES',cols:['IP-U','Rue','Numéro','Étage','Code postal','Commune','Pays','Communication structurée'],w:[44,62,20,18,24,40,26,48],rows:()=>ocData()},
+ cpBlk:{title:'ID.08 - Codes Portes',file:'TABLEAU_CODES_PORTES',cols:['IP-U','Code Cellule','Code Privatif'],w:[60,60,60],rows:()=>cpData()},
  mtBlk:{title:'ID.06 - Compteurs',file:'TABLEAU_COMPTEURS',cols:['IP-U','Type','Numéro de compteur','Compagnie','Numéro EAN'],w:[70,45,60,55,47],rows:()=>mtData().map(r=>({...r,first:r.first||r.none,c:r.none?[r.c[0],'','Aucun compteur','','']:r.c,p:r.none?[r.c[0],'','Aucun compteur encodé','','']:[r.first?r.c[0]:'',r.c[1],r.c[2],r.c[3],r.c[4]?eanFmt(r.c[4]):''],it:r.none?2:-1}))}};
 const unitsSorted=()=>{ const M=byId.unites; return (data.unites||[]).slice().sort(M&&M.sort||((a,b)=>cmpTxt(a.unit_code,b.unit_code))); };
 const ctryName=c=>{ c=String(c||'').trim(); if(/^[A-Za-z]{2}$/.test(c)){ try{ return new Intl.DisplayNames(['fr'],{type:'region'}).of(c.toUpperCase())||c; }catch(e){} } return c; };
@@ -2882,6 +2890,15 @@ function ijData(){ const out=[]; for(const e of (data.entites||[]).slice().sort(
   const acc=accountsOf(e.id).filter(a=>a.account_number&&!/garantie/i.test(a.account_type||'')).map(a=>ibanFmt(a.account_number));
   const base=[e.name||'',e.enterprise_number||'',addr(e)+(e.country&&String(e.country).toUpperCase()!=='BE'?', '+ctryName(e.country):''),e.admin_name||'',e.mobile_phone||'',e.email||''];
   (acc.length?acc:['']).forEach((a,i)=>out.push({c:[...base,a],first:i===0,it:-1,e})); } return out; }
+/* bloc ID.08 : codes d'accès (repris de l'immeuble) ; filtre IP-I */
+const CP_F={u:''};
+function cpData(){ const B={}; for(const b of data.immeubles||[]) B[b.id]=b;
+ return unitsSorted().map(u=>{ const b=B[u.building_id]||{}; const c=[u.unit_code||'',b.barrier_code||'',b.door_code||'']; return {c,p:c,first:true,it:-1,ip:ipiOf(u)}; }).filter(r=>!CP_F.u||r.ip===CP_F.u); }
+function cpFilterUi(){ const B=$('cpBlk'); if(!B.querySelector('.tbF')){
+  B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-I<select id="cpFu"></select></label><button type="button" class="lnk" id="cpF0" hidden>Effacer les filtres</button></div>');
+  const go=()=>{ CP_F.u=$('cpFu').value; $('cpF0').hidden=!CP_F.u; renderTab(); };
+  $('cpFu').addEventListener('change',go); $('cpF0').addEventListener('click',()=>{ $('cpFu').value=''; go(); }); }
+ const el=$('cpFu'), cur=el.value; el.innerHTML='<option value="">Toutes les IP-I</option>'+ipiList().map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); }
 /* filtres du bloc ID.04 (IP-I, numéro, étage, commune) : appliqués à la liste et aux exports */
 const OC_F={u:'',n:'',e:'',v:''};
 const ocKeep=r=>{ const u=OC_F.u; return (!u||r.ip===u)&&(!OC_F.n||r.c[2]===OC_F.n)&&(!OC_F.e||r.c[3]===OC_F.e)&&(!OC_F.v||r.c[5]===OC_F.v); };
@@ -2930,6 +2947,8 @@ function renderTab(){ foldBlocks('#v-tab'); setTimeout(()=>dashAlign('v-tab'),0)
   $('ijRows').innerHTML=ij.length?ij.map(r=>{ if(r.first) z^=1; return '<tr class="'+(r.first?'mtG':'')+(z?' mtZ':'')+'">'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===6?' class="mtE"':'')+'>'+(k<6&&!r.first?'':k===4&&v?'<a href="tel:'+esc(v.replace(/[^+\d]/g,''))+'">'+esc(v)+'</a>':k===5&&v?'<a href="mailto:'+esc(v)+'">'+esc(v)+'</a>':v?esc(v):'—')+'</td>').join('')+'</tr>'; }).join(''):'<tr><td colspan="7">Aucune identité juridique.</td></tr>'; }
  ocFilterUi(); const oc=ocData(); $('ocCnt').textContent=oc.filter(r=>r.has).length;
  $('ocRows').innerHTML=oc.length?oc.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===7?' class="mtE"':'')+'>'+(v?esc(v):k===7?'<span class="mtNo">Aucune</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(ocOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>';
+ cpFilterUi(); { const cp=cpData(); $('cpCnt').textContent=cp.filter(r=>r.c[1]||r.c[2]).length;
+  $('cpRows').innerHTML=cp.length?cp.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':' class="mtE"')+'>'+(v?esc(v):k?'<span class="mtNo">Aucun</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="3">'+(CP_F.u?'Aucune IP-U ne correspond au filtre.':'Aucune unité.')+'</td></tr>'; }
  mtFilterUi(); const rows=mtData(), n=rows.filter(r=>!r.none).length; $('mtCnt').textContent=n;
  let z=1; rows.forEach(r=>{ if(r.none||r.first) z^=1; r.z=z; });
  $('mtRows').innerHTML=rows.length?rows.map(r=>r.none?'<tr class="mtG'+(r.z?' mtZ':'')+'"><td class="mtU">'+esc(r.u)+'</td><td></td><td class="mtNo" colspan="3">Aucun compteur encodé</td></tr>'
