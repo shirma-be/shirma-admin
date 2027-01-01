@@ -2843,7 +2843,9 @@ function foldBlocks(sel){ for(const h of document.querySelectorAll(sel+' .blkh')
   b.addEventListener('click',()=>setBlock(blk,!blk.classList.contains('shut'))); } }
 function dashAlign(id='v-dash'){ const V=$(id); if(!V||V.hidden) return;
  V.querySelectorAll('.blkt>span:first-child').forEach(sp=>{ if(sp.querySelector('.dT')) return; const t=[...sp.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(!t) return; const d=document.createElement('span'); d.className='dT'; d.textContent=t.textContent.trim(); sp.replaceChild(d,t); });
- V.style.setProperty('--dTw','0px'); let w=0; V.querySelectorAll('.dT').forEach(d=>{ w=Math.max(w,d.getBoundingClientRect().width); }); V.style.setProperty('--dTw',Math.ceil(w)+'px'); }
+ V.style.setProperty('--dTw','0px'); let w=0; V.querySelectorAll('.dT').forEach(d=>{ w=Math.max(w,d.getBoundingClientRect().width); }); V.style.setProperty('--dTw',Math.ceil(w)+'px');
+ /* pastilles centrées les unes par rapport aux autres : même axe vertical quel que soit le nombre de chiffres */
+ const C=[...V.querySelectorAll('.blkt .dCnt')]; C.forEach(c=>c.style.marginLeft=c.style.marginRight='0px'); let cw=0; C.forEach(c=>{ cw=Math.max(cw,c.getBoundingClientRect().width); }); C.forEach(c=>{ const d=(cw-c.getBoundingClientRect().width)/2; c.style.marginLeft=c.style.marginRight=d.toFixed(1)+'px'; }); }
 addEventListener('resize',()=>{ dashAlign(); dashAlign('v-tab'); });
 /* tri des tableaux du Dashboard : clic sur un titre de colonne (flèche) ; 2e clic = ordre inverse */
 const D_SORT={fwRows:{c:0,d:1},ixRows:{c:2,d:1},rcRows:{c:2,d:1},vpRows:{c:0,d:1},veRows:{c:0,d:1}};
