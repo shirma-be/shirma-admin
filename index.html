@@ -2937,7 +2937,7 @@ const tbStamp=()=>{ const d=new Date(), p=x=>String(x).padStart(2,'0'); return {
 async function tbPdf(id){ const T=TB[id], rows=T.rows(), J=await jsPdfLib(), doc=new J({orientation:'landscape',unit:'mm',format:'a4'}), st=tbStamp();
  const W=297, H=210, L=14, tw=W-2*L, sum=T.w.reduce((a,b)=>a+b,0), cw=T.w.map(x=>x/sum*tw), rh=7;
  let y=0, page=1; const head=()=>{ doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(20); doc.text(T.title,L,16); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110); doc.text('Exporté le '+st.t,W-L,16,{align:'right'});
-  y=24; doc.setFillColor(29,78,216); doc.rect(L,y,tw,rh+1,'F'); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); let x=L; T.cols.forEach((c,i)=>{ doc.text(c,x+2,y+5.2); x+=cw[i]; }); y+=rh+1; doc.setFont('helvetica','normal'); doc.setTextColor(25); };
+  y=24; doc.setFillColor(29,78,216); doc.rect(L,y,tw,rh+1,'F'); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); let x=L; T.cols.forEach((c,i)=>{ doc.text(titleCase(c),x+2,y+5.2); x+=cw[i]; }); y+=rh+1; doc.setFont('helvetica','normal'); doc.setTextColor(25); };
  const foot=()=>{ doc.setFontSize(8); doc.setTextColor(130); doc.text('Page '+page,W-L,H-8,{align:'right'}); };
  head(); let zebra=0;
  for(const r of rows){ if(y+rh>H-14){ foot(); doc.addPage(); page++; head(); }
@@ -2948,7 +2948,7 @@ async function tbPdf(id){ const T=TB[id], rows=T.rows(), J=await jsPdfLib(), doc
  foot(); doc.save(st.f+'_'+T.file+'.pdf'); }
 function tbXlsx(id){ const T=TB[id], rows=T.rows(), st=tbStamp(), enc=new TextEncoder(), xe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  const col=i=>String.fromCharCode(65+i), cell=(r,i,v,s)=>'<c r="'+col(i)+r+'" t="inlineStr"'+(s?' s="'+s+'"':'')+'><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
- const all=[T.cols,...rows.map(r=>r.c)];
+ const all=[T.cols.map(titleCase),...rows.map(r=>r.c)];
  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+T.w.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.round(w/2.2+6)+'" customWidth="1"/>').join('')+'</cols><sheetData>'+all.map((r,k)=>'<row r="'+(k+1)+'">'+r.map((v,i)=>cell(k+1,i,v,k?0:1)).join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:'+col(T.cols.length-1)+all.length+'"/></worksheet>';
  const F={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
   '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
@@ -4037,6 +4037,27 @@ sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY') showAuth('a-setpw
  if(/error_code=otp_expired|error=access_denied/.test(location.hash)){ $('liErr').textContent='Ce lien a expiré ou a déjà été utilisé. Cliquez sur « Mot de passe oublié ? » pour recevoir un nouveau lien.'; history.replaceState(null,'',location.pathname); }
 })();
 }
+
+/* ---------- Titres : majuscule au début de chaque mot, sauf les mots de liaison (ex. « Canal de Communication ») ----------
+   appliqué à l'affichage des titres (h1-h4), en-têtes de colonnes, libellés de champs et de documents ; texte entre parenthèses inchangé */
+const TC_SMALL=new Set('à au aux avec chez d dans de des du en entre et l la le les ni ou par pour sans sous sur un une vers y'.split(' '));
+function titleCase(t){ let par=0, first=true;
+ return String(t).replace(/\S+/g,w=>{ const open=par>0||w[0]==='('; par+= (w.match(/\(/g)||[]).length-(w.match(/\)/g)||[]).length; if(par<0) par=0;
+  if(open||!/[a-zà-ÿ]/i.test(w)){ if(/[a-zà-ÿ]/i.test(w)) first=false; return w; }
+  const m=w.match(/^([«"“]?)([dlDL])([’'])(.+)$/);
+  if(m){ const r=(first?m[2].toUpperCase():m[2].toLowerCase())+m[3]+m[4].charAt(0).toUpperCase()+m[4].slice(1); first=false; return m[1]+r; }
+  const lead=w.match(/^[^a-zà-ÿA-ZÀ-ß]*/)[0], core=w.slice(lead.length), base=core.toLowerCase().replace(/[.,:;!?]+$/,'');
+  const out=(!first&&TC_SMALL.has(base)&&core===core.toLowerCase())?core:core.charAt(0).toUpperCase()+core.slice(1);
+  first=false; return lead+out; }); }
+const TC_SEL='h1,h2,h3,h4,th,label,.dl,legend', TC_SKIP='#ct,#ixT,#infoT,#mTitle,.s,.hint,.dCnt,.tc-no,input,select,textarea,option,button,a';
+function tcEl(el){ if(el.closest('.tc-no,#ct,#ixT,#infoT,#mTitle')) return;
+ for(const n of el.childNodes){ if(n.nodeType!==3) continue; const t=n.nodeValue; if(!t.trim()||t.trim().split(/\s+/).length>7) continue; const v=titleCase(t); if(v!==t) n.nodeValue=v; }
+ for(const c of el.children) if(c.matches('b,strong,span:not(.s):not(.dCnt):not(.hint)')&&!c.matches(TC_SKIP)&&!c.children.length) tcEl(c); }
+function tcRun(root){ if(!root||root.nodeType!==1) return; if(root.matches(TC_SEL)) tcEl(root); else { const p=root.closest&&root.closest(TC_SEL); if(p) tcEl(p); }
+ root.querySelectorAll(TC_SEL).forEach(tcEl); }
+{ let pend=new Set(), raf=0; const flush=()=>{ raf=0; const L=[...pend]; pend.clear(); L.forEach(tcRun); };
+  new MutationObserver(ms=>{ for(const m of ms){ const t=m.type==='characterData'?m.target.parentElement:m.target; if(t) pend.add(t); } if(!raf) raf=requestAnimationFrame(flush); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  tcRun(document.body); }
 </script>
 </body>
 </html>
