@@ -2832,7 +2832,7 @@ function mtData(){ const M=byId.unites, us=(data.unites||[]).slice().sort(M&&M.s
   cs.forEach((c,i)=>out.push({u:u.unit_code||'',first:i===0,c:[u.unit_code||'',c.meter_type||'',c.meter_number||'',c.company||'',c.ean?String(c.ean).replace(/\s/g,''):'']})); }
  return out; }
 /* bouton Exporter placé juste à gauche de « Déplier / Replier » (qui reste tout à droite, comme dans les autres blocs) */
-function tbPlace(h){ const tg=h.querySelector('.tg'); if(!tg) return; const set=()=>{ if(!h.offsetParent) return; const hr=h.getBoundingClientRect(), tr=tg.getBoundingClientRect(); h.style.setProperty('--tbR',Math.round(hr.right-h.clientLeft-(hr.width-h.clientWidth-h.clientLeft)-tr.left+16)+'px');
+function tbPlace(h){ const tg=h.querySelector('.tg'); if(!tg) return; const set=()=>{ if(!h.offsetParent) return; const hr=h.getBoundingClientRect(), tr=tg.getBoundingClientRect(); h.style.setProperty('--tbR',Math.round(hr.right-h.clientLeft-(hr.width-h.clientWidth-h.clientLeft)-tr.left+28)+'px');
   const bt=h.querySelector('.blkt>span:first-child'), x=h.querySelector('.tbX'); if(bt&&x) bt.style.paddingRight=(x.offsetWidth+16)+'px'; };
  new ResizeObserver(set).observe(tg); new ResizeObserver(set).observe(h); requestAnimationFrame(set); }
 function renderTab(){ foldBlocks('#v-tab');
