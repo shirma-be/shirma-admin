@@ -2841,15 +2841,16 @@ function ocData(){ const B={}; for(const b of data.immeubles||[]) B[b.id]=b;
   const c=[code,b.street||'',b.street_number||'',fl,b.postal_code||'',b.city||'',ctryName(b.country),oc]; return {c,p:c,first:true,it:-1,has:!!oc}; }).filter(ocKeep); }
 /* filtres du bloc ID.04 (IP-U contient…, numéro, étage, commune) : appliqués à la liste et aux exports */
 const OC_F={u:'',n:'',e:'',v:''};
-const ocKeep=r=>{ const u=OC_F.u.trim().toLowerCase(); return (!u||r.c[0].toLowerCase().includes(u))&&(!OC_F.n||r.c[2]===OC_F.n)&&(!OC_F.e||r.c[3]===OC_F.e)&&(!OC_F.v||r.c[5]===OC_F.v); };
+const ocKeep=r=>{ const u=OC_F.u; return (!u||r.c[0]===u)&&(!OC_F.n||r.c[2]===OC_F.n)&&(!OC_F.e||r.c[3]===OC_F.e)&&(!OC_F.v||r.c[5]===OC_F.v); };
 const ocOn=()=>!!(OC_F.u||OC_F.n||OC_F.e||OC_F.v);
 function ocFilterUi(){ const B=$('ocBlk'); if(!B.querySelector('.tbF')){
-  B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-U<input type="search" id="ocFu" placeholder="Ex. ASTRID" autocomplete="off"></label><label>Numéro<select id="ocFn"></select></label><label>Étage<select id="ocFe"></select></label><label>Commune<select id="ocFv"></select></label><button type="button" class="lnk" id="ocF0" hidden>Effacer les filtres</button></div>');
+  B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-U<select id="ocFu"></select></label><label>Numéro<select id="ocFn"></select></label><label>Étage<select id="ocFe"></select></label><label>Commune<select id="ocFv"></select></label><button type="button" class="lnk" id="ocF0" hidden>Effacer les filtres</button></div>');
   const go=()=>{ OC_F.u=$('ocFu').value; OC_F.n=$('ocFn').value; OC_F.e=$('ocFe').value; OC_F.v=$('ocFv').value; $('ocF0').hidden=!ocOn(); renderTab(); };
-  $('ocFu').addEventListener('input',go); ['ocFn','ocFe','ocFv'].forEach(i=>$(i).addEventListener('change',go));
+  $('ocFu').addEventListener('change',go); ['ocFn','ocFe','ocFv'].forEach(i=>$(i).addEventListener('change',go));
   $('ocF0').addEventListener('click',()=>{ ['ocFu','ocFn','ocFe','ocFv'].forEach(i=>$(i).value=''); go(); }); }
  const sv={...OC_F}; Object.assign(OC_F,{u:'',n:'',e:'',v:''}); const all=ocData(); Object.assign(OC_F,sv);
  const opt=(id,k,lbl)=>{ const el=$(id), cur=el.value, v=[...new Set(all.map(r=>r.c[k]).filter(Boolean))].sort(cmpTxt); el.innerHTML='<option value="">'+lbl+'</option>'+v.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); };
+ { const el=$('ocFu'), cur=el.value; el.innerHTML='<option value="">Toutes les IP-U</option>'+all.map(r=>r.c[0]).filter(Boolean).map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); }
  opt('ocFn',2,'Tous'); opt('ocFe',3,'Tous'); opt('ocFv',5,'Toutes'); }
 function mtData(){ const us=unitsSorted(), by={};
  for(const c of data.compteurs||[]) (by[c.unit_id]=by[c.unit_id]||[]).push(c);
@@ -2860,17 +2861,18 @@ function mtData(){ const us=unitsSorted(), by={};
  return mtFilter(out); }
 /* filtres du bloc Compteurs (IP-U contient…, type, compagnie) : appliqués à la liste et aux exports */
 const MT_F={u:'',t:'',c:''};
-function mtFilter(rows){ const u=MT_F.u.trim().toLowerCase(), t=MT_F.t, c=MT_F.c; if(!u&&!t&&!c) return rows;
- const out=rows.filter(r=>(!u||r.u.toLowerCase().includes(u))&&(r.none?!t&&!c:(!t||r.c[1]===t)&&(!c||r.c[3]===c)));
+function mtFilter(rows){ const u=MT_F.u, t=MT_F.t, c=MT_F.c; if(!u&&!t&&!c) return rows;
+ const out=rows.filter(r=>(!u||r.u===u)&&(r.none?!t&&!c:(!t||r.c[1]===t)&&(!c||r.c[3]===c)));
  let prev=null; for(const r of out){ if(!r.none) r.first=r.u!==prev; prev=r.u; } return out; }
 function mtFilterUi(){ const B=$('mtBlk'); if(!B||B.querySelector('.tbF')) return mtFilterOpts();
- B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-U<input type="search" id="mtFu" placeholder="Ex. ASTRID" autocomplete="off"></label><label>Type<select id="mtFt"></select></label><label>Compagnie<select id="mtFc"></select></label><button type="button" class="lnk" id="mtF0" hidden>Effacer les filtres</button></div>');
+ B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-U<select id="mtFu"></select></label><label>Type<select id="mtFt"></select></label><label>Compagnie<select id="mtFc"></select></label><button type="button" class="lnk" id="mtF0" hidden>Effacer les filtres</button></div>');
  const go=()=>{ MT_F.u=$('mtFu').value; MT_F.t=$('mtFt').value; MT_F.c=$('mtFc').value; $('mtF0').hidden=!(MT_F.u||MT_F.t||MT_F.c); renderTab(); };
- $('mtFu').addEventListener('input',go); $('mtFt').addEventListener('change',go); $('mtFc').addEventListener('change',go);
+ $('mtFu').addEventListener('change',go); $('mtFt').addEventListener('change',go); $('mtFc').addEventListener('change',go);
  $('mtF0').addEventListener('click',()=>{ $('mtFu').value=''; $('mtFt').value=''; $('mtFc').value=''; go(); });
  mtFilterOpts(); }
 function mtFilterOpts(){ const all=data.compteurs||[], opt=(id,k,lbl)=>{ const el=$(id), cur=el.value, v=[...new Set(all.map(x=>(x[k]||'').trim()).filter(Boolean))].sort(cmpTxt);
   el.innerHTML='<option value="">'+lbl+'</option>'+v.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); };
+ { const el=$('mtFu'), cur=el.value; el.innerHTML='<option value="">Toutes les IP-U</option>'+unitsSorted().map(u=>u.unit_code).filter(Boolean).map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); }
  opt('mtFt','meter_type','Tous les types'); opt('mtFc','company','Toutes les compagnies'); }
 /* bouton Exporter placé juste à gauche de « Déplier / Replier » (qui reste tout à droite, comme dans les autres blocs) */
 function tbPlace(h){ const tg=h.querySelector('.tg'); if(!tg) return; const set=()=>{ if(!h.offsetParent) return; const hr=h.getBoundingClientRect(), tr=tg.getBoundingClientRect(); h.style.setProperty('--tbR',Math.round(hr.right-h.clientLeft-(hr.width-h.clientWidth-h.clientLeft)-tr.left+28)+'px');
