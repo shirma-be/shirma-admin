@@ -3041,23 +3041,47 @@ function renderTab(){ foldBlocks('#v-tab'); setTimeout(()=>dashAlign('v-tab'),0)
 const tbStamp=()=>{ const d=new Date(), p=x=>String(x).padStart(2,'0'); return {f:d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate()),t:p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()}; };
 /* un bloc peut avoir plusieurs groupements (parts) : chacun a son sous-titre, ses colonnes et ses lignes */
 const tbParts=T=>T.parts?T.parts.map(P=>({...P,rows:P.rows()})):[{cols:T.cols,w:T.w,rows:T.rows()}];
+/* filtres actifs d'un bloc (libellé : valeur), repris en tête du PDF */
+function tbFilterTxt(id){ const B=$(id); if(!B) return ''; return [...B.querySelectorAll('.tbF label')].map(l=>{ const sel=l.querySelector('select'); if(!sel||!sel.value) return ''; const lb=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); return lb+' : '+sel.options[sel.selectedIndex].text; }).filter(Boolean).join('   ·   '); }
+function tbLogo(){ const im=$('navLogo'); if(!im||im.hidden||!im.naturalWidth) return null; try{ const cv=document.createElement('canvas'); cv.width=im.naturalWidth; cv.height=im.naturalHeight; const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(im,0,0); return {data:cv.toDataURL('image/png'),r:cv.width/cv.height}; }catch(e){ return null; } }
 async function tbPdf(id){ const T=TB[id], parts=tbParts(T), J=await jsPdfLib(), doc=new J({orientation:'landscape',unit:'mm',format:'a4'}), st=tbStamp();
- const W=297, H=210, L=14, tw=W-2*L, rh=7; let y=0, page=1, cw=[], P=null;
- const top=()=>{ doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(20); doc.text(T.title,L,16); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110); doc.text('Exporté le '+st.t,W-L,16,{align:'right'}); y=24; };
- const colHead=()=>{ doc.setFillColor(29,78,216); doc.rect(L,y,tw,rh+1,'F'); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); let x=L; P.cols.forEach((c,i)=>{ doc.text(titleCase(c),x+2,y+5.2); x+=cw[i]; }); y+=rh+1; doc.setFont('helvetica','normal'); doc.setTextColor(25); };
- const foot=()=>{ doc.setFontSize(8); doc.setTextColor(130); doc.text('Page '+page,W-L,H-8,{align:'right'}); };
- const newPage=()=>{ foot(); doc.addPage(); page++; top(); };
- top();
+ const W=297, H=210, L=12, tw=W-2*L, FB=14, lh=3.9, NAVY=[17,31,58], ORANGE=[249,115,22], ACC=[29,78,216];
+ const d=new Date(), hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ const logo=tbLogo(), filt=tbFilterTxt(id), total=parts.reduce((a,P)=>a+P.rows.filter(r=>r.it!==2).length,0);
+ const m=String(T.title).match(/^(ID\.\d+)\s*-\s*(.*)$/), code=m?m[1]:'', name=m?m[2]:T.title;
+ let y=0, cw=[], P=null;
+ const top=first=>{ doc.setFillColor(...NAVY); doc.rect(0,0,W,first?30:18,'F'); doc.setFillColor(...ORANGE); doc.rect(0,first?30:18,W,1.2,'F');
+  let x=L; if(logo){ const h=first?18:10, w=Math.min(h*logo.r,first?54:32); doc.setFillColor(255,255,255); doc.roundedRect(x,first?6:4,w+4,h,1.5,1.5,'F'); doc.addImage(logo.data,'PNG',x+2,(first?6:4)+1,w,h-2); x+=w+10; }
+  doc.setTextColor(255);
+  if(first){ if(code||true){ doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(253,186,116); doc.text(code?'RAPPORT  ·  '+code.toUpperCase():'RAPPORT',x,12); }
+   doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text(titleCase(name),x,22);
+   doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(203,213,225); doc.text('Établi le '+st.t+' à '+hm,W-L,12,{align:'right'}); doc.text(total+(total>1?' lignes':' ligne'),W-L,17.5,{align:'right'}); doc.setFont('helvetica','bold'); doc.setTextColor(253,186,116); doc.text('DOCUMENT CONFIDENTIEL',W-L,23,{align:'right'});
+   y=37; if(filt){ doc.setFillColor(255,247,237); doc.setDrawColor(...ORANGE); doc.setLineWidth(.3); doc.roundedRect(L,y-1,tw,8,1.5,1.5,'FD'); doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(154,52,18); doc.text('Filtres appliqués',L+3,y+4.2); doc.setFont('helvetica','normal'); doc.setTextColor(67,20,7); doc.text(filt,L+32,y+4.2); y+=12; } }
+  else { doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text(titleCase(T.title),x,11.5); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(203,213,225); doc.text('Établi le '+st.t+' à '+hm,W-L,11.5,{align:'right'}); y=25; } };
+ const colHead=()=>{ const hh=8; doc.setFillColor(...NAVY); doc.roundedRect(L,y,tw,hh,1.2,1.2,'F'); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(8.6); let x=L; P.cols.forEach((c,i)=>{ doc.text(doc.splitTextToSize(titleCase(c),cw[i]-3)[0]||'',x+2,y+5.3); x+=cw[i]; }); y+=hh; };
+ const sub=t=>{ doc.setFillColor(...ACC); doc.rect(L,y+0.6,1.2,5.6,'F'); doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor(...NAVY); doc.text(t,L+3.5,y+5.2); y+=9; };
+ const newPage=()=>{ doc.addPage(); top(false); };
+ top(true);
  parts.forEach((Q,pi)=>{ P=Q; const sum=P.w.reduce((a,b)=>a+b,0); cw=P.w.map(x=>x/sum*tw);
-  if(pi&&y+rh*3+10>H-14) newPage(); else if(pi) y+=6;
-  if(P.title){ doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(29,78,216); doc.text(P.title,L,y+5); y+=9; }
-  colHead(); let zebra=0;
-  if(!P.rows.length){ doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.text('Aucune donnée.',L+2,y+4.8); y+=rh; }
-  for(const r of P.rows){ if(y+rh>H-14){ newPage(); if(P.title){ doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(29,78,216); doc.text(P.title+' (suite)',L,y+5); y+=9; } colHead(); }
-   if(r.first){ zebra^=1; doc.setDrawColor(200); doc.setLineWidth(.3); doc.line(L,y,L+tw,y); }
-   if(zebra){ doc.setFillColor(243,246,250); doc.rect(L,y,tw,rh,'F'); }
-   let x=L; r.p.forEach((v,i)=>{ doc.setFont('helvetica',i===0?'bold':(r.it===i?'italic':'normal')); doc.setFontSize(9); const t=doc.splitTextToSize(String(v||''),cw[i]-3)[0]||''; doc.text(t,x+2,y+4.8); x+=cw[i]; }); y+=rh; } });
- foot(); doc.save(st.f+'_'+T.file+'.pdf'); }
+  if(pi&&y+30>H-FB) newPage(); else if(pi) y+=7;
+  if(P.title) sub(P.title); colHead(); let zebra=0;
+  if(!P.rows.length){ doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.setTextColor(120); doc.text('Aucune donnée.',L+2,y+5); y+=8; }
+  P.rows.forEach((r,ri)=>{ doc.setFontSize(8.8);
+   const lines=r.p.map((v,i)=>{ doc.setFont('helvetica',i===0?'bold':(r.it===i?'italic':'normal')); return doc.splitTextToSize(String(v||''),cw[i]-3).slice(0,3); });
+   const rh=Math.max(7,Math.max(...lines.map(l=>l.length))*lh+3.2);
+   if(y+rh>H-FB){ newPage(); if(P.title) sub(P.title+' (suite)'); colHead(); }
+   if(r.first) zebra^=1;
+   if(zebra){ doc.setFillColor(244,247,251); doc.rect(L,y,tw,rh,'F'); }
+   if(r.first&&ri){ doc.setDrawColor(203,213,225); doc.setLineWidth(.25); doc.line(L,y,L+tw,y); }
+   let x=L; lines.forEach((ls,i)=>{ const it=r.it===i; doc.setFont('helvetica',i===0?'bold':(it?'italic':'normal')); doc.setFontSize(8.8);
+    if(i===0) doc.setTextColor(...NAVY); else if(it) doc.setTextColor(140); else doc.setTextColor(40);
+    ls.forEach((t,k)=>doc.text(t,x+2,y+4.9+k*lh)); x+=cw[i]; });
+   y+=rh; });
+  doc.setDrawColor(...NAVY); doc.setLineWidth(.4); doc.line(L,y,L+tw,y); });
+ const n=doc.internal.getNumberOfPages();
+ for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(226,232,240); doc.setLineWidth(.3); doc.line(L,H-10,W-L,H-10); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(120);
+  doc.text(titleCase(T.title)+'  ·  Établi le '+st.t+'  ·  Document confidentiel, destiné uniquement à son destinataire',L,H-5.5); doc.text('Page '+i+' / '+n,W-L,H-5.5,{align:'right'}); }
+ doc.save(st.f+'_'+T.file+'.pdf'); }
 function tbXlsx(id){ const T=TB[id], parts=tbParts(T), st=tbStamp(), enc=new TextEncoder(), xe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  const col=i=>String.fromCharCode(65+i), cell=(r,i,v,s)=>'<c r="'+col(i)+r+'" t="inlineStr"'+(s?' s="'+s+'"':'')+'><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
  const names=parts.map((P,i)=>String(P.title||T.title).replace(/[\\\/?*\[\]:']/g,' ').slice(0,31).trim()||('Feuille '+(i+1)));
