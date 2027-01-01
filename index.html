@@ -254,7 +254,7 @@ main.band{padding-bottom:96px}
 #v-dash .ixT td:last-child .pri{min-width:88px}.dblk .ixT{margin:0}.dsub{font-size:14px;color:var(--mut,#55606e);margin:0 0 12px}.ixLate{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#dc2626;border-radius:999px;padding:1px 8px;margin-left:6px}.ixMiss{color:#b45309;font-weight:600}.ixNone{color:var(--mut,#55606e);padding:14px 8px}.vpToday{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:#2563eb;border-radius:999px;padding:1px 8px;margin-left:6px}.expLinks{flex-wrap:wrap!important}.expLinks .lnk{flex:none}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 .tbX{position:absolute;top:50%;transform:translateY(-50%);right:var(--tbR,110px);z-index:2}#v-tab .dblk>.blkh{position:relative}.tbX>.pri{min-height:0;height:32px;padding:0 14px;font-size:13.5px;border-radius:7px;margin:0}.tbM{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--bg,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;display:grid;gap:4px;min-width:190px}.tbM[hidden]{display:none}.tbM button{justify-content:flex-start;text-align:left;margin:0;min-height:36px;border:0;background:none}.tbM button:hover{background:light-dark(#f1f5f9,#1f2937)}
-#v-tab .blkt{flex:1;min-width:0}#v-tab .blkt>span:first-child{display:flex;align-items:center;gap:12px;min-width:0}.mtT td.mtU{font-weight:600}.mtT tr.mtG td{border-top:2px solid var(--line)}.mtT .mtE{font-variant-numeric:tabular-nums;white-space:nowrap}.mtT tbody tr td{background:light-dark(#fff,var(--bg,#111827))}.mtT tbody tr.mtZ td{background:light-dark(#e9edf2,#243042)}.tbF{margin:0 0 14px}.tbF input,.tbF select{min-width:200px}.tbF .lnk{align-self:center;margin-top:20px}.mtT .mtNo{color:var(--mut,#55606e);font-style:italic}
+#v-tab .blkt{flex:1;min-width:0}#v-tab .blkt>span:first-child{display:flex;align-items:center;gap:12px;min-width:0}.mtT td.mtU{font-weight:600}.mtT tr.mtG td{border-top:2px solid var(--line)}.mtT .mtE{font-variant-numeric:tabular-nums;white-space:nowrap}.mtT tbody tr td{background:light-dark(#fff,var(--bg,#111827))}.mtT tbody tr.mtZ td{background:light-dark(#e9edf2,#243042)}.tbF{margin:0 0 14px}.tbF input,.tbF select{min-width:200px}#ocBlk .tbF select{min-width:120px}.tbF .lnk{align-self:center;margin-top:20px}.mtT .mtNo{color:var(--mut,#55606e);font-style:italic}
 .vpTel{color:var(--accent,#1d4ed8);font-weight:600;text-decoration:none}.vpTel:hover{text-decoration:underline}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -2838,7 +2838,19 @@ const unitsSorted=()=>{ const M=byId.unites; return (data.unites||[]).slice().so
 const ctryName=c=>{ c=String(c||'').trim(); if(/^[A-Za-z]{2}$/.test(c)){ try{ return new Intl.DisplayNames(['fr'],{type:'region'}).of(c.toUpperCase())||c; }catch(e){} } return c; };
 function ocData(){ const B={}; for(const b of data.immeubles||[]) B[b.id]=b;
  return unitsSorted().map(u=>{ const b=B[u.building_id]||{}, code=String(u.unit_code||''), fl=code.includes('.')?code.slice(code.indexOf('.')+1):String(u.unit_number||''), oc=u.rent_reference?ogmFmt(u.rent_reference):'';
-  const c=[code,b.street||'',b.street_number||'',fl,b.postal_code||'',b.city||'',ctryName(b.country),oc]; return {c,p:c,first:true,it:-1,has:!!oc}; }); }
+  const c=[code,b.street||'',b.street_number||'',fl,b.postal_code||'',b.city||'',ctryName(b.country),oc]; return {c,p:c,first:true,it:-1,has:!!oc}; }).filter(ocKeep); }
+/* filtres du bloc ID.04 (IP-U contient…, numéro, étage, commune) : appliqués à la liste et aux exports */
+const OC_F={u:'',n:'',e:'',v:''};
+const ocKeep=r=>{ const u=OC_F.u.trim().toLowerCase(); return (!u||r.c[0].toLowerCase().includes(u))&&(!OC_F.n||r.c[2]===OC_F.n)&&(!OC_F.e||r.c[3]===OC_F.e)&&(!OC_F.v||r.c[5]===OC_F.v); };
+const ocOn=()=>!!(OC_F.u||OC_F.n||OC_F.e||OC_F.v);
+function ocFilterUi(){ const B=$('ocBlk'); if(!B.querySelector('.tbF')){
+  B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-U<input type="search" id="ocFu" placeholder="Ex. ASTRID" autocomplete="off"></label><label>Numéro<select id="ocFn"></select></label><label>Étage<select id="ocFe"></select></label><label>Commune<select id="ocFv"></select></label><button type="button" class="lnk" id="ocF0" hidden>Effacer les filtres</button></div>');
+  const go=()=>{ OC_F.u=$('ocFu').value; OC_F.n=$('ocFn').value; OC_F.e=$('ocFe').value; OC_F.v=$('ocFv').value; $('ocF0').hidden=!ocOn(); renderTab(); };
+  $('ocFu').addEventListener('input',go); ['ocFn','ocFe','ocFv'].forEach(i=>$(i).addEventListener('change',go));
+  $('ocF0').addEventListener('click',()=>{ ['ocFu','ocFn','ocFe','ocFv'].forEach(i=>$(i).value=''); go(); }); }
+ const sv={...OC_F}; Object.assign(OC_F,{u:'',n:'',e:'',v:''}); const all=ocData(); Object.assign(OC_F,sv);
+ const opt=(id,k,lbl)=>{ const el=$(id), cur=el.value, v=[...new Set(all.map(r=>r.c[k]).filter(Boolean))].sort(cmpTxt); el.innerHTML='<option value="">'+lbl+'</option>'+v.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); };
+ opt('ocFn',2,'Tous'); opt('ocFe',3,'Tous'); opt('ocFv',5,'Toutes'); }
 function mtData(){ const us=unitsSorted(), by={};
  for(const c of data.compteurs||[]) (by[c.unit_id]=by[c.unit_id]||[]).push(c);
  const ord=t=>({'Électricité':1,'Electricité':1,'Gaz':2,'Eau':3}[t]||9);
@@ -2866,8 +2878,8 @@ function tbPlace(h){ const tg=h.querySelector('.tg'); if(!tg) return; const set=
  new ResizeObserver(set).observe(tg); new ResizeObserver(set).observe(h); requestAnimationFrame(set); }
 function renderTab(){ foldBlocks('#v-tab');
  for(const id of Object.keys(TB)){ const h=$(id).querySelector('.blkh'); if(h.querySelector('.tbX')) continue; tbPlace(h); h.insertAdjacentHTML('beforeend','<span class="tbX"><button type="button" class="pri tbGo" aria-haspopup="true" aria-expanded="false">Exporter</button><span class="tbM" hidden role="menu"><button type="button" role="menuitem" data-x="pdf">PDF (paysage)</button><button type="button" role="menuitem" data-x="xlsx">Excel (.xlsx)</button></span></span>'); }
- const oc=ocData(); $('ocCnt').textContent=oc.filter(r=>r.has).length;
- $('ocRows').innerHTML=oc.length?oc.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===7?' class="mtE"':'')+'>'+(v?esc(v):k===7?'<span class="mtNo">Aucune</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">Aucune unité.</td></tr>';
+ ocFilterUi(); const oc=ocData(); $('ocCnt').textContent=oc.filter(r=>r.has).length;
+ $('ocRows').innerHTML=oc.length?oc.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===7?' class="mtE"':'')+'>'+(v?esc(v):k===7?'<span class="mtNo">Aucune</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(ocOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>';
  mtFilterUi(); const rows=mtData(), n=rows.filter(r=>!r.none).length; $('mtCnt').textContent=n;
  let z=1; rows.forEach(r=>{ if(r.none||r.first) z^=1; r.z=z; });
  $('mtRows').innerHTML=rows.length?rows.map(r=>r.none?'<tr class="mtG'+(r.z?' mtZ':'')+'"><td class="mtU">'+esc(r.u)+'</td><td></td><td class="mtNo" colspan="3">Aucun compteur encodé</td></tr>'
