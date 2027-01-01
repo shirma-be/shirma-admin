@@ -255,6 +255,7 @@ main.band{padding-bottom:96px}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 .tbX{position:absolute;top:50%;transform:translateY(-50%);right:var(--tbR,110px);z-index:2}#v-tab .dblk>.blkh{position:relative}.tbX>.pri{min-height:0;height:32px;padding:0 14px;font-size:13.5px;border-radius:7px;margin:0}.tbM{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--bg,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;display:grid;gap:4px;min-width:190px}.tbM[hidden]{display:none}.tbM button{justify-content:flex-start;text-align:left;margin:0;min-height:36px;border:0;background:none}.tbM button:hover{background:light-dark(#f1f5f9,#1f2937)}
 #v-tab .blkt{flex:1;min-width:0}#v-tab .blkt>span:first-child{display:flex;align-items:center;gap:12px;min-width:0}.mtT td.mtU{font-weight:600}.mtT tr.mtG td{border-top:2px solid var(--line)}.mtT .mtE{font-variant-numeric:tabular-nums;white-space:nowrap}.mtT tbody tr td{background:light-dark(#fff,var(--bg,#111827))}.mtT tbody tr.mtZ td{background:light-dark(#e9edf2,#243042)}.tbF{margin:0 0 14px}.tbF input,.tbF select{min-width:200px}#ocBlk .tbF select{min-width:120px}
+#ulRows .ust{display:inline-block;box-sizing:border-box;min-width:128px;text-align:center;padding:0 10px;border:2px solid transparent;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}#ulRows .ust-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#ulRows .ust-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#ulRows .ust-lb{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d}#ulRows .ust-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}
 .tbF{flex-wrap:nowrap}.tbF label{flex:1 1 0;min-width:0}.tbF label select,.tbF label input{width:100%;min-width:0}.tbF .lnk{flex:0 0 auto;white-space:nowrap}
 @media (max-width:700px){.tbF{flex-wrap:wrap}.tbF label{flex-basis:45%}}.tbF .lnk{align-self:center;margin-top:20px}.mtT .mtNo{color:var(--mut,#55606e);font-style:italic}
 .vpTel{color:var(--accent,#1d4ed8);font-weight:600;text-decoration:none}.vpTel:hover{text-decoration:underline}
@@ -400,6 +401,13 @@ main.band{padding-bottom:96px}
  </div>
 </section>
 <main class="band"><div class="wrap">
+ <section class="blk dblk" id="ulBlk"><h2 class="blkh">ID.01 - Unités <span class="dCnt" id="ulCnt"></span></h2>
+ <p class="dsub">Toutes les IP-U (unités) avec l’adresse de l’immeuble et leur statut. L’étage correspond à la partie du nom de l’IP-U après le point.</p>
+ <table class="stack ixT mtT">
+  <thead><tr><th>IP-U</th><th>Rue</th><th>Numéro</th><th>Étage</th><th>Code postal</th><th>Commune</th><th>Pays</th><th>Statut</th></tr></thead>
+  <tbody id="ulRows"><tr><td colspan="8">Chargement…</td></tr></tbody>
+ </table>
+ </section>
  <section class="blk dblk" id="ocBlk"><h2 class="blkh">ID.04 - Communications Structurées <span class="dCnt" id="ocCnt"></span></h2>
  <p class="dsub">La communication structurée de chaque IP-U (unité) pour le paiement du loyer, avec l’adresse de l’immeuble. L’étage correspond à la partie du nom de l’IP-U après le point.</p>
  <table class="stack ixT mtT">
@@ -2834,6 +2842,7 @@ document.querySelectorAll('#v-dash thead').forEach(h=>h.addEventListener('click'
 /* ---------- Page Tableaux ---------- */
 /* chaque tableau : rows() → [{c:[valeurs Excel], p:[valeurs PDF], first (nouvelle unité), it (index en italique)}] */
 const TB={
+ ulBlk:{title:'ID.01 - Unités',file:'TABLEAU_UNITES',cols:['IP-U','Rue','Numéro','Étage','Code postal','Commune','Pays','Statut'],w:[44,62,20,18,24,40,26,40],rows:()=>ulData()},
  ocBlk:{title:'ID.04 - Communications Structurées',file:'TABLEAU_COMMUNICATIONS_STRUCTUREES',cols:['IP-U','Rue','Numéro','Étage','Code postal','Commune','Pays','Communication structurée'],w:[44,62,20,18,24,40,26,48],rows:()=>ocData()},
  mtBlk:{title:'ID.06 - Compteurs',file:'TABLEAU_COMPTEURS',cols:['IP-U','Type','Numéro de compteur','Compagnie','Numéro EAN'],w:[70,45,60,55,47],rows:()=>mtData().map(r=>({...r,first:r.first||r.none,c:r.none?[r.c[0],'','Aucun compteur','','']:r.c,p:r.none?[r.c[0],'','Aucun compteur encodé','','']:[r.first?r.c[0]:'',r.c[1],r.c[2],r.c[3],r.c[4]?eanFmt(r.c[4]):''],it:r.none?2:-1}))}};
 const unitsSorted=()=>{ const M=byId.unites; return (data.unites||[]).slice().sort(M&&M.sort||((a,b)=>cmpTxt(a.unit_code,b.unit_code))); };
@@ -2843,6 +2852,22 @@ const ipiList=()=>[...new Set(unitsSorted().map(ipiOf).filter(Boolean))];
 function ocData(){ const B={}; for(const b of data.immeubles||[]) B[b.id]=b;
  return unitsSorted().map(u=>{ const b=B[u.building_id]||{}, code=String(u.unit_code||''), fl=code.includes('.')?code.slice(code.indexOf('.')+1):String(u.unit_number||''), oc=u.rent_reference?ogmFmt(u.rent_reference):'';
   const c=[code,b.street||'',b.street_number||'',fl,b.postal_code||'',b.city||'',ctryName(b.country),oc]; return {c,p:c,first:true,it:-1,has:!!oc,ip:ipiOf(u)}; }).filter(ocKeep); }
+/* bloc ID.01 : unités, adresse et statut ; filtres IP-I, commune, statut */
+const UL_F={u:'',v:'',s:''};
+const ulOn=()=>!!(UL_F.u||UL_F.v||UL_F.s);
+function ulAll(){ const B={}; for(const b of data.immeubles||[]) B[b.id]=b;
+ return unitsSorted().map(u=>{ const b=B[u.building_id]||{}, code=String(u.unit_code||''), fl=code.includes('.')?code.slice(code.indexOf('.')+1):String(u.unit_number||''), st=unitStatus(u)||'';
+  const c=[code,b.street||'',b.street_number||'',fl,b.postal_code||'',b.city||'',ctryName(b.country),st]; return {c,p:c,first:true,it:-1,ip:ipiOf(u),u}; }); }
+const ulData=()=>ulAll().filter(r=>(!UL_F.u||r.ip===UL_F.u)&&(!UL_F.v||r.c[5]===UL_F.v)&&(!UL_F.s||r.c[7]===UL_F.s));
+function ulFilterUi(){ const B=$('ulBlk'); if(!B.querySelector('.tbF')){
+  B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-I<select id="ulFu"></select></label><label>Commune<select id="ulFv"></select></label><label>Statut<select id="ulFs"></select></label><button type="button" class="lnk" id="ulF0" hidden>Effacer les filtres</button></div>');
+  const go=()=>{ UL_F.u=$('ulFu').value; UL_F.v=$('ulFv').value; UL_F.s=$('ulFs').value; $('ulF0').hidden=!ulOn(); renderTab(); };
+  ['ulFu','ulFv','ulFs'].forEach(i=>$(i).addEventListener('change',go));
+  $('ulF0').addEventListener('click',()=>{ ['ulFu','ulFv','ulFs'].forEach(i=>$(i).value=''); go(); }); }
+ const all=ulAll(), fill=(id,v,lbl)=>{ const el=$(id), cur=el.value; el.innerHTML='<option value="">'+lbl+'</option>'+v.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); };
+ const so=['Loué','A Louer (Renon)','A Louer (Libre)','Inactif'];
+ fill('ulFu',ipiList(),'Toutes les IP-I'); fill('ulFv',[...new Set(all.map(r=>r.c[5]).filter(Boolean))].sort(cmpTxt),'Toutes');
+ fill('ulFs',[...new Set(all.map(r=>r.c[7]).filter(Boolean))].sort((a,b)=>{ const i=x=>{ const k=so.indexOf(x); return k<0?99:k; }; return i(a)-i(b)||cmpTxt(a,b); }),'Tous'); }
 /* filtres du bloc ID.04 (IP-I, numéro, étage, commune) : appliqués à la liste et aux exports */
 const OC_F={u:'',n:'',e:'',v:''};
 const ocKeep=r=>{ const u=OC_F.u; return (!u||r.ip===u)&&(!OC_F.n||r.c[2]===OC_F.n)&&(!OC_F.e||r.c[3]===OC_F.e)&&(!OC_F.v||r.c[5]===OC_F.v); };
@@ -2885,6 +2910,8 @@ function tbPlace(h){ const tg=h.querySelector('.tg'); if(!tg) return; const set=
  new ResizeObserver(set).observe(tg); new ResizeObserver(set).observe(h); requestAnimationFrame(set); }
 function renderTab(){ foldBlocks('#v-tab');
  for(const id of Object.keys(TB)){ const h=$(id).querySelector('.blkh'); if(h.querySelector('.tbX')) continue; tbPlace(h); h.insertAdjacentHTML('beforeend','<span class="tbX"><button type="button" class="pri tbGo" aria-haspopup="true" aria-expanded="false">Exporter</button><span class="tbM" hidden role="menu"><button type="button" role="menuitem" data-x="pdf">PDF (paysage)</button><button type="button" role="menuitem" data-x="xlsx">Excel (.xlsx)</button></span></span>'); }
+ ulFilterUi(); const ul=ulData(); $('ulCnt').textContent=ul.length;
+ $('ulRows').innerHTML=ul.length?ul.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':'')+'>'+(k===7?(unitStatusHtml(r.u)||'—'):v?esc(v):'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(ulOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>';
  ocFilterUi(); const oc=ocData(); $('ocCnt').textContent=oc.filter(r=>r.has).length;
  $('ocRows').innerHTML=oc.length?oc.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===7?' class="mtE"':'')+'>'+(v?esc(v):k===7?'<span class="mtNo">Aucune</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(ocOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>';
  mtFilterUi(); const rows=mtData(), n=rows.filter(r=>!r.none).length; $('mtCnt').textContent=n;
