@@ -1703,7 +1703,7 @@ const MODULES=[
    {k:'visit_agent_id',blk:1,l:'Visite effectuée par',w:1,none:'Choisir une personne…',opts:()=>(data.agents||[]).map(x=>[x.id,agName(x)]),get:x=>({visit_agent_id:candNew()||!x?null:x})},
    {k:'notes',l:'Remarques',w:1,max:1000,opt:1,ph:'Nouvelle remarque…',show:()=>'',get:()=>({})}],
   validate:()=>({...visitErr(),...candErr(),...finErr(),...chgErr(),...odErr()}), vdep:[],
-  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name','form_sent_at','form_submitted_at','form_expires_at','form_complete','form_link_requests','form_link_requested_at','other_data','visit_event_id','notes_log'],
+  more:[...BAIL_COLS,'charges_not_applicable','lease_file','lease_file_name','registration_file','registration_file_name','form_sent_at','form_submitted_at','form_expires_at','lease_sent_at','form_complete','form_link_requests','form_link_requested_at','other_data','visit_event_id','notes_log'],
   extra:{render:renderCandPersons, row:()=>({...finRow(),...chgRow(),...odRow(),...nlRow()}), after:saveCandPersons},
   cols:[['Candidats',r=>'<span class="candc">'+nb(r,candFirst(r),CAND_CLS[r.status]||'','Statut : '+(r.status||'—')+' · cliquer pour modifier')+impDot(r.impression)+'</span>','',{key:r=>candFirst(r)||null}],
    ['Contact',r=>personsOf(r.id).slice(0,1).filter(x=>x.email||x.phone).map(x=>'<div class="nowrap">'+esc([x.email,x.phone].filter(Boolean).join(' · '))+'</div>').join('')],
