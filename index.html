@@ -3515,7 +3515,7 @@ async function leaseLong(L){
 const LEASE_JSON={'Convention Garage':'modeles/convention-garage.json','Bail Longue Durée (9 Ans)':'modeles/bail-longue-duree.json','Bail Courte Durée (1 An)':'modeles/bail-courte-duree.json','Convention Hall':'modeles/convention-hall.json','Bail Commercial':'modeles/bail-commercial.json'};
 const LEASE_TPL={'Convention Garage':leaseLong,'Bail Longue Durée (9 Ans)':leaseLong,'Bail Courte Durée (1 An)':leaseLong,'Convention Hall':leaseLong,'Bail Commercial':leaseLong};
 /* ---------- Page Modèles : modèles de baux éditables dans Word (.docx) ---------- */
-/* donnée manquante dans un bail : le titre du champ, toujours en rouge (aperçu et bail envoyé) */
+/* donnée manquante dans un bail : un cadre rouge vide pour l’écrire à la main (aperçu et bail envoyé) */
 const LG_MISS='\u2063', lgM=l=>{ const t=String(l).replace(/\s*\(.*\)\s*$/,''); return LG_MISS+t.charAt(0).toUpperCase()+t.slice(1); };
 const TPL_PH={addr:'adresse du bien',unit:'code de l’unité',box:'emplacement (garage)',rooms:'pièces de l’unité',pebDate:'date du certificat PEB',pebNum:'numéro PEB',pebClass:'classe PEB',start:'date d’entrée',end:'date de fin du bail',rent:'loyer mensuel',due:'jour de paiement du loyer',iban:'compte pour les loyers',notice:'préavis (ex. « de deux mois »)',place:'lieu de signature',signDate:'date de signature'};
 const TPL_BLK={ogm:'communication structurée du loyer',meters:'liste des compteurs',charges:'détail des charges',deposit:'garantie locative',depositHall:'garantie locative',expertHall:'expert pour l’état des lieux',expert:'expert pour l’état des lieux',garageRent:'redevance mensuelle et charges',garagePay:'modalités de paiement',ogmGarage:'communication structurée',garageDeposit:'garantie'};
@@ -3773,9 +3773,10 @@ async function leasePdf(prev){
  const fst=(bd,vv)=>vv===2?(bd?'bolditalic':'italic'):(bd?'bold':'normal');
  doc.setProperties({title:D.title+' – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
  const newPage=()=>{ doc.addPage(); y=20; }, need=hh=>{ if(y+hh>B) newPage(); };
- const rich=(runs,x0,maxW,fs)=>{ doc.setFontSize(fs); const words=[]; for(const [txt0,bd,vv0] of runs){ const ms=String(txt0).startsWith(LG_MISS), txt=ms?String(txt0).slice(1):txt0, vv=ms?2:!!vv0; for(const w of String(txt).split(/([ \t\n]+)/)) if(w) words.push([w,!!bd,vv]); }
-  let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd,vv] of line){ doc.setFont('helvetica',fst(bd,vv)); vc(vv,ink); if(!/^\s+$/.test(w)) doc.text(w.replace(/[\u00a0\u202f]/g,' '),x,y); x+=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); } ink(); y+=LH; line=[]; lw=0; };
-  for(const [w,bd,vv] of words){ doc.setFont('helvetica',fst(bd,vv)); const ww=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,vv]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,vv]); lw+=ww; }
+ const rich=(runs,x0,maxW,fs)=>{ doc.setFontSize(fs); const words=[]; for(const [txt0,bd,vv0] of runs){ const ms=String(txt0).startsWith(LG_MISS), txt=ms?String(txt0).slice(1):txt0, vv=ms?2:!!vv0; if(ms){ words.push([txt,!!bd,2]); continue; } for(const w of String(txt).split(/([ \t\n]+)/)) if(w) words.push([w,!!bd,vv]); }
+  const bxW=w=>{ doc.setFont('helvetica','normal'); return Math.max(32,doc.getTextWidth(w)+8); };
+  let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd,vv] of line){ if(vv===2){ const bw=bxW(w); doc.setDrawColor(...VR); doc.setLineWidth(.35); doc.rect(x+.5,y-3.8,bw-1,5); x+=bw; continue; } doc.setFont('helvetica',fst(bd,vv)); vc(vv,ink); if(!/^\s+$/.test(w)) doc.text(w.replace(/[\u00a0\u202f]/g,' '),x,y); x+=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); } ink(); y+=LH; line=[]; lw=0; };
+  for(const [w,bd,vv] of words){ doc.setFont('helvetica',fst(bd,vv)); const ww=vv===2?bxW(w):doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,vv]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,vv]); lw+=ww; }
   if(line.length) flush(); };
  /* en-tête : logo de l'identité juridique (aucun logo pour une personne physique) */
  y=entHead(doc,{ent:L.ent,logo,prev,M,X1})+14;
