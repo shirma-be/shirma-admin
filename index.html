@@ -1078,8 +1078,7 @@ function imwParse(t){ t=imwText(t); const L=t.split('\n').map(x=>x.trim()).filte
  return o; }
 const imwKey=t=>normK(t).replace(/^(rue|avenue|av\.?|chaussee|place|boulevard|bd|quai|route|chemin|allee|impasse|clos|square)\s+(de la |de l'|des |du |de |d')?/,'').replace(/[^a-z0-9]/g,'');
 function imwUnits(o){ if(!o.street) return null; const k=imwKey(o.street); let B=(data.immeubles||[]).filter(b=>imwKey(b.street)===k&&(!o.zip||!b.postal_code||String(b.postal_code)===o.zip));
- /* même numéro que l'annonce s'il existe (ex. 180 et 182 Rue Reine Astrid) */
- const nk=x=>String(x||'').replace(/\s/g,'').toUpperCase(), Bn=o.num?B.filter(b=>nk(b.street_number)===nk(o.num)||nk(b.street_number).split(/[-\/]/).includes(nk(o.num))):[]; if(Bn.length) B=Bn;
+ /* tous les immeubles de la même rue, quel que soit le numéro (ex. 180 et 182 Rue Reine Astrid) */
  return {B}; }
 let IMW_REF=null; /* n° d'annonce Immoweb de la candidature en cours, mémorisé sur l'unité à l'enregistrement */
 async function imwGraph(strs,apply,H){ let tok; try{ tok=await msToken(); }catch(e){ if(e&&/popup|interaction/i.test(String(e.errorCode||e.message))){ H.innerHTML='Outlook demande de vous reconnecter. <button type="button" class="lnk" id="imwCo">Se connecter à Outlook</button> puis glissez à nouveau l’e-mail.'; $('imwCo').addEventListener('click',async()=>{ try{ await msToken(); H.textContent='Connecté : glissez à nouveau l’e-mail.'; }catch(x){ H.textContent=msErr(x); } }); return; } throw e; }
@@ -1111,7 +1110,7 @@ function imwUI(){ const f=$('f_unit_id')&&$('f_unit_id').closest('.f'); if(!f||$
   IMW_REF=o.ref||null;
   /* unité : 1) celle déjà liée à ce n° d'annonce Immoweb, 2) sinon la seule unité « A Louer » de l'immeuble de l'annonce */
   const ids=new Set(U&&U.B.length?U.B.map(b=>b.id):[]), byRef=o.ref?(data.unites||[]).find(u=>String(u.immoweb_ref||'').replace(/\D/g,'')===o.ref):null,
-   free=(data.unites||[]).filter(u=>ids.has(u.building_id)&&/^A Louer/.test(unitStatus(u))), pick=byRef||(free.length===1?free[0]:null), where=o.street?esc((o.num?o.street+' '+o.num:o.street)+(o.city?', '+o.city:'')):'';
+   free=(data.unites||[]).filter(u=>ids.has(u.building_id)&&/^A Louer/.test(unitStatus(u))), pick=byRef||(free.length===1?free[0]:null), where=o.street?esc(o.street+(o.city?', '+o.city:'')):'';
   if(ids.size){ const keep=new Set((data.unites||[]).filter(u=>ids.has(u.building_id)).map(u=>String(u.id))); if(byRef) keep.add(String(byRef.id));
    for(const x of [...sel.options]) if(x.value&&!keep.has(x.value)&&x.value!==sel.value) x.remove(); }
   if(pick&&!sel.value&&[...sel.options].some(x=>x.value===String(pick.id))){ sel.value=String(pick.id); sel.dispatchEvent(new Event('change',{bubbles:true}));
