@@ -712,6 +712,10 @@ async function loadTenPhotos(){ try{ data.tenPhotos=ok(await sb.from('tenant_pho
 /* personne complète : mêmes champs obligatoires que le bloc Personnes (tout sauf la boîte) */
 const personFull=x=>{ const f=v=>String(v||'').trim(); const mo=x.person_type==='morale', rp=repSplit(x);
  return (mo?[x.company_name,x.enterprise_number,rp[0],rp[1]]:[x.last_name,x.first_name,x.national_number,x.birth_place]).concat([x.nationality,x.email,x.phone,x.street,x.street_number,x.postal_code,x.city,x.country]).every(f); };
+/* bloc Indexation commencé mais incomplet (même règle que dans la fiche) : réduction manquante, ou aucun courrier alors qu'un anniversaire est passé */
+function idxIncomplete(r){ const t=r.indexation_type; if(!t) return false; if(t===IDX_RED&&!(Number(r.indexation_reduction)>0)) return true;
+ if(t===IDX_NONE||r.lease_type==='Non Applicable'||!r.move_in_date||addYrs(r.move_in_date,1)>isoToday()||!Array.isArray(data.ixLet)) return false;
+ return !(data.rentIdx||[]).some(x=>x.tenant_id===r.id&&x.letter_file)&&!data.ixLet.some(x=>x.tenant_id===r.id); }
 function tenComplete(r){
  const miss=[], ps=tenPersonsOf(r.id), u=(data.unites||[]).find(x=>x.id===r.unit_id);
  if(!r.unit_id) miss.push('unité louée');
@@ -723,6 +727,7 @@ function tenComplete(r){
  if(r.lease_type!=='Non Applicable'&&(!r.lease_file||(!regNo&&!r.registration_file)||!(r.lease_type&&r.move_in_date&&r.move_out_date&&r.move_out_date>r.move_in_date&&r.rent_amount>0&&r.rent_due_day&&(r.deposit_amount>0||r.no_deposit)&&r.inspection_expert_id))) miss.push('bail');
  const ph=(data.tenPhotos||[]).some(x=>x.tenant_id===r.id&&x.kind==='entry'&&x.n>0);
  if(!(ph||r.entry_no_photos)||TEN_DOCS.filter(d=>d.blk==='edl').some(d=>!r[d.col]&&!(d.na&&r[d.na]))) miss.push('état des lieux d’entrée');
+ if(idxIncomplete(r)) miss.push('indexation');
  return miss;
 }
 /* unité complète : mêmes règles que les blocs verts de sa fiche */
@@ -1341,7 +1346,7 @@ function ixHyHtml(tid){ const L=tid?(data.rentIdx||[]).filter(x=>x.tenant_id===t
 /* historique des courriers d'indexation : courriers générés à la validation + courriers déposés à la main */
 let ixLetN=null; /* nombre de courriers d'indexation du locataire ouvert (null = pas encore chargé) */
 async function ixHistLoad(){ const box=document.getElementById('ixHist'); if(!box) return; const tid=idxTen; ixLetN=null;
- let up=[]; if(tid){ try{ up=ok(await sb.from('tenant_index_letter').select('id,file_path,file_name,created_at').eq('tenant_id',tid)); }catch(e){ up=[]; } }
+ let up=[]; if(tid){ try{ up=ok(await sb.from('tenant_index_letter').select('id,file_path,file_name,created_at').eq('tenant_id',tid)); if(Array.isArray(data.ixLet)) data.ixLet=[...data.ixLet.filter(x=>x.tenant_id!==tid),...up.map(()=>({tenant_id:tid}))]; }catch(e){ up=[]; } }
  if(document.getElementById('ixHist')!==box||idxTen!==tid) return;
  const gen=tid?(data.rentIdx||[]).filter(x=>x.tenant_id===tid&&x.letter_file).map(x=>({ri:x.id,p:x.letter_file,n:'Courrier d’indexation '+x.anniversary.slice(0,4)+' (généré à la validation)',d:x.anniversary})):[];
  const L=[...gen,...up.map(x=>({id:x.id,p:x.file_path,n:x.file_name||'Courrier',d:(x.created_at||'').slice(0,10)}))].sort((a,b)=>b.d.localeCompare(a.d)); ixLetN=L.length; blockStatusSoon();
@@ -2944,7 +2949,8 @@ const isoToday=()=>{ const d=new Date(); return new Date(Date.UTC(d.getFullYear(
 const r2=v=>Math.round(v*100)/100;
 const PEB_PCT={D:.75,E:.5,F:0,G:0};
 async function loadIdx(){ try{ data.healthIdx=ok(await sb.from('health_index').select('month,value').order('month')); }catch(e){ data.healthIdx=[]; }
- try{ data.rentIdx=ok(await sb.from('rent_indexation').select('*')); }catch(e){ data.rentIdx=[]; } }
+ try{ data.rentIdx=ok(await sb.from('rent_indexation').select('*')); }catch(e){ data.rentIdx=[]; }
+ try{ data.ixLet=ok(await sb.from('tenant_index_letter').select('tenant_id')); }catch(e){ data.ixLet=null; } }
 /* dernière date anniversaire de l'entrée atteinte (aujourd'hui ou passée) pas encore validée */
 function ixDue(t){ if(!t.move_in_date||!(Number(t.rent_amount)>0)||t.lease_type==='Non Applicable'||t.exit_report_file) return null;
  const lim=isoToday(); let a=null;
