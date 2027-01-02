@@ -2848,9 +2848,14 @@ const openErrBlocks=()=>{ const blk=[...document.querySelectorAll('.blk')].find(
 let cardDirty=false;
 for(const ev of ['input','change','drop']) document.addEventListener(ev,e=>{ if(e.isTrusted&&document.body.classList.contains('open')&&e.target.closest&&e.target.closest('.card')&&!e.target.closest('.hiF')) cardDirty=true; },true);
 function closeCard(){document.body.classList.remove('open');cur=null;cardDirty=false;}
+/* fiche ouverte depuis un bloc du Dashboard : après « Enregistrer » ou « Annuler », retour dans ce bloc (ou en haut du Dashboard si le bloc a disparu) */
+let dashRet=null, dashOpen=null;
+function dashBack(){ if(!dashRet) return; dashOpen=dashRet; dashRet=null; location.hash='#tableau-de-bord'; }
+function dashReopen(){ const t=dashOpen; dashOpen=null; if(!t) return; const tb=$(t), sec=tb&&tb.closest('section.blk'); if(!sec||sec.hidden||!tb.rows.length) return; setBlock(sec,false); setTimeout(()=>sec.scrollIntoView({block:'start',behavior:'smooth'}),60); }
+document.addEventListener('click',e=>{ const b=e.target.closest('#v-dash .vpGo'); if(b){ const tb=b.closest('tbody'); dashRet=tb&&tb.id||null; } },true);
 /* fermeture demandée par l'utilisateur : pas pendant un enregistrement (photos en préparation ou en envoi) */
 function userClose(){ if(busy){ toast('Enregistrement en cours : attendez la fin avant de fermer la fiche.'); return; }
- if(cardDirty&&!confirm('Les modifications de cette fiche ne sont pas enregistrées.\n\nFermer quand même et perdre ces modifications ?\n(Annuler pour revenir à la fiche, puis cliquer sur « Enregistrer ».)')) return; closeCard(); }
+ if(cardDirty&&!confirm('Les modifications de cette fiche ne sont pas enregistrées.\n\nFermer quand même et perdre ces modifications ?\n(Annuler pour revenir à la fiche, puis cliquer sur « Enregistrer ».)')) return; closeCard(); dashBack(); }
 window.addEventListener('beforeunload',e=>{ if(busy||edlBusy()){ e.preventDefault(); e.returnValue=''; } });
 function readForm(m){
  const v={}, bad={};
@@ -2887,7 +2892,7 @@ async function save(ev){
    try{ if(m.extra&&res[0]&&UUID.test(res[0].id)) w=await m.extra.after(res[0].id)||''; }
    catch(e){ w='Une partie n’a pas été enregistrée ('+errText(e)+'). Ouvrez la fiche pour compléter.'; }
    toast('« '+label(m)(v)+' » ajouté'+(w?'. '+w:''),w?9000:undefined); }
-  closeCard(); await loadAll();
+  closeCard(); await loadAll(); dashBack();
  }catch(e){ toast(errText(e)); }
  finally{busy=false;$('sv').disabled=false;$('sv').textContent='Enregistrer';}
 }
@@ -4193,8 +4198,8 @@ $('navUser').insertAdjacentHTML('beforebegin',MODULES.filter(m=>!m.hidden).map(m
 function route(){
  const h=/access_token|error_description/.test(location.hash)?'':location.hash.slice(1), m=byId[h]||null, dash=!m&&h==='tableau-de-bord', tpl=!m&&h==='modeles', tab=!m&&h==='tableaux', v=m?m.id:dash?'dash':tpl?'tpl':tab?'tab':'accueil';
  if(m!==mod){ if(busy) toast('Enregistrement en cours : la fiche se fermera à la fin.'); else closeCard(); $('q').value=''; }
- mod=m;
- $('v-accueil').hidden=!!m||dash||tpl||tab; $('v-mod').hidden=!m; $('v-dash').hidden=!dash; $('v-tpl').hidden=!tpl; $('v-tab').hidden=!tab; if(v==='accueil'){ foldBlocks('#v-accueil'); for(const b of $('v-accueil').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); } if(tab){ renderTab(); for(const b of $('v-tab').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); } if(dash){ renderDash(); for(const b of $('v-dash').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); } if(tpl){ const fold=()=>{ for(const b of $('v-tpl').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); }; fold(); Promise.resolve(renderTpl()).then(fold); }
+ mod=m; if(!(m&&m.id==='candidats')) dashRet=null;
+ $('v-accueil').hidden=!!m||dash||tpl||tab; $('v-mod').hidden=!m; $('v-dash').hidden=!dash; $('v-tpl').hidden=!tpl; $('v-tab').hidden=!tab; if(v==='accueil'){ foldBlocks('#v-accueil'); for(const b of $('v-accueil').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); } if(tab){ renderTab(); for(const b of $('v-tab').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); } if(dash){ renderDash(); for(const b of $('v-dash').querySelectorAll('.blk:not(.shut)')) setBlock(b,true);  dashReopen();} if(tpl){ const fold=()=>{ for(const b of $('v-tpl').querySelectorAll('.blk:not(.shut)')) setBlock(b,true); }; fold(); Promise.resolve(renderTpl()).then(fold); }
  for(const a of document.querySelectorAll('.nav a.l')){ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
  if(m) renderMod();
  window.scrollTo(0,0);
