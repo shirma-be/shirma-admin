@@ -3479,32 +3479,33 @@ async function leaseLong(L){
  const val={addr:L.addr||'…',unit:u.unit_code||'…',rooms:rooms||'…',pebDate:lgDmy(u.peb_date),pebNum:u.peb_number||'…',pebClass:u.peb==='NA'?'non applicable':u.peb||'…',start:lgDmy(v.move_in_date),end:lgDmy(v.move_out_date),
   rent:Number.isFinite(rent)?lgEur(rent):'…',due:v.rent_due_day?(v.rent_due_day===1?'1er':String(v.rent_due_day)):'…',iban:L.rentIban?lIban(L.rentIban):'…',place:v.lease_signed_place||'…',signDate:lgDmy(v.lease_signed_date),
   box:L.box||u.unit_code||'…',notice:(n=>n===1?'d’un\u00a0mois':'de '+(NUM_W[n]||String(n))+'\u00a0mois')(v.notice_months||2)};
- const runs=t=>String(t).split(/(\{\{\w+\}\})/).filter(Boolean).map(x=>{ const m=/^\{\{(\w+)\}\}$/.exec(x); return m?[val[m[1]]??'…',1,1]:[x]; });
+ for(const k in val) if(val[k]==='…') val[k]=lgM(TPL_PH[k]||k);
+ const runs=t=>String(t).split(/(\{\{\w+\}\})/).filter(Boolean).map(x=>{ const m=/^\{\{(\w+)\}\}$/.exec(x); return m?[val[m[1]]??lgM(TPL_PH[m[1]]||m[1]),1,1]:[x]; });
  const V=(x,bd=1)=>[x,bd,1];
  const blocks={
   ogm:()=>u.rent_reference?[{r:[['Communication à utiliser pour le paiement du loyer : '],V(lOgm(u.rent_reference))]}]:[],
   meters:()=>ms.length?[{r:[['Les parties relèveront contradictoirement les compteurs individuels avant l’occupation des lieux par le preneur. Les compteurs portent les numéros et codes suivants :']]},
-    ...ms.map(x=>({b:1,r:[[x.meter_type+' : n° '],V(x.meter_number||'…',0),...(x.ean?[[' – code EAN '],V(x.ean,0)]:[])]}))]
-   :[{r:u.meters_not_applicable?[['Il n’existe pas de compteurs individuels.']]:[['Compteurs individuels : '],V('…')]}],
+    ...ms.map(x=>({b:1,r:[[x.meter_type+' : n° '],V(x.meter_number||lgM('numéro de compteur'),0),...(x.ean?[[' – code EAN '],V(x.ean,0)]:[])]}))]
+   :[{r:u.meters_not_applicable?[['Il n’existe pas de compteurs individuels.']]:[['Compteurs individuels : '],V(lgM('numéros des compteurs'))]}],
   charges:()=>{ const cs=($('cgList')?chgRows():[]).filter(x=>x.charge_type); if(!(L.ch>0)) return [{r:[['Aucune charge n’est réclamée en plus du loyer.']]}];
-   return [{r:[['Outre le loyer, le preneur paie chaque mois les charges suivantes :']]},...cs.map(x=>({b:1,r:[[x.charge_type+' : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):'…',0)]})),
+   return [{r:[['Outre le loyer, le preneur paie chaque mois les charges suivantes :']]},...cs.map(x=>({b:1,r:[[x.charge_type+' : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):lgM('montant de la charge'),0)]})),
     {r:[['soit un total de '],V(lgEur(L.ch)),[' de charges par mois, et un loyer charges comprises de '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]; },
   deposit:()=>{ if(!dep) return [{n:1,r:[['Aucune garantie locative n’est demandée pour le présent bail.']]}];
    const mo=rent>0?Math.round(v.deposit_amount/rent):0;
    return [{n:1,r:[['En vue d’assurer le respect de ses obligations, le bailleur et le preneur conviennent que le preneur constitue une garantie locative de '],...(mo>0?[V((NUM_W[mo]||String(mo))+'\u00a0mois'),[' de loyer, soit la somme de ']]:[]),V(lgEur(v.deposit_amount)),['. Sans constitution de cette garantie préalable, le preneur ne pourra entrer dans les lieux.']]},
-    {n:1,r:[['Le preneur verse cette garantie sur le compte caution numéro '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[' au nom de '],V(L.depName||'…'),['. Les intérêts sont capitalisés au profit du preneur.']]},
+    {n:1,r:[['Le preneur verse cette garantie sur le compte caution numéro '],V(u.deposit_iban?lIban(u.deposit_iban):lgM('numéro du compte caution')),[' au nom de '],V(L.depName||lgM('nom du compte caution')),['. Les intérêts sont capitalisés au profit du preneur.']]},
     {n:1,r:[['Le bailleur dispose d’un privilège sur l’actif du compte pour tout montant résultant de l’inexécution totale ou partielle des obligations du preneur.']]},
     {n:1,r:[['Il est interdit au preneur d’affecter la garantie au paiement des loyers ou des charges.']]}]; },
   depositHall:()=>{ if(!dep) return [{r:[['Aucune garantie locative n’est demandée pour le présent bail.']]}];
    return [{r:[['En garantie de la bonne exécution de leurs obligations, les preneurs verseront, avant la remise des clés, une somme de '],V(lgEur(v.deposit_amount)),[' acceptée en guise de garantie locative.']]},
-    {r:[['Cette garantie sera placée sur le compte caution numéro '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[' au nom de '],V(L.depName||'…'),[', capital et intérêts réservés. Elle sera restituée aux preneurs à l’expiration de la convention, après qu’ils auront justifié de la complète exécution de leurs obligations envers le bailleur.']]}]; },
-  expertHall:()=>[{r:[['Les parties font dresser contradictoirement par un expert un état des lieux détaillé et à frais communs (à concurrence de 50 % pour les preneurs et 50 % pour le bailleur). Cet état des lieux est dressé à l’entrée dans les lieux, soit le premier jour d’occupation, par '],V(ex?ex.name:'…'),[', expert immobilier'],...(ex&&(ex.email||ex.phone)?[[' ('],V([ex.email,ex.phone].filter(Boolean).join(', '),0),[')']]:[]),['. Il est annexé au présent bail et est également soumis à enregistrement.']]}],
+    {r:[['Cette garantie sera placée sur le compte caution numéro '],V(u.deposit_iban?lIban(u.deposit_iban):lgM('numéro du compte caution')),[' au nom de '],V(L.depName||lgM('nom du compte caution')),[', capital et intérêts réservés. Elle sera restituée aux preneurs à l’expiration de la convention, après qu’ils auront justifié de la complète exécution de leurs obligations envers le bailleur.']]}]; },
+  expertHall:()=>[{r:[['Les parties font dresser contradictoirement par un expert un état des lieux détaillé et à frais communs (à concurrence de 50 % pour les preneurs et 50 % pour le bailleur). Cet état des lieux est dressé à l’entrée dans les lieux, soit le premier jour d’occupation, par '],V(ex?ex.name:lgM('expert de l’état des lieux')),[', expert immobilier'],...(ex&&(ex.email||ex.phone)?[[' ('],V([ex.email,ex.phone].filter(Boolean).join(', '),0),[')']]:[]),['. Il est annexé au présent bail et est également soumis à enregistrement.']]}],
   garageRent:()=>[{r:[['En contrepartie du droit d’occupation précaire, l’occupant paiera anticipativement une redevance mensuelle de '],V(val.rent),...(L.ch>0?[[', à laquelle s’ajoutent '],V(lgEur(L.ch)),[' de charges, soit '],V(lgEur(r2((rent||0)+L.ch))),[' par mois']]:[]),[', indexée selon les règles en vigueur.']]}],
   garagePay:()=>[{r:[['Le paiement sera effectué '],...(v.rent_due_day?[['au plus tard le '],V(val.due,0),[' de chaque mois ']]:[]),['sur le compte '],V(val.iban),[' du bailleur, dès la signature de la présente convention.']]}],
   ogmGarage:()=>u.rent_reference?[{r:[['Communication pour le paiement du loyer : il faut utiliser la communication structurée '],V(lOgm(u.rent_reference)),['.']]}]:[],
-  garageDeposit:()=>dep?[{r:[['En garantie de la bonne exécution de ses obligations, l’occupant remettra au bailleur une garantie de '],V(lgEur(v.deposit_amount)),[', déposée sur le compte de garantie '],V(u.deposit_iban?lIban(u.deposit_iban):'…'),[' au nom de '],V(L.depName||'…',0),['.']]},
+  garageDeposit:()=>dep?[{r:[['En garantie de la bonne exécution de ses obligations, l’occupant remettra au bailleur une garantie de '],V(lgEur(v.deposit_amount)),[', déposée sur le compte de garantie '],V(u.deposit_iban?lIban(u.deposit_iban):lgM('numéro du compte caution')),[' au nom de '],V(L.depName||lgM('nom du compte caution'),0),['.']]},
     {r:[['Cette garantie, capital et intérêts compris, sera restituée à la fin de l’occupation après vérification de l’état des lieux de sortie.']]}]:[{r:[['Aucune garantie n’est demandée pour la présente convention.']]}],
-  expert:()=>[{r:[['Les parties désignent d’un commun accord, en qualité d’Expert pour cette mission : '],V(ex?ex.name:'…'),[', ou son représentant.'],...(ex&&ex.website?[[' Le montant des honoraires pour la réalisation de l’état des lieux dont question est disponible sur le site '],V(ex.website,0),['.']]:[])]}]};
+  expert:()=>[{r:[['Les parties désignent d’un commun accord, en qualité d’Expert pour cette mission : '],V(ex?ex.name:lgM('expert de l’état des lieux')),[', ou son représentant.'],...(ex&&ex.website?[[' Le montant des honoraires pour la réalisation de l’état des lieux dont question est disponible sur le site '],V(ex.website,0),['.']]:[])]}]};
  D.articles.forEach((a,i)=>{ P.push({runs:[[(i+1)+'. '+a.t,1]],h:true}); let k=0;
   for(const q of a.p){ for(const x of (q.k?(blocks[q.k]?blocks[q.k]():[]):[{n:q.n,b:q.b,r:runs(q.r)}])){ const r=x.n?[['§'+(++k)+' ',1],...x.r]:x.r; if(x.b) P.push({runs:r,b:true}); else P.push({runs:r}); }
    if(q.k==='meters'||q.k==='charges'||q.gap) P.push({gap:true}); } });
@@ -3514,6 +3515,8 @@ async function leaseLong(L){
 const LEASE_JSON={'Convention Garage':'modeles/convention-garage.json','Bail Longue Durée (9 Ans)':'modeles/bail-longue-duree.json','Bail Courte Durée (1 An)':'modeles/bail-courte-duree.json','Convention Hall':'modeles/convention-hall.json','Bail Commercial':'modeles/bail-commercial.json'};
 const LEASE_TPL={'Convention Garage':leaseLong,'Bail Longue Durée (9 Ans)':leaseLong,'Bail Courte Durée (1 An)':leaseLong,'Convention Hall':leaseLong,'Bail Commercial':leaseLong};
 /* ---------- Page Modèles : modèles de baux éditables dans Word (.docx) ---------- */
+/* donnée manquante dans un bail : le titre du champ, toujours en rouge (aperçu et bail envoyé) */
+const LG_MISS='\u2063', lgM=l=>{ const t=String(l).replace(/\s*\(.*\)\s*$/,''); return LG_MISS+t.charAt(0).toUpperCase()+t.slice(1); };
 const TPL_PH={addr:'adresse du bien',unit:'code de l’unité',box:'emplacement (garage)',rooms:'pièces de l’unité',pebDate:'date du certificat PEB',pebNum:'numéro PEB',pebClass:'classe PEB',start:'date d’entrée',end:'date de fin du bail',rent:'loyer mensuel',due:'jour de paiement du loyer',iban:'compte pour les loyers',notice:'préavis (ex. « de deux mois »)',place:'lieu de signature',signDate:'date de signature'};
 const TPL_BLK={ogm:'communication structurée du loyer',meters:'liste des compteurs',charges:'détail des charges',deposit:'garantie locative',depositHall:'garantie locative',expertHall:'expert pour l’état des lieux',expert:'expert pour l’état des lieux',garageRent:'redevance mensuelle et charges',garagePay:'modalités de paiement',ogmGarage:'communication structurée',garageDeposit:'garantie'};
 const IX_PH={leaseSigned:'date de signature du bail',moveIn:'date d’entrée en vigueur',unitWhat:'« de l’appartement situé », « du garage situé »…',addr:'adresse du bien',effDate:'date de prise d’effet de l’indexation',base:'loyer de base',indexed:'loyer indexé',newRent:'nouveau loyer',reduction:'réduction mensuelle',charges:'charges mensuelles',baseCharges:'« + charges, soit … charges comprises » après le loyer de base (vide sans charges)',indexedCharges:'idem après le loyer indexé (« hors charges » sans charges)',newRentCharges:'idem après le nouveau loyer',reductionYear:'réduction annuelle',rentAccount:'« sur le compte suivant : … » (vide sans compte)',retroPeriod:'« 3 derniers mois » ou « dernier mois »',depIban:'compte de la garantie',depName:'titulaire du compte de la garantie',prev:'ancien loyer',diff:'augmentation mensuelle',retroMonths:'nombre de mois de rappel',retro:'montant du rappel',depMonths:'mois de loyer de la garantie',depNew:'nouvelle garantie',depCur:'garantie actuelle',depTop:'complément de garantie',iban:'compte pour les loyers',ogm:'communication structurée',entName:'nom du bailleur',ref:'référence (locataires – adresse)'};
@@ -3766,12 +3769,13 @@ async function leasePdf(prev){
  const [J,logo,D]=await Promise.all([jsPdfLib(),entLogo(L.ent),T(L)]), doc=new J({unit:'mm',format:'a4',compress:true});
  const W=210, M=20, X1=W-M, LH=5, FS=10, B=272; let y=0;
  const ap=s=>typeof s==='string'?s.replace(/[’‘]/g,"'"):s, T0=doc.text.bind(doc), G0=doc.getTextWidth.bind(doc); doc.text=(s,...r)=>T0(ap(s),...r); const wc={}; doc.getTextWidth=s=>{ const f=doc.getFont(), k=f.fontName+f.fontStyle+doc.getFontSize(); let w=0; for(const c of String(ap(s))){ const kk=k+c; w+=wc[kk]??(wc[kk]=G0(c)); } return w; };
- const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(prev&&on) doc.setTextColor(...VR); else base(); };
+ const ink=()=>doc.setTextColor(20,28,40), mut=()=>doc.setTextColor(90,98,110), VR=[200,20,20], vc=(on,base)=>{ if(on===2||(prev&&on)) doc.setTextColor(...VR); else base(); };
+ const fst=(bd,vv)=>vv===2?(bd?'bolditalic':'italic'):(bd?'bold':'normal');
  doc.setProperties({title:D.title+' – '+(L.u.unit_code||''),author:L.entName,creator:'AppStraps Admin'});
  const newPage=()=>{ doc.addPage(); y=20; }, need=hh=>{ if(y+hh>B) newPage(); };
- const rich=(runs,x0,maxW,fs)=>{ doc.setFontSize(fs); const words=[]; for(const [txt,bd,vv] of runs){ for(const w of String(txt).split(/([ \t\n]+)/)) if(w) words.push([w,!!bd,!!vv]); }
-  let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd,vv] of line){ doc.setFont('helvetica',bd?'bold':'normal'); vc(vv,ink); if(!/^\s+$/.test(w)) doc.text(w.replace(/[\u00a0\u202f]/g,' '),x,y); x+=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); } ink(); y+=LH; line=[]; lw=0; };
-  for(const [w,bd,vv] of words){ doc.setFont('helvetica',bd?'bold':'normal'); const ww=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,vv]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,vv]); lw+=ww; }
+ const rich=(runs,x0,maxW,fs)=>{ doc.setFontSize(fs); const words=[]; for(const [txt0,bd,vv0] of runs){ const ms=String(txt0).startsWith(LG_MISS), txt=ms?String(txt0).slice(1):txt0, vv=ms?2:!!vv0; for(const w of String(txt).split(/([ \t\n]+)/)) if(w) words.push([w,!!bd,vv]); }
+  let line=[], lw=0; const flush=()=>{ while(line.length&&/^\s+$/.test(line[line.length-1][0])) line.pop(); need(LH); let x=x0; for(const [w,bd,vv] of line){ doc.setFont('helvetica',fst(bd,vv)); vc(vv,ink); if(!/^\s+$/.test(w)) doc.text(w.replace(/[\u00a0\u202f]/g,' '),x,y); x+=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); } ink(); y+=LH; line=[]; lw=0; };
+  for(const [w,bd,vv] of words){ doc.setFont('helvetica',fst(bd,vv)); const ww=doc.getTextWidth(w.replace(/[\u00a0\u202f]/g,' ')); if(/^\s+$/.test(w)){ if(line.length){ line.push([w,bd,vv]); lw+=ww; } continue; } if(lw+ww>maxW&&line.length) flush(); line.push([w,bd,vv]); lw+=ww; }
   if(line.length) flush(); };
  /* en-tête : logo de l'identité juridique (aucun logo pour une personne physique) */
  y=entHead(doc,{ent:L.ent,logo,prev,M,X1})+14;
@@ -3779,12 +3783,12 @@ async function leasePdf(prev){
  /* parties */
  rich([['Entre :',1]],M,X1-M,FS); y+=1;
  const e=L.ent, bce=e.enterprise_number?bceFmt(String(e.enterprise_number).replace(/\D/g,'')):'';
- rich(L.phys?[['Monsieur / Madame '],[L.entName||'…',1,1],...(L.entAddrLine?[[', '],[L.entAddrLine,0,1]]:[]),[',']]:[['La société '],[L.entName||'…',1,1],...(bce?[[' '],[bce,0,1]]:[]),...(L.entAddrLine?[[', '],[L.entAddrLine,0,1]]:[]),[',']],M,X1-M,FS);
+ rich(L.phys?[['Monsieur / Madame '],[L.entName||lgM('nom du bailleur'),1,1],...(L.entAddrLine?[[', '],[L.entAddrLine,0,1]]:[]),[',']]:[['La société '],[L.entName||lgM('nom du bailleur'),1,1],...(bce?[[' '],[bce,0,1]]:[]),...(L.entAddrLine?[[', '],[L.entAddrLine,0,1]]:[]),[',']],M,X1-M,FS);
  rich([['Ci-après dénommé(e) « le Bailleur »,']],M,X1-M,FS); y+=3;
  const ps=L.persons.length?L.persons:[{}];
- for(const x of ps){ const mo=x.person_type==='morale', nm=pName(x)||'…', ad=[[x.street,[x.street_number,x.box].filter(Boolean).join('/')].filter(Boolean).join(' '),[x.postal_code,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+ for(const x of ps){ const mo=x.person_type==='morale', nm=pName(x)||lgM('nom du preneur'), ad=[[x.street,[x.street_number,x.box].filter(Boolean).join('/')].filter(Boolean).join(' '),[x.postal_code,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   rich([['Et : ',1],[nm,1,1],...(mo&&x.representative?[[', représentée par '],[x.representative,0,1]]:[]),...(ad?[[', '],[ad,0,1]]:[])],M,X1-M,FS);
-  rich([[mo?'N° BCE : ':'N° Nat. : '],[(mo?x.enterprise_number:x.national_number)||'…',0,1],['   Tél. : '],[x.phone||'…',0,1],['   Mail : '],[x.email||'…',0,1]],M,X1-M,FS); y+=2; }
+  rich([[mo?'N° BCE : ':'N° Nat. : '],[(mo?x.enterprise_number:x.national_number)||lgM(mo?'numéro BCE':'numéro national'),0,1],['   Tél. : '],[x.phone||lgM('téléphone'),0,1],['   Mail : '],[x.email||lgM('e-mail'),0,1]],M,X1-M,FS); y+=2; }
  rich([['Ci-après dénommé(es) « le Preneur »,']],M,X1-M,FS); y+=3;
  rich([['Il est convenu ce qui suit :',1]],M,X1-M,FS); y+=3;
  for(const q of D.paras){ if(q.gap){ y+=1.5; continue; }
@@ -3793,7 +3797,7 @@ async function leasePdf(prev){
   rich(q.runs,M,X1-M,FS); y+=2; }
  /* lieu, date et signatures (gardés ensemble sur la même page) */
  need(42); y+=4;
- rich(D.closing||[['Fait en deux exemplaires à '],[L.v.lease_signed_place||'…',0,1],[', le '],[lgDmy(L.v.lease_signed_date),0,1],['.']],M,X1-M,FS); y+=8;
+ rich(D.closing||[['Fait en deux exemplaires à '],[L.v.lease_signed_place||lgM('lieu de signature'),0,1],[', le '],[L.v.lease_signed_date?lgDmy(L.v.lease_signed_date):lgM('date de signature'),0,1],['.']],M,X1-M,FS); y+=8;
  const sy=y; doc.setFont('helvetica','bold'); doc.setFontSize(FS); ink(); doc.text('Le bailleur',M,sy); doc.text(ps.length>1?'Les preneurs':'Le preneur',118,sy);
  doc.setFont('helvetica','normal'); vc(1,ink); doc.text(L.signer||L.entName||'',M,sy+5); let py=sy+5; for(const x of ps){ vc(1,ink); doc.text(pName(x)||'',118,py); py+=5; } ink();
  mut(); doc.setFontSize(8.5); doc.text('Signature précédée de la mention « Lu et approuvé »',M,sy+30); ink();
