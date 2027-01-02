@@ -2730,7 +2730,7 @@ function openCard(r,m0,pre){
   else el.value=v==null?'':f.show?f.show(v):String(v);}
  $('extra').innerHTML=''; $('extra').hidden=!m.extra; if(m.extra) m.extra.render(r);
  $('meta').textContent=r?'Créé le '+dt(r.created_at)+' · modifié le '+dt(r.updated_at):'';
- wireBlocks(); blockStatus();
+ wireBlocks(); blockStatus(); cardDirty=false;
  document.body.classList.add('open'); setTimeout(()=>{ const el=$('f_'+m.fields.find(f=>!f.ro).k); if(!el.closest('.blk.shut')) el.focus(); },50);
 }
 /* Blocs de la fiche : bouton Replier / Déplier en haut de chaque bloc. Repliés par défaut ; pour une nouvelle fiche, le premier bloc reste ouvert pour la saisie */
@@ -2810,9 +2810,13 @@ $('fm').addEventListener('click',async e=>{ const nd=e.target.closest('.bdDel');
  try{ const x=ok(await sb.storage.from(DOC_BUCKET).createSignedUrl(bt.dataset.p,300)); if(w) w.location=x.signedUrl; else location.href=x.signedUrl; }catch(err){ if(w) w.close(); toast('Fichier introuvable : '+(err&&err.message||err)); } });
 $('fm').addEventListener('input',blockStatusSoon); $('fm').addEventListener('input',()=>setTimeout(idxFigDraw,0)); $('fm').addEventListener('click',()=>setTimeout(idxFigDraw,0)); $('fm').addEventListener('change',blockStatusSoon); $('fm').addEventListener('click',blockStatusSoon);
 const openErrBlocks=()=>{ const blk=[...document.querySelectorAll('.blk')].find(b=>[...b.querySelectorAll('.e')].some(e=>e.textContent.trim())); if(blk&&blk.classList.contains('shut')) setBlock(blk,false); };
-function closeCard(){document.body.classList.remove('open');cur=null;}
+/* modifications saisies dans la fiche ouverte et pas encore enregistrées : on prévient avant de fermer */
+let cardDirty=false;
+for(const ev of ['input','change','drop']) document.addEventListener(ev,e=>{ if(e.isTrusted&&document.body.classList.contains('open')&&e.target.closest&&e.target.closest('.card')&&!e.target.closest('.hiF')) cardDirty=true; },true);
+function closeCard(){document.body.classList.remove('open');cur=null;cardDirty=false;}
 /* fermeture demandée par l'utilisateur : pas pendant un enregistrement (photos en préparation ou en envoi) */
-function userClose(){ if(busy){ toast('Enregistrement en cours : attendez la fin avant de fermer la fiche.'); return; } closeCard(); }
+function userClose(){ if(busy){ toast('Enregistrement en cours : attendez la fin avant de fermer la fiche.'); return; }
+ if(cardDirty&&!confirm('Les modifications de cette fiche ne sont pas enregistrées.\n\nFermer quand même et perdre ces modifications ?\n(Annuler pour revenir à la fiche, puis cliquer sur « Enregistrer ».)')) return; closeCard(); }
 window.addEventListener('beforeunload',e=>{ if(busy||edlBusy()){ e.preventDefault(); e.returnValue=''; } });
 function readForm(m){
  const v={}, bad={};
