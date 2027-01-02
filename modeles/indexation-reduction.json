@@ -28,7 +28,7 @@
 "sep": 1
 },
 {
-"r": "Toutefois, conscient du poids que peut représenter une telle indexation dans le contexte économique actuel, et dans un souci de modération, je consens, à titre exceptionnel, à limiter le loyer mensuel à **{{newRent}}**{{newRentCharges}}, soit une **réduction volontaire de {{reduction}} par mois** ({{reductionYear}} par an)."
+"r": "Toutefois, conscient du poids que peut représenter une telle indexation dans le contexte économique actuel, et dans un souci de modération, je consens, à titre exceptionnel, à une **réduction volontaire de {{reduction}} par mois** ({{reductionYear}} par an). Le loyer mensuel est ainsi limité à **{{newRent}}**{{newRentCharges}}."
 },
 {
 "r": "Cette réduction constitue un geste commercial ponctuel, qui ne remet en aucun cas en question le montant légalement dû. Elle ne crée aucun droit acquis pour l’avenir et pourra être révoquée à tout moment, notamment en cas de non-respect des obligations prévues au bail."
