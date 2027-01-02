@@ -4167,7 +4167,7 @@ function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('
   if(c.retroMonths!=null) h+=row('Rappel rétroactif ('+c.retroMonths+' mois, 3 maximum)',esc(moneyIn(c.retro))+' €'); }
  $('ixCalc').innerHTML=h+(c.notes.length?'<ul class="ixN">'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');
  const bad=type===IDX_RED&&!(Number.isFinite(red)&&red>0); $('ixRedE').textContent=type===IDX_RED&&$('ixRed').value.trim()&&!Number.isFinite(red)?'Montant invalide (ex. 25,00).':'';
- $('ixV').disabled=!type||bad||c.missing.length>0||!!ixCur.done; $('ixPrev').disabled=$('ixV').disabled||!!c.none; $('ixMail').disabled=$('ixV').disabled||!!c.none; ixCur.c=c; }
+ $('ixV').disabled=!type||bad||c.missing.length>0||!!ixCur.done; $('ixPrev').disabled=$('ixV').disabled||!!c.none; $('ixMail').disabled=(!!c.none||!type||bad||c.missing.length>0); ixCur.c=c; }
 /* e-mail d'envoi du courrier d'indexation : modèle modifiable (page Modèles), rendu en HTML ; retourne {subject, html} */
 function ixMailBody(L,M){ const {c}=L, h=esc, ch=c.charges||0, CP=chgPartsC(c);
  const pn=x=>x.person_type==='morale'?(x.company_name||''):[capName(x.first_name||''),capName(x.last_name||'')].filter(Boolean).join(' '), names=tenPersonsOf(L.t.id).slice(0,1).map(pn).filter(Boolean); /* adressé uniquement à la personne 1 */
@@ -4192,7 +4192,7 @@ async function ixMail(){ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c|
   if(d.webLink) window.open(d.webLink,'_blank');
   $('ixOk').hidden=false; $('ixOk').innerHTML=ixDraftMsg(d,to)+(ixCur.done?'':' N’oubliez pas de valider l’indexation ici.'); }
  catch(err){ $('ixE').textContent=msErr(err); } finally{ bt.disabled=false; bt.textContent=bl; } }
-function ixOpen(t,a,fix){ ixCur={t,a,fix:fix||null}; $('ixC').textContent='Annuler'; ixFixId=fix?fix.id:null; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },0); /* préchargement du générateur PDF */
+function ixOpen(t,a,fix){ ixCur={t,a,fix:fix||null}; $('ixC').textContent='Annuler'; $('ixMail').hidden=true; /* l'e-mail est préparé à la validation ; bouton montré seulement pour réessayer */ ixFixId=fix?fix.id:null; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },0); /* préchargement du générateur PDF */
  const ty0=fix?fix.indexation_type:(t.indexation_type||''), red0=fix?(fix.reduction!=null?Number(fix.reduction):null):t.indexation_reduction;
  $('ixT').textContent=(fix?'Corriger l’indexation : ':'Valider l’indexation : ')+unitCodeOf(t)+' · '+tenLabel(t); $('ixV').textContent=fix?'Valider la correction':'Valider l’indexation';
  $('ixB').innerHTML='<p class="dsub">Date anniversaire de l’entrée : <b>'+esc(dateIn(a))+'</b>. '+(fix?'Modifiez le type ou la réduction : la correction remplace l’indexation validée le '+esc(dateIn(String(fix.validated_at||'').slice(0,10))||'…')+' et son courrier.':'Confirmez le type d’indexation'+(t.indexation_type?'':' (aucun type choisi dans la fiche du locataire)')+'.')+'</p>'+
@@ -4240,7 +4240,7 @@ $('ixV').addEventListener('click',async()=>{ const {t,a,c,fix}=ixCur, type=$('ix
   await loadIdx(); renderDash(); if(idxTen===t.id){ idxFigDraw(); ixHistLoad(); } if(letter) dlBlob(letter.blob,letter.name);
   if(!c.none){ ixCur.done=true; $('ixV').textContent=fix?'Correction validée':'Indexation validée'; $('ixV').disabled=true; $('ixC').textContent='Fermer'; let m='';
    if(letter&&tok){ try{ $('ixOk').hidden=false; $('ixOk').textContent='Préparation du brouillon Outlook…'; const {d,to}=await ixDraftMake(tok,t,a,type,c,letter); if(d.webLink) window.open(d.webLink,'_blank'); m=ixDraftMsg(d,to); }catch(e){ mErr=msErr(e); } }
-   $('ixOk').hidden=false; $('ixOk').innerHTML=(fix?'Indexation corrigée':'Indexation validée')+' : nouveau loyer '+esc(moneyIn(c.newRent))+' €. Le courrier est téléchargé et enregistré dans la fiche du locataire. '+(m||(letter?'Le brouillon de l’e-mail n’a pas pu être créé'+(mErr?' ('+esc(mErr)+')':'')+' : cliquez « Envoyer le courrier » pour réessayer.':'')); return; }
+   $('ixOk').hidden=false; $('ixOk').innerHTML=(fix?'Indexation corrigée':'Indexation validée')+' : nouveau loyer '+esc(moneyIn(c.newRent))+' €. Le courrier est téléchargé et enregistré dans la fiche du locataire. '+(m||(letter?'Le brouillon de l’e-mail n’a pas pu être créé'+(mErr?' ('+esc(mErr)+')':'')+' : cliquez « Préparer l’e-mail » pour réessayer.':'')); if(!m&&letter){ $('ixMail').textContent='Préparer l’e-mail'; $('ixMail').hidden=false; $('ixMail').disabled=false; } return; }
   $('ixDlg').close(); toast((fix?'Indexation corrigée. ':'')+(c.none?'Pas d’indexation validée : le loyer reste à ':'Indexation validée : nouveau loyer ')+moneyIn(c.newRent)+' €'+(letter?'. Le courrier est téléchargé et enregistré dans la fiche du locataire.':''));
  }catch(err){ $('ixE').textContent='Échec de la validation : '+(err&&err.message||err); $('ixV').disabled=false; } });
 $('hiU').addEventListener('click',()=>hiSync(true));
