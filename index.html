@@ -1343,8 +1343,8 @@ async function ixHistUp(files){ const tid=idxTen, E=$('ixLetE'); if(!tid||!files
   try{ ok(await sb.storage.from(DOC_BUCKET).upload(path,f,{contentType:f.type||(ext==='pdf'?'application/pdf':'image/jpeg')})); ok(await sb.from('tenant_index_letter').insert({tenant_id:tid,file_path:path,file_name:NM[fi]})); n++; }catch(err){ toast('Envoi impossible : '+(err&&err.message||err)); } }
  if(n) toast(n+' courrier'+(n>1?'s':'')+' d’indexation ajouté'+(n>1?'s':'')+'.'); ixHistLoad(); }
 const IDX_RED='Indexation avec Réduction';
-const IDX_NONE="Pas d'indexation";
-const IDX_TYPES=[IDX_NONE,'Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement de Caution et Effet Rétroactif'];
+const IDX_NONE="Pas d'Indexation";
+const IDX_TYPES=['Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement de Caution et Effet Rétroactif',IDX_NONE];
 /* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
 const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_report','exit_no_report','entry_no_energy','exit_no_energy','entry_no_water','exit_no_water','entry_no_photos','exit_no_photos'];
 const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+col+'"'+(naSt[col]?' checked':'')+'> '+l+'</label>';
