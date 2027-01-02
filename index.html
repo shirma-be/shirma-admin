@@ -3544,7 +3544,7 @@ function leaseData(){
 const FM_JSON={'Formulaire 1 – Nouveau candidat':'modeles/formulaire-1.json','Formulaire 2 – Après la visite':'modeles/formulaire-2.json'};
 const LM_JSON={'E-mail d’envoi du bail':'modeles/envoi-bail.json'};
 const IXM_LAB='E-mail d’envoi du courrier d’indexation', IXM_JSON={[IXM_LAB]:'modeles/envoi-indexation.json'};
-const IXM_PH={noms:'prénom et nom des locataires (« Léa Dupont et Marc Durand »)',ref:'référence de l’unité (IP-U)',addr:'adresse du bien',date:'date de prise d’effet de l’indexation',loyer:'nouveau loyer hors charges',charges:'« + … de charges – … de déduction pour le nettoyage des communs » (vide sans charges)',total:'montant à payer chaque mois (charges comprises)',reduction:'réduction volontaire mensuelle (vide sans réduction)',entite:'nom du bailleur'};
+const IXM_PH={noms:'prénom et nom de la personne 1 (« Léa Dupont »)',ref:'référence de l’unité (IP-U)',addr:'adresse du bien',date:'date de prise d’effet de l’indexation',loyer:'nouveau loyer hors charges',charges:'« + … de charges – … de déduction pour le nettoyage des communs » (vide sans charges)',total:'montant à payer chaque mois (charges comprises)',reduction:'réduction volontaire mensuelle (vide sans réduction)',entite:'nom du bailleur'};
 const LM_PH={noms:'prénom et nom des preneurs (« Mathieu Straps et Anne Dupont »)',ref:'référence de l’unité (IP-U)',addr:'adresse du bien',entree:'date d’entrée',caution:'nom du compte de la garantie (fiche de l’unité, bloc Finance « Nom du Compte Caution »)',manque:'liste des informations qui manquent aux preneurs (seule sur sa ligne ; omise avec le titre qui la précède quand rien ne manque)',complete:'liste des éléments que vous compléterez vous-mêmes (même règle)'};
 const FM_PH={unit:'référence de l’unité (code, par exemple 25_VIGNES.ETA2)',addr:'adresse du bien (rue et numéro, code postal et ville)',lien:'lien « Compléter mon dossier », suivi du QR code (à mettre seul sur sa ligne)'};
 const tplEditable=f=>Object.values(LEASE_JSON).includes(f)||Object.values(IX_JSON).includes(f)||Object.values(RC_JSON).includes(f)||Object.values(FM_JSON).includes(f)||Object.values(LM_JSON).includes(f)||Object.values(IXM_JSON).includes(f);
@@ -4170,7 +4170,7 @@ function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('
  $('ixV').disabled=!type||bad||c.missing.length>0||!!ixCur.done; $('ixPrev').disabled=$('ixV').disabled||!!c.none; $('ixMail').disabled=$('ixV').disabled||!!c.none; ixCur.c=c; }
 /* e-mail d'envoi du courrier d'indexation : modèle modifiable (page Modèles), rendu en HTML ; retourne {subject, html} */
 function ixMailBody(L,M){ const {c}=L, h=esc, ch=c.charges||0, CP=chgPartsC(c);
- const pn=x=>x.person_type==='morale'?(x.company_name||''):[capName(x.first_name||''),capName(x.last_name||'')].filter(Boolean).join(' '), names=tenPersonsOf(L.t.id).map(pn).filter(Boolean);
+ const pn=x=>x.person_type==='morale'?(x.company_name||''):[capName(x.first_name||''),capName(x.last_name||'')].filter(Boolean).join(' '), names=tenPersonsOf(L.t.id).slice(0,1).map(pn).filter(Boolean); /* adressé uniquement à la personne 1 */
  const val={noms:names.length>1?names.slice(0,-1).join(', ')+' et '+names[names.length-1]:(names[0]||'Madame, Monsieur'),ref:L.u.unit_code||'…',addr:L.addr||'…',date:dateIn(L.a)||'…',loyer:moneyIn(c.newRent)+' €',
   charges:(CP.gross>0?' + '+moneyIn(CP.gross)+' € de charges':'')+(CP.ded>0?' – '+moneyIn(CP.ded)+' € de déduction pour le nettoyage des communs':''),total:moneyIn(r2(c.newRent+ch))+' €',reduction:Number(c.reduction)>0?moneyIn(c.reduction)+' €':'',entite:L.entName||''};
  const sub=t=>String(t||'').replace(/\{\{(\w+)\}\}/g,(_,k)=>val[k]??'…').replace(/\*\*/g,'');
@@ -4181,11 +4181,11 @@ function ixMailBody(L,M){ const {c}=L, h=esc, ch=c.charges||0, CP=chgPartsC(c);
  if(ul) out.push('</ul>');
  return {subject:sub(M.subject||'Indexation du loyer – {{ref}}'),html:out.join('')+mailSign(L.ent,L.signer,L.entName)}; }
 /* brouillon Outlook avec le courrier en pièce jointe (jamais envoyé automatiquement) */
-async function ixDraftMake(tok,t,a,type,c,P){ const L=ixLetterData(t,a,type,c), M=await tplGet(IXM_JSON[IXM_LAB]), B=ixMailBody(L,M), to=mailTo(tenPersonsOf(t.id)), {html,inl}=msInline(B.html);
+async function ixDraftMake(tok,t,a,type,c,P){ const L=ixLetterData(t,a,type,c), M=await tplGet(IXM_JSON[IXM_LAB]), B=ixMailBody(L,M), to=mailTo(tenPersonsOf(t.id).slice(0,1)), {html,inl}=msInline(B.html);
  const d=await msDraft(tok,{subject:B.subject,body:{contentType:'HTML',content:html},toRecipients:to.map(x=>({emailAddress:{address:x}})),
   attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name:P.name,contentType:'application/pdf',contentBytes:await blobB64(P.blob)},...inl]});
  return {d,to}; }
-const ixDraftMsg=(d,to)=>'Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+'), avec le courrier en pièce jointe. Relisez-le puis cliquez « Envoyer » dans Outlook : rien n’est envoyé automatiquement.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':'');
+const ixDraftMsg=(d,to)=>'Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail pour la personne 1 dans la fiche')+'), adressé à la personne 1, avec le courrier en pièce jointe. Relisez-le puis cliquez « Envoyer » dans Outlook : rien n’est envoyé automatiquement.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':'');
 async function ixMail(){ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const bt=$('ixMail'), bl=bt.textContent; $('ixE').textContent=''; $('ixOk').hidden=true; bt.disabled=true; bt.textContent='Connexion à Outlook…';
  try{ const tok=await msToken(); bt.textContent='Préparation…';
   const P=await ixLetterPdf(t,a,type,c,false), {d,to}=await ixDraftMake(tok,t,a,type,c,P);
