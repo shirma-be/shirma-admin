@@ -1327,7 +1327,8 @@ const chgPartsC=c=>c.chParts||{gross:Math.max(0,c.charges||0),ded:0};
 function idxFigDraw(){ const box=document.getElementById('idxFig'); if(!box) return;
  const rent=moneyParse(($('finRent')||{}).value), ch=chgSumOf(idxTen), last=idxTen?(data.rentIdx||[]).filter(x=>x.tenant_id===idxTen).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]:null;
  const m=v=>v==null||!Number.isFinite(Number(v))?'':moneyIn(v), cell=(l,v,t)=>'<div class="f"><label title="'+esc(t||l)+'">'+esc(l)+'</label><div class="amt"><input readonly tabindex="-1" value="'+esc(m(v))+'" placeholder="—"></div></div>';
- box.innerHTML='<b class="ixFigT">'+(last?'<button type="button" class="ixFix" id="ixFixB" data-id="'+esc(last.id)+'">Corriger</button>':'')+(last?'Dernière indexation validée : anniversaire du '+esc(dateIn(last.anniversary))+' ('+esc(last.indexation_type)+')':'Aucune indexation validée pour l’instant')+'</b><p class="ixFigN">HC = hors charges · CC = charges comprises</p>'+
+ const tO=idxTen?(data.locataires||[]).find(x=>x.id===idxTen):null, miss=tO?ixMissing(tO):[];
+ box.innerHTML='<b class="ixFigT">'+(last?'<button type="button" class="ixFix" id="ixFixB" data-id="'+esc(last.id)+'">Corriger</button>':'')+(miss.length?'<button type="button" class="ixFix" id="ixPastB" title="Encoder une indexation faite avant l’utilisation de l’application (sans courrier ni e-mail)">Encoder une Indexation Passée</button>':'')+(last?'Dernière indexation validée : anniversaire du '+esc(dateIn(last.anniversary))+' ('+esc(last.indexation_type)+')':'Aucune indexation validée pour l’instant')+'</b><p class="ixFigN">HC = hors charges · CC = charges comprises</p>'+
   cell('Loyer de base HC',Number.isFinite(rent)?rent:null,'Loyer de base hors charges')+cell('Loyer de base CC',Number.isFinite(rent)?r2c(rent+ch):null,'Loyer de base charges comprises')+
   cell('Loyer indexé HC',last?last.indexed_rent:null,'Loyer indexé hors charges')+cell('Réduction éventuelle',last?(last.reduction!=null?last.reduction:0):null)+
   cell('Nouveau loyer HC',last?last.new_rent:null,'Nouveau loyer (indexé) hors charges')+cell('Nouveau loyer CC',last?r2c(Number(last.new_rent)+ch):null,'Nouveau loyer (indexé) charges comprises')+(last&&last.letter_file?'<p class="ixFigN ixLet"><button type="button" class="lnk" id="ixLetOpen" data-p="'+esc(last.letter_file)+'">Voir le courrier d’indexation (PDF)</button></p>':'')+ixHyHtml(idxTen); }
@@ -2863,6 +2864,7 @@ $('fm').addEventListener('click',async e=>{ const nd=e.target.closest('.bdDel');
  const pv=e.target.closest('.plV'); if(pv){ /* plans et documents : carrousel, comme les photos (PDF affichés dans la visionneuse) */
   const bs=[...pv.closest('.pebf').parentElement.querySelectorAll('.plV')], L=bs.map(b=>{ const f=b.closest('.pebf').querySelector('.fn'); return {path:b.dataset.p,name:f?f.textContent:'',doc:1,pdf:/\.pdf$/i.test(b.dataset.p)}; });
   lbOpen(L,Math.max(0,bs.indexOf(pv)),DOC_BUCKET,'Documents'); return; }
+ const pb=e.target.closest('#ixPastB'); if(pb){ const t=(data.locataires||[]).find(x=>x.id===idxTen); const L=t?ixMissing(t):[]; if(!L.length) return; const due=ixDue(t), pre=L.filter(x=>x!==due); ixOpen(t,(pre.length?pre:L)[(pre.length?pre:L).length-1],null,true); return; }
  const fx=e.target.closest('#ixFixB'); if(fx){ const r=(data.rentIdx||[]).find(x=>x.id===fx.dataset.id), t=(data.locataires||[]).find(x=>x.id===idxTen); if(!r||!t) return;
   if(!confirm('Corriger l’indexation du '+dateIn(r.anniversary)+' ? La correction remplacera cette indexation et son courrier.')) return; ixOpen(t,r.anniversary,r); return; }
  const bt=e.target.closest('#ixLetOpen,.ixLetV'); if(!bt) return; const w=window.open('','_blank');
@@ -2945,14 +2947,15 @@ function ixDue(t){ if(!t.move_in_date||!(Number(t.rent_amount)>0)||t.lease_type=
  const lim=isoToday(); let a=null;
  for(let n=1;n<100;n++){ const x=addYrs(t.move_in_date,n); if(x>lim) break; a=x; }
  if(!a||(data.rentIdx||[]).some(r=>r.tenant_id===t.id&&r.anniversary===a)) return null; return a; }
+function ixMissing(t){ if(!t||!t.move_in_date) return []; const lim=isoToday(), L=[]; for(let n=1;n<100;n++){ const x=addYrs(t.move_in_date,n); if(x>lim) break; if(!(data.rentIdx||[]).some(r=>r.tenant_id===t.id&&r.anniversary===x)) L.push(x); } return L; }
 let ixFixId=null; /* indexation en cours de correction : ignorée pour trouver le loyer précédent */
-const ixPrev=t=>{ const v=(data.rentIdx||[]).filter(r=>r.tenant_id===t.id&&r.id!==ixFixId).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]; return v?Number(v.new_rent):Number(t.rent_amount); };
+const ixPrev=(t,a)=>{ const v=(data.rentIdx||[]).filter(r=>r.tenant_id===t.id&&r.id!==ixFixId&&(!a||r.anniversary<a)).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]; return v?Number(v.new_rent):Number(t.rent_amount); };
 /* calcul Statbel : loyer de base × indice du mois avant l'anniversaire ÷ indice du mois avant la signature,
    avec la règle wallonne PEB (1/11/2022 → 31/10/2023) pour les baux signés avant le 1er novembre 2022 */
 function ixCalc(t,a,type,red){
  const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, sign=t.lease_signed_date||t.move_in_date, out={a,notes:[],missing:[]};
  /* pas d'indexation cette année : le loyer reste inchangé, sans indices ni courrier */
- if(type===IDX_NONE){ const prev=ixPrev(t); Object.assign(out,{none:true,charges:chgSumOf(t.id),chParts:chgPartsOf(t.id),base:Number(t.rent_amount),prev,indexed:prev,reduction:null,newRent:prev,diff:0}); out.notes.push('Pas d’indexation cette année : le loyer reste inchangé et aucun courrier n’est préparé.'); return out; }
+ if(type===IDX_NONE){ const prev=ixPrev(t,a); Object.assign(out,{none:true,charges:chgSumOf(t.id),chParts:chgPartsOf(t.id),base:Number(t.rent_amount),prev,indexed:prev,reduction:null,newRent:prev,diff:0}); out.notes.push('Pas d’indexation cette année : le loyer reste inchangé et aucun courrier n’est préparé.'); return out; }
  if(!t.lease_signed_date) out.notes.push('Date de signature du bail inconnue : la date d’entrée est utilisée pour l’indice de départ.');
  let base=Number(t.rent_amount), bm=prevYm(sign), nm=prevYm(a), fixed=null;
  const peb=String(u.peb||'').toUpperCase().charAt(0), pct=sign<'2022-11-01'&&!['A','B','C'].includes(peb)?(peb in PEB_PCT?PEB_PCT[peb]:0):null;
@@ -2963,7 +2966,7 @@ function ixCalc(t,a,type,red){
     if(a0===a){ fixed=adapted; nm=prevYm(a0); } else { base=adapted; bm=prevYm(a0); } } } }
  const ib=hIdx(bm), inew=hIdx(nm); if(ib==null) out.missing.push(bm); if(inew==null) out.missing.push(nm);
  out.missing=[...new Set(out.missing)]; if(out.missing.length) return out;
- const prev=ixPrev(t), fl=v=>Math.floor(v+1e-9), indexed=fl(fixed!=null?fixed:base*inew/ib), redu=type===IDX_RED&&Number.isFinite(red)?red:0, nr=fl(indexed-redu);
+ const prev=ixPrev(t,a), fl=v=>Math.floor(v+1e-9), indexed=fl(fixed!=null?fixed:base*inew/ib), redu=type===IDX_RED&&Number.isFinite(red)?red:0, nr=fl(indexed-redu);
  Object.assign(out,{charges:chgSumOf(t.id),chParts:chgPartsOf(t.id),base,bm,ib,nm,inew,prev,indexed,reduction:type===IDX_RED?redu:null,newRent:nr,diff:r2(nr-prev)});
  if(/Renforcement de Caution/.test(type)){ const mo=Number(t.deposit_amount)>0&&Number(t.rent_amount)>0?Math.round(Number(t.deposit_amount)/Number(t.rent_amount)):0; out.depMonths=mo; out.depCur=Number(t.deposit_amount)>0?Number(t.deposit_amount):r2(mo*prev); out.depNew=r2(mo*nr); out.depTop=mo?Math.max(0,fl(out.depNew-out.depCur)):0; }
  if(/Effet Rétroactif/.test(type)){ const td=isoToday(), m=(+td.slice(0,4)-+a.slice(0,4))*12+(+td.slice(5,7)-+a.slice(5,7)); out.retroMonths=Math.max(0,Math.min(3,m)); out.retro=out.diff>0?fl(out.retroMonths*out.diff):0; }
@@ -4163,7 +4166,8 @@ let ixCur=null;
 function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('ixRed').value), c=ixCalc(t,a,type,red); $('ixRedW').hidden=type!==IDX_RED;
  const row=(l,v,cls)=>'<div class="ixR'+(cls?' '+cls:'')+'"><span>'+esc(l)+'</span><b>'+v+'</b></div>';
  let h='';
- if(c.missing.length) h='<p class="note err">L’indice santé de '+esc(c.missing.map(ymLabel).join(' et '))+' n’est pas encore publié par Statbel (publication en fin de mois). L’application le récupère automatiquement : l’indexation pourra être validée dès sa publication.</p>';
+ if(c.missing.length&&ixCur.past) h='<p class="note err">L’indice santé de '+esc(c.missing.map(ymLabel).join(' et '))+' n’est pas enregistré dans l’application : ajoutez-le dans « Indices santé » en bas du Dashboard, puis recommencez.</p>';
+ else if(c.missing.length) h='<p class="note err">L’indice santé de '+esc(c.missing.map(ymLabel).join(' et '))+' n’est pas encore publié par Statbel (publication en fin de mois). L’application le récupère automatiquement : l’indexation pourra être validée dès sa publication.</p>';
  else if(c.none){ const ch=c.charges, CP=chgPartsC(c), eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(CP.gross))+' €'+(CP.ded>0?' − '+esc(moneyIn(CP.ded))+' €':'')+' = '+esc(moneyIn(r2(v+ch)))+' €';
   h='<div class="ixR ixH"><span></span><b>Hors charges + Charges'+(CP.ded>0?' − Nettoyage déduit':'')+' = Avec charges</b></div>'+row('Loyer Actuel',eq(c.prev))+row('Nouveau Loyer (inchangé)',eq(c.newRent),'tot'); }
  else { const ch=c.charges, CP=chgPartsC(c), eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(CP.gross))+' €'+(CP.ded>0?' − '+esc(moneyIn(CP.ded))+' €':'')+' = '+esc(moneyIn(r2(v+ch)))+' €';
@@ -4199,14 +4203,14 @@ async function ixMail(){ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c|
   if(d.webLink) window.open(d.webLink,'_blank');
   $('ixOk').hidden=false; $('ixOk').innerHTML=ixDraftMsg(d,to)+(ixCur.done?'':' N’oubliez pas de valider l’indexation ici.'); }
  catch(err){ $('ixE').textContent=msErr(err); } finally{ bt.disabled=false; bt.textContent=bl; } }
-function ixOpen(t,a,fix){ ixCur={t,a,fix:fix||null}; $('ixC').textContent='Annuler'; $('ixMail').hidden=true; /* l'e-mail est préparé à la validation ; bouton montré seulement pour réessayer */ ixFixId=fix?fix.id:null; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },0); /* préchargement du générateur PDF */
+function ixOpen(t,a,fix,past){ ixCur={t,a,fix:fix||null,past:!!past}; $('ixC').textContent='Annuler'; $('ixMail').hidden=true; /* l'e-mail est préparé à la validation ; bouton montré seulement pour réessayer */ ixFixId=fix?fix.id:null; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },0); /* préchargement du générateur PDF */
  const ty0=fix?fix.indexation_type:(t.indexation_type||''), red0=fix?(fix.reduction!=null?Number(fix.reduction):null):t.indexation_reduction;
- $('ixT').textContent=(fix?'Corriger l’indexation : ':'Valider l’indexation : ')+unitCodeOf(t)+' · '+tenLabel(t); $('ixV').textContent=fix?'Valider la correction':'Valider l’indexation';
- $('ixB').innerHTML='<p class="dsub">Date anniversaire de l’entrée : <b>'+esc(dateIn(a))+'</b>. '+(fix?'Modifiez le type ou la réduction : la correction remplace l’indexation validée le '+esc(dateIn(String(fix.validated_at||'').slice(0,10))||'…')+' et son courrier.':'Confirmez le type d’indexation'+(t.indexation_type?'':' (aucun type choisi dans la fiche du locataire)')+'.')+'</p>'+
+ $('ixT').textContent=(past?'Encoder une indexation passée : ':fix?'Corriger l’indexation : ':'Valider l’indexation : ')+unitCodeOf(t)+' · '+tenLabel(t); $('ixV').textContent=past?'Enregistrer l’indexation passée':fix?'Valider la correction':'Valider l’indexation';
+ $('ixB').innerHTML=(past?'<p class="dsub">Indexation déjà appliquée avant l’utilisation de l’application : elle est seulement enregistrée dans l’historique, sans courrier ni e-mail. Vous pouvez déposer l’ancien courrier dans l’historique des courriers.</p><div class="f"><label for="ixAnn">Date Anniversaire</label><select id="ixAnn">'+ixMissing(t).map(x=>'<option value="'+x+'"'+(x===a?' selected':'')+'>'+esc(dateIn(x))+'</option>').join('')+'</select></div>':'<p class="dsub">Date anniversaire de l’entrée : <b>'+esc(dateIn(a))+'</b>. '+(fix?'Modifiez le type ou la réduction : la correction remplace l’indexation validée le '+esc(dateIn(String(fix.validated_at||'').slice(0,10))||'…')+' et son courrier.':'Confirmez le type d’indexation'+(t.indexation_type?'':' (aucun type choisi dans la fiche du locataire)')+'.')+'</p>')+
   '<div class="f"><label for="ixType">Type d’indexation</label><select id="ixType"><option value="">Choisir…</option>'+IDX_TYPES.map(x=>'<option'+(x===ty0?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
   '<div class="f" id="ixRedW" hidden><label for="ixRed">Montant de la Réduction</label><div class="amt"><input id="ixRed" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(moneyIn(red0))+'"></div><span class="e" id="ixRedE" role="alert"></span></div>'+
   '<div id="ixCalc" class="ixCalc"></div><span class="e" id="ixE" role="alert"></span><div class="lgOk" id="ixOk" role="status" hidden></div>';
- $('ixType').addEventListener('change',ixDraw); $('ixRed').addEventListener('input',ixDraw); $('ixRed').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); });
+ if(past) $('ixAnn').addEventListener('change',e=>{ ixCur.a=e.target.value; ixDraw(); }); $('ixType').addEventListener('change',ixDraw); $('ixRed').addEventListener('input',ixDraw); $('ixRed').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); });
  ixDraw(); $('ixDlg').showModal(); }
 /* nom de famille : toujours en majuscules, même tapé en minuscules */
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ast, .cp input.aci, .cp input.bp')) return; const v=el.value, u=placeCap(v); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
@@ -4232,14 +4236,15 @@ $('ixPrev').addEventListener('click',async()=>{ const {t,a,c}=ixCur||{}, type=$(
  try{ const L=await ixLetterPdf(t,a,type,c,true), u=URL.createObjectURL(L.blob), w=window.open(u,'_blank'); if(!w) dlBlob(L.blob,L.name); setTimeout(()=>URL.revokeObjectURL(u),60000); }
  catch(err){ $('ixE').textContent='Aperçu impossible : '+(err&&err.message||err); } finally{ bt.disabled=false; bt.textContent=bl; } });
 $('ixDlg').addEventListener('close',()=>{ ixFixId=null; });
-$('ixV').addEventListener('click',async()=>{ const {t,a,c,fix}=ixCur, type=$('ixType').value; if(!c||c.missing.length||!type||ixCur.done) return; $('ixV').disabled=true; $('ixE').textContent=''; const vl=$('ixV').textContent;
+$('ixV').addEventListener('click',async()=>{ const {t,a,c,fix,past}=ixCur, type=$('ixType').value; if(!c||c.missing.length||!type||ixCur.done) return; $('ixV').disabled=true; $('ixE').textContent=''; const vl=$('ixV').textContent;
  /* connexion Outlook d'abord (fenêtre de connexion liée au clic), pour préparer ensuite le brouillon de l'e-mail */
- let tok=null, mErr=''; if(!c.none){ $('ixV').textContent='Connexion à Outlook…'; try{ tok=await msToken(); }catch(e){ mErr=msErr(e); } $('ixV').textContent=vl; }
+ let tok=null, mErr=''; if(!c.none&&!past){ $('ixV').textContent='Connexion à Outlook…'; try{ tok=await msToken(); }catch(e){ mErr=msErr(e); } $('ixV').textContent=vl; }
  try{ const iso=k=>k?k+'-01':null;
   const rec={tenant_id:t.id,anniversary:a,indexation_type:type,reduction:c.reduction,base_rent:c.base,base_index_month:iso(c.bm),base_index:c.ib,new_index_month:iso(c.nm),new_index:c.inew,indexed_rent:c.indexed,previous_rent:c.prev,new_rent:c.newRent,deposit_topup:c.depTop??null,retro_months:c.retroMonths??null,retro_amount:c.retro??null,charges:c.charges};
   /* correction : la ligne existante (même anniversaire) est remplacée, l'ancien courrier retiré */
   const row=fix?ok(await sb.from('rent_indexation').update({...rec,letter_file:null,letter_file_name:null,validated_at:new Date().toISOString()}).eq('id',fix.id).select('id').single()):ok(await sb.from('rent_indexation').insert(rec).select('id').single());
   if(fix&&fix.letter_file) try{ await sb.storage.from(DOC_BUCKET).remove([fix.letter_file]); }catch(_){}
+  if(past){ await loadIdx(); renderDash(); if(idxTen===t.id){ idxFigDraw(); ixHistLoad(); } $('ixDlg').close(); toast('Indexation passée du '+dateIn(a)+' enregistrée : loyer '+moneyIn(c.newRent)+' €'); return; }
   let letter=null; if(!c.none) try{ letter=await ixLetterPdf(t,a,type,c); const path='tenant/'+t.id+'/indexation-'+a+'-'+Date.now().toString(36)+'.pdf';
    ok(await sb.storage.from(DOC_BUCKET).upload(path,letter.blob,{contentType:'application/pdf'})); ok(await sb.from('rent_indexation').update({letter_file:path,letter_file_name:letter.name}).eq('id',row.id)); }
   catch(e){ toast('Indexation validée, mais le courrier n’a pas pu être enregistré : '+(e&&e.message||e)); }
