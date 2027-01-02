@@ -2421,9 +2421,9 @@ function finErr(){
 }
 const finRow=()=>$('finX')||$('finLease')?finVals():{};
 /* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
-/* « Nettoyage Communs (Locataire) » : le locataire nettoie lui-même les communs ; le montant (saisi en positif) est déduit du loyer */
-const CHG_DED='Nettoyage Communs (Locataire)', chgAmt=x=>{ const v=Number(x&&x.monthly_amount); return Number.isFinite(v)?(x.charge_type===CHG_DED?-v:v):0; };
-const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Entretien Micro-Station','Nettoyage Communs','Nettoyage Communs (Locataire)','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Décompteur','Provision Eau'];
+/* « Nettoyage Communs (Déductible) » : le locataire nettoie lui-même les communs ; le montant (saisi en positif) est déduit du loyer */
+const CHG_DED='Nettoyage Communs (Déductible)', chgAmt=x=>{ const v=Number(x&&x.monthly_amount); return Number.isFinite(v)?(x.charge_type===CHG_DED?-v:v):0; };
+const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Entretien Micro-Station','Nettoyage Communs','Nettoyage Communs (Déductible)','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Décompteur','Provision Eau'];
 let chargesOrig=[], chgNA=false;
 const agName=x=>x?[upName(x.name),capName(x.first_name)].filter(Boolean).join(' '):'';
 const agSort=(a,b)=>cmpTxt(a.name,b.name)||cmpTxt(a.first_name||'',b.first_name||'');
