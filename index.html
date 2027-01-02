@@ -1317,7 +1317,7 @@ const TEN_DOCS=[{k:'lease',blk:'lease',pre:'lease',col:'lease_file',l:'Bail sign
  {k:'owater',blk:'edlO',img:1,na:'exit_no_water',naL:'Pas de formulaire',pre:'exit_water',col:'exit_water_file',l:'Changement Usager Eau',what:'le formulaire de changement d’usager eau',name:'changement-usager-eau-sortie'}];
 let docSt={}, naSt={}, renonOrig=null, idxOrig=null, idxRedOrig=null, idxTen=null;
 /* charges mensuelles du locataire : celles du formulaire s'il est ouvert, sinon celles enregistrées */
-const chgSumOf=tid=>{ if(document.getElementById('cgList')&&mod&&mod.id==='locataires'&&idxTen===tid) return r2c(chgRows().reduce((s,x)=>s+(Number.isFinite(x.monthly_amount)?x.monthly_amount:0),0)); return r2c((data.tenCharges||[]).filter(x=>x.tenant_id===tid).reduce((s,x)=>s+Number(x.monthly_amount||0),0)); };
+const chgSumOf=tid=>{ if(document.getElementById('cgList')&&mod&&mod.id==='locataires'&&idxTen===tid) return r2c(chgRows().reduce((s,x)=>s+chgAmt(x),0)); return r2c((data.tenCharges||[]).filter(x=>x.tenant_id===tid).reduce((s,x)=>s+chgAmt(x),0)); };
 const r2c=v=>Math.round(v*100)/100;
 function idxFigDraw(){ const box=document.getElementById('idxFig'); if(!box) return;
  const rent=moneyParse(($('finRent')||{}).value), ch=chgSumOf(idxTen), last=idxTen?(data.rentIdx||[]).filter(x=>x.tenant_id===idxTen).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]:null;
@@ -2420,7 +2420,9 @@ function finErr(){
 }
 const finRow=()=>$('finX')||$('finLease')?finVals():{};
 /* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
-const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Entretien Micro-Station','Nettoyage Communs','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Décompteur','Provision Eau'];
+/* « Nettoyage Communs (Locataire) » : le locataire nettoie lui-même les communs ; le montant (saisi en positif) est déduit du loyer */
+const CHG_DED='Nettoyage Communs (Locataire)', chgAmt=x=>{ const v=Number(x&&x.monthly_amount); return Number.isFinite(v)?(x.charge_type===CHG_DED?-v:v):0; };
+const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Entretien Micro-Station','Nettoyage Communs','Nettoyage Communs (Locataire)','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Décompteur','Provision Eau'];
 let chargesOrig=[], chgNA=false;
 const agName=x=>x?[upName(x.name),capName(x.first_name)].filter(Boolean).join(' '):'';
 const agSort=(a,b)=>cmpTxt(a.name,b.name)||cmpTxt(a.first_name||'',b.first_name||'');
@@ -2480,12 +2482,12 @@ async function loadCharges(){ try{ data.charges=ok(await sb.from('unit_charge').
 const CHG_SRC={locataires:['tenant_charge','tenant_id','tenCharges'],candidats:['tenant_candidate_charge','candidate_id','candCharges']};
 const chgSrc=()=>CHG_SRC[mod&&mod.id]||['unit_charge','unit_id','charges'];
 const chargesOf=id=>{ const [,fk,key]=chgSrc(); return (data[key]||[]).filter(x=>x[fk]===id).sort((a,b)=>CHARGE_TYPES.indexOf(a.charge_type)-CHARGE_TYPES.indexOf(b.charge_type)); };
-const chgRowHtml=x=>'<div class="cg" data-type="'+esc(x.charge_type)+'"'+(x.id?' data-chg="'+esc(x.id)+'"':'')+'><span class="l">'+esc(x.charge_type)+'</span><div class="amt"><input inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Montant mensuel : '+esc(x.charge_type)+'" value="'+esc(moneyIn(x.monthly_amount))+'"></div><button type="button" class="del cgDel" aria-label="Retirer '+esc(x.charge_type)+'">Retirer</button></div>';
+const chgRowHtml=x=>'<div class="cg" data-type="'+esc(x.charge_type)+'"'+(x.id?' data-chg="'+esc(x.id)+'"':'')+'><span class="l">'+esc(x.charge_type)+(x.charge_type===CHG_DED?'<span class="s"> déduit du loyer</span>':'')+'</span><div class="amt"><input inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Montant mensuel : '+esc(x.charge_type)+'" value="'+esc(moneyIn(x.monthly_amount))+'"></div><button type="button" class="del cgDel" aria-label="Retirer '+esc(x.charge_type)+'">Retirer</button></div>';
 const chgRows=()=>[...document.querySelectorAll('#cgList .cg')].map(el=>({id:el.dataset.chg||null, charge_type:el.dataset.type, monthly_amount:moneyParse(el.querySelector('input').value)}));
 const chgRow=()=>$('cgList')?{charges_not_applicable:chgNA&&!chgRows().length}:{};
-function chgTotal(){ const t=chgRows().reduce((a,x)=>a+(x.monthly_amount>0?x.monthly_amount:0),0); if($('finChg')) $('finChg').value=chgRows().length?moneyIn(Math.round(t*100)/100):''; totCalc(); }
+function chgTotal(){ const t=Math.round(chgRows().reduce((a,x)=>a+(x.monthly_amount>0?chgAmt(x):0),0)*100)/100; if($('finChg')){ $('finChg').value=chgRows().length?(t<0?'− '+moneyIn(-t):moneyIn(t)):''; $('finChg').dataset.v=chgRows().length?t:0; } totCalc(); }
 /* Total Loyer = Montant Loyer + Montant Charges */
-function totCalc(){ const T=$('finTotal'); if(!T) return; const r=moneyParse($('finRent').value), c=moneyParse($('finChg').value||'0'); T.value=Number.isFinite(r)&&r>0?moneyIn(Math.round((r+(Number.isFinite(c)?c:0))*100)/100):''; }
+function totCalc(){ const T=$('finTotal'); if(!T) return; const r=moneyParse($('finRent').value), c=Number($('finChg').dataset.v||0); T.value=Number.isFinite(r)&&r>0?moneyIn(Math.round((r+(Number.isFinite(c)?c:0))*100)/100):''; }
 function chgDraw(){ const n=chgRows().length; if(n) chgNA=false; $('cgNA').hidden=!chgNA; $('cgNone').hidden=!!n||chgNA; chgTotal(); }
 function renderCharges(r){
  chargesOrig=r?chargesOf(r.id):[]; chgNA=!!(r&&r.charges_not_applicable);
@@ -3505,7 +3507,7 @@ function leaseData(){
  const v=finVals(), uid=$('f_unit_id')?$('f_unit_id').value:'', u=(data.unites||[]).find(x=>x.id===uid)||{}, b=(data.immeubles||[]).find(x=>x.id===u.building_id)||{}, E=data.entites||[];
  const ent=E.find(x=>x.id===b.legal_entity_id)||{}, depEnt=E.find(x=>x.id===u.deposit_account_entity_id)||null, phys=e=>/physique/i.test((e&&e.legal_form)||'');
  const rentIban=rentIbanOf($('finAcc')?{rent_account_id:$('finAcc').value}:u,ent);
- const ch=$('cgList')?chgRows().reduce((s,x)=>s+(Number.isFinite(x.monthly_amount)?x.monthly_amount:0),0):0;
+ const ch=$('cgList')?chgRows().reduce((s,x)=>s+chgAmt(x),0):0;
  const box=u.unit_number||'', addr=[b.street,[b.street_number,box].filter(Boolean).join('/')].filter(Boolean).join(', ')+(b.postal_code||b.city?' à '+[b.postal_code,b.city].filter(Boolean).join(' '):'');
  const entAddrLine=[[ent.street,[ent.street_number,ent.box].filter(Boolean).join('/')].filter(Boolean).join(' '),[ent.postal_code,ent.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
  return {v,u,b,ent,depEnt,rentIban,ch:r2(ch),addr,box,persons:$('cpList')?cpRows():[],entAddrLine,phys:phys(ent),
@@ -3537,9 +3539,11 @@ async function leaseLong(L){
   meters:()=>ms.length?[{r:[['Les parties relèveront contradictoirement les compteurs individuels avant l’occupation des lieux par le preneur. Les compteurs portent les numéros et codes suivants :']]},
     ...ms.map(x=>({b:1,r:[[x.meter_type+' : n° '],V(x.meter_number||lgM('numéro de compteur'),0),...(x.ean?[[' – code EAN '],V(x.ean,0)]:[])]}))]
    :[{r:u.meters_not_applicable?[['Il n’existe pas de compteurs individuels.']]:[['Compteurs individuels : '],V(lgM('numéros des compteurs'))]}],
-  charges:()=>{ const cs=($('cgList')?chgRows():[]).filter(x=>x.charge_type); if(!(L.ch>0)) return [{r:[['Aucune charge n’est réclamée en plus du loyer.']]}];
-   return [{r:[['Outre le loyer, le preneur paie chaque mois les charges suivantes :']]},...cs.map(x=>({b:1,r:[[x.charge_type+' : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):lgM('montant de la charge'),0)]})),
-    {r:[['soit un total de '],V(lgEur(L.ch)),[' de charges par mois, et un loyer charges comprises de '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]; },
+  charges:()=>{ const all=($('cgList')?chgRows():[]).filter(x=>x.charge_type), cs=all.filter(x=>x.charge_type!==CHG_DED), dd=all.filter(x=>x.charge_type===CHG_DED);
+   const ded=dd.map(x=>({r:[['Le preneur assure lui-même le nettoyage des parties communes : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):lgM('montant de la déduction'),0),[' par mois sont déduits du loyer.']]}));
+   if(!cs.length) return ded.length?[...ded,{r:[['Aucune autre charge n’est réclamée ; le loyer à payer s’élève donc à '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]:[{r:[['Aucune charge n’est réclamée en plus du loyer.']]}];
+   return [...ded,{r:[['Outre le loyer, le preneur paie chaque mois les charges suivantes :']]},...cs.map(x=>({b:1,r:[[x.charge_type+' : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):lgM('montant de la charge'),0)]})),
+    {r:[['soit un total de '],V(lgEur(r2(cs.reduce((s,x)=>s+chgAmt(x),0)))),[' de charges par mois, et un loyer charges comprises'+(ded.length?' (déduction du nettoyage incluse)':'')+' de '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]; },
   deposit:()=>{ if(!dep) return [{n:1,r:[['Aucune garantie locative n’est demandée pour le présent bail.']]}];
    const mo=rent>0?Math.round(v.deposit_amount/rent):0;
    return [{n:1,r:[['En vue d’assurer le respect de ses obligations, le bailleur et le preneur conviennent que le preneur constitue une garantie locative de '],...(mo>0?[V((NUM_W[mo]||String(mo))+'\u00a0mois'),[' de loyer, soit la somme de ']]:[]),V(lgEur(v.deposit_amount)),['. Sans constitution de cette garantie préalable, le preneur ne pourra entrer dans les lieux.']]},
