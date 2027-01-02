@@ -105,7 +105,7 @@ tr.sub{cursor:default}tr.sub:hover{background:none}td.subc{background:var(--soft
 .ub:hover{border-color:var(--sky);background:var(--soft)}.ub:hover::after{opacity:1}
 .ub[aria-expanded=true]{border-color:var(--sky);background:var(--soft)}.ub[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
 #rows[data-m=immeubles] .nb{height:48px;min-height:48px;padding:4px 12px;width:190px;justify-content:space-between}
-#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ds{background:#e5e7eb;border-color:#b8bec7;color:#374151}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows .nb.nb-new{background:#fff;border-color:#c9d1db;color:#1f2937}#rows .nb.nb-ye{background:#fdf3c4;border-color:#e3c65a;color:#713f12}#rows .nb.nb-ko{background:#fbdcdc;border-color:#e89a9a;color:#7f1d1d}.okc.or{background:#ea580c}.candc{display:inline-flex;align-items:center;gap:8px}.impe{font-size:22px;line-height:1}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rows[data-m=locataires] .nb,#rows[data-m=candidats] .nb{width:240px;justify-content:space-between}#rows .nb.nb-ds{background:#e5e7eb;border-color:#b8bec7;color:#374151}#rows .nb.nb-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#rows .nb.nb-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#rows .nb.nb-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}#rows .nb.nb-new{background:#fff;border-color:#c9d1db;color:#1f2937}#rows .nb.nb-ye{background:#fdf3c4;border-color:#e3c65a;color:#713f12}.nb-bl{background:#e6e0fb;border-color:#a594e6;color:#3b2a86}#rows .nb.nb-ko{background:#fbdcdc;border-color:#e89a9a;color:#7f1d1d}.okc.or{background:#ea580c}.candc{display:inline-flex;align-items:center;gap:8px}.impe{font-size:22px;line-height:1}#rows[data-m=locataires] .nb .t,#rows[data-m=candidats] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=entites] .nb{width:180px;justify-content:space-between}#rows[data-m=entites] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #rows[data-m=immeubles] .nb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
@@ -659,11 +659,11 @@ const ipuOf=r=>{const b=bldOf(r.building_id), n=String(r.unit_number||'').trim()
 const entName=id=>((data.entites||[]).find(e=>e.id===id)||{}).name||'';
 /* ---------- Modules: add a new table here ---------- */
 /* couleur du bouton candidat selon le statut, pastille selon l'impression */
-const CAND_CLS={'Nouveau':'nb-new','Visite planifiée':'nb-in','Dossier en cours':'nb-rn','Dossier reçu':'nb-ye','Accepté':'nb-ok','Refusé':'nb-ko','Désisté':'nb-ds'};
+const CAND_CLS={'Nouveau':'nb-new','Visite planifiée':'nb-in','Dossier en cours':'nb-rn','Dossier reçu':'nb-ye','Bail envoyé':'nb-bl','Accepté':'nb-ok','Refusé':'nb-ko','Désisté':'nb-ds'};
 const IMPRESSIONS=['Vert','Orange','Rouge'];
 const IMP_EMO={Vert:'😊',Orange:'😐',Rouge:'😞'}, IMP_TXT={Vert:'bonne',Orange:'mitigée',Rouge:'mauvaise'};
 const impDot=v=>IMP_EMO[v]?'<span class="impe" role="img" title="Impression '+IMP_TXT[v]+'" aria-label="Impression '+IMP_TXT[v]+'">'+IMP_EMO[v]+'</span>':'';
-const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en cours','Dossier reçu','Accepté','Refusé','Désisté']; /* Désisté : le candidat a changé d’avis ou trouvé un autre logement */
+const CAND_STATUS=['Nouveau','Visite planifiée','Dossier en cours','Dossier reçu','Bail envoyé','Accepté','Refusé','Désisté']; /* Bail envoyé : posé quand le brouillon du bail est créé. Désisté : le candidat a changé d’avis ou trouvé un autre logement */
 const CAND_ARCH=st=>st==='Refusé'||st==='Désisté';
 // plusieurs personnes (physiques ou morales) possibles à tous les statuts de la candidature
 const candEarly=()=>false;
@@ -4089,7 +4089,8 @@ async function lgMail(){ const bt=$('lgBMail'), bl=bt.textContent; $('lgBE').tex
   for(const f of big){ bt.textContent='Pièce jointe : '+f.name+'…'; await msAttachBig(tok,d.id,f); }
   const w=d.webLink?window.open(d.webLink,'_blank'):null;
   /* bloc « Baux Envoyés » du Dashboard : date du brouillon du bail d'une candidature */
-  if(cardMod&&cardMod.id==='candidats'&&cur&&cur.id){ const at=new Date().toISOString(); try{ ok(await sb.from('tenant_candidate').update({lease_sent_at:at}).eq('id',cur.id)); cur.lease_sent_at=at; const rr=(data.candidats||[]).find(x=>x.id===cur.id); if(rr) rr.lease_sent_at=at; }catch(er){ console.warn('lease_sent_at',er); } }
+  if(cardMod&&cardMod.id==='candidats'&&cur&&cur.id){ const at=new Date().toISOString(); const up={lease_sent_at:at}, early=['Nouveau','Visite planifiée','Dossier en cours','Dossier reçu'].includes(cur.status); if(early) up.status='Bail envoyé';
+   try{ ok(await sb.from('tenant_candidate').update(up).eq('id',cur.id)); Object.assign(cur,up); const rr=(data.candidats||[]).find(x=>x.id===cur.id); if(rr) Object.assign(rr,up); if(early&&$('f_status')) $('f_status').value='Bail envoyé'; }catch(er){ console.warn('lease_sent_at',er); } }
   $('lgBOk').hidden=false; $('lgBOk').innerHTML='Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+(noPeb?', sans certificat PEB : aucun PDF enregistré dans la fiche de l’unité':'')+'). Relisez-le puis cliquez « Envoyer » dans Outlook.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); }
  catch(err){ const c=err&&err.errorCode; $('lgBE').textContent=c==='user_cancelled'?'Connexion à Microsoft annulée.':c==='popup_window_error'?'Le navigateur a bloqué la fenêtre de connexion Microsoft : autorisez les fenêtres pour ce site puis réessayez.':'Impossible de créer le brouillon : '+(err&&err.message||err); }
  finally{ bt.disabled=false; bt.textContent=bl; } }
