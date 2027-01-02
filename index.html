@@ -3544,10 +3544,11 @@ async function leaseLong(L){
     ...ms.map(x=>({b:1,r:[[x.meter_type+' : n° '],V(x.meter_number||lgM('numéro de compteur'),0),...(x.ean?[[' – code EAN '],V(x.ean,0)]:[])]}))]
    :[{r:u.meters_not_applicable?[['Il n’existe pas de compteurs individuels.']]:[['Compteurs individuels : '],V(lgM('numéros des compteurs'))]}],
   charges:()=>{ const all=($('cgList')?chgRows():[]).filter(x=>x.charge_type), cs=all.filter(x=>x.charge_type!==CHG_DED&&!CHG_ROT(x)), dd=all.filter(x=>x.charge_type===CHG_DED);
-   const rot=all.some(CHG_ROT)&&['Bail Longue Durée (9 Ans)','Bail Courte Durée (1 An)'].includes(v.lease_type)?[{r:[['Le nettoyage des communs est organisé par les locataires à tour de rôle, suivant le tableau.']]}]:[];
+   /* Nettoyage Communs à 0 € : ligne de la liste des charges ; baux 1 an et 9 ans : avec l'explication du nettoyage à tour de rôle */
+   const rot=all.some(CHG_ROT)?[['Bail Longue Durée (9 Ans)','Bail Courte Durée (1 An)'].includes(v.lease_type)?{b:1,r:[['Entretien des communs : '+lgEur(0)+' car le nettoyage des communs est organisé par les locataires à tour de rôle, suivant le tableau']]}:{b:1,r:[['Nettoyage Communs : '],V(lgEur(0),0)]}]:[];
    const ded=dd.map(x=>({r:[['Le preneur assure lui-même le nettoyage des parties communes : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):lgM('montant de la déduction'),0),[' par mois sont déduits du loyer.']]}));
-   if(!cs.length) return [...rot,...(ded.length?[...ded,{r:[['Aucune autre charge n’est réclamée ; le loyer à payer s’élève donc à '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]:[{r:[['Aucune charge n’est réclamée en plus du loyer.']]}])];
-   return [...rot,...ded,{r:[['Outre le loyer, le preneur paie chaque mois les charges suivantes :']]},...cs.map(x=>({b:1,r:[[x.charge_type+' : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):lgM('montant de la charge'),0)]})),
+   if(!cs.length&&!rot.length) return [...(ded.length?[...ded,{r:[['Aucune autre charge n’est réclamée ; le loyer à payer s’élève donc à '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]:[{r:[['Aucune charge n’est réclamée en plus du loyer.']]}])];
+   return [...ded,{r:[['Outre le loyer, le preneur paie chaque mois les charges suivantes :']]},...rot,...cs.map(x=>({b:1,r:[[x.charge_type+' : '],V(Number.isFinite(x.monthly_amount)?lgEur(x.monthly_amount):lgM('montant de la charge'),0)]})),
     {r:[['soit un total de '],V(lgEur(r2(cs.reduce((s,x)=>s+chgAmt(x),0)))),[' de charges par mois, et un loyer charges comprises'+(ded.length?' (déduction du nettoyage incluse)':'')+' de '],V(lgEur(r2((rent||0)+L.ch))),[' par mois.']]}]; },
   deposit:()=>{ if(!dep) return [{n:1,r:[['Aucune garantie locative n’est demandée pour le présent bail.']]}];
    const mo=rent>0?Math.round(v.deposit_amount/rent):0;
