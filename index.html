@@ -256,7 +256,7 @@ main.band{padding-bottom:96px}
 .hidx{margin-top:32px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.hidx summary{cursor:pointer;font:600 16px Outfit,sans-serif}.hiF{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}.hiF label{display:grid;gap:4px;font-size:14px}.hiF input{width:150px}.hiSync{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.hiSync .dsub{margin:0}.hiL ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}.hiL li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:14px}
 .tbX:has(.tbM:not([hidden])){z-index:60}.tbX{position:absolute;top:calc(50% - 16px);right:var(--tbR,110px);z-index:2}#v-tab .dblk>.blkh{position:relative}.tbX>.pri{min-height:0;height:32px;padding:0 14px;font-size:13.5px;border-radius:7px;margin:0}.tbM{position:fixed;right:auto;top:0;z-index:30;background:var(--bg,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;display:grid;gap:4px;min-width:190px}.tbM[hidden]{display:none}.tbM button{justify-content:flex-start;text-align:left;margin:0;min-height:36px;border:0;background:none}.tbM button:hover{background:light-dark(#f1f5f9,#1f2937)}
 #v-tab .blkt{flex:1;min-width:0}#v-tab .blkt>span:first-child{display:flex;align-items:center;gap:12px;min-width:0}.mtT td.mtU{font-weight:600}.mtT tr.mtG td{border-top:2px solid var(--line)}.mtT .mtE{font-variant-numeric:tabular-nums;white-space:nowrap}.mtT tbody tr td{background:light-dark(#fff,var(--bg,#111827))}.mtT tbody tr.mtZ td{background:light-dark(#e9edf2,#243042)}.tbF{margin:0 0 14px}.tbF input,.tbF select{min-width:200px}#ocBlk .tbF select{min-width:120px}
-#v-tab .mtT th,#v-tab .mtT td{white-space:nowrap;padding-left:8px;padding-right:8px}#v-tab .mtT td{font-size:13.5px}#v-tab .dblk{overflow-x:auto}#v-accueil .hblk{margin-top:16px}#v-accueil .tiles+.hblk{margin-top:28px}#cpBlk .tbF label{flex:0 1 340px}.pbR{display:inline-block;box-sizing:border-box;min-width:118px;text-align:center;padding:0 10px;border-radius:999px;border:2px solid transparent;font:600 11.5px/1.5 Inter,sans-serif}.pbR-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}.pbR-no{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d}.pbR-na{background:#e5e7eb;border-color:#c4c8cf;color:#374151}#cbBlk .cbH{margin:18px 0 6px;font-size:15px;color:#1d4ed8}#cpBlk .tbF label{flex:0 1 340px}
+#v-tab .mtT th,#v-tab .mtT td{white-space:nowrap;padding-left:8px;padding-right:8px}#v-tab .mtT td{font-size:13.5px}#v-tab .dblk{overflow-x:auto}#v-accueil .hblk{margin-top:16px}#v-accueil .tiles+.hblk{margin-top:28px}#cpBlk .tbF label{flex:0 1 340px}.rcF{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 4px}.rcF .f{margin:0}.rcF label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rcF input.rcLife{background:#eef1f4;color:#374151}@media(max-width:640px){.rcF{grid-template-columns:1fr}}.pbR{display:inline-block;box-sizing:border-box;min-width:118px;text-align:center;padding:0 10px;border-radius:999px;border:2px solid transparent;font:600 11.5px/1.5 Inter,sans-serif}.pbR-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}.pbR-no{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d}.pbR-na{background:#e5e7eb;border-color:#c4c8cf;color:#374151}#cbBlk .cbH{margin:18px 0 6px;font-size:15px;color:#1d4ed8}#cpBlk .tbF label{flex:0 1 340px}
 #ulRows .ust{display:inline-block;box-sizing:border-box;min-width:128px;text-align:center;padding:0 10px;border:2px solid transparent;border-radius:999px;font:600 11.5px/1.5 Inter,sans-serif;white-space:nowrap}#ulRows .ust-ok{background:#d7f0e1;border-color:#7cc39a;color:#14532d}#ulRows .ust-rn{background:#fde4cc;border-color:#f0a868;color:#7c2d12}#ulRows .ust-lb{background:#fbd9d9;border-color:#e89a9a;color:#7f1d1d}#ulRows .ust-in{background:#d6eaf7;border-color:#8fb8d6;color:#1e3a8a}
 .tbF{flex-wrap:nowrap}.tbF label{flex:1 1 0;min-width:0}.tbF label select,.tbF label input{width:100%;min-width:0}.tbF .lnk{flex:0 0 auto;white-space:nowrap}
 @media (max-width:700px){.tbF{flex-wrap:wrap}.tbF label{flex-basis:45%}}.tbF .lnk{align-self:center;margin-top:20px}.mtT .mtNo{color:var(--mut,#55606e);font-style:italic}
@@ -609,7 +609,10 @@ const leaseEnd=(iso,t)=>{ const L=LEASE_LEN[t]; if(!iso||!L) return null; const 
 const BAIL_COLS=['no_deposit','lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_amount','rent_amount'];
 const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_bank','deposit_iban','deposit_amount','rent_amount','rent_reference','rent_account_id'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
-const DOCS_EE=UNIT_DOCS.filter(d=>d.k!=='peb');  /* bloc Documents Énergie et Eau ; le certificat PEB a son propre bloc PEB */
+const DOCS_EE=UNIT_DOCS.filter(d=>d.k!=='peb');
+/* Réceptions : numéro de rapport, établi le, validité maximale (à vie pour l’eau et le gaz, 25 ans pour l’électricité) */
+const RC_LIFE={water:true,gas:true}, RC_YEARS={electricity:25};
+const RC_COLS=['gas','electricity','water'].flatMap(k=>[k+'_report_number',k+'_date',...(RC_LIFE[k]?[]:[k+'_valid_until'])]);  /* bloc Documents Énergie et Eau ; le certificat PEB a son propre bloc PEB */
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
 const cmpTxt=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{sensitivity:'base',numeric:true});
 // units: "Commun" first, then natural order of the unit number (1, 2, 10, Rez)
@@ -1655,7 +1658,7 @@ const MODULES=[
    {k:'immoweb_ref',l:'N° Annonce Immoweb',max:20,opt:1,im:'numeric',hint:'Facultatif. Sert à choisir cette unité automatiquement quand on importe un e-mail Immoweb ; rempli tout seul à l’enregistrement d’une candidature Immoweb.'},
    {k:'status_override',l:'Statut',select:['Inactif'],empty:()=>{ const s=cur?unitStatus({...cur,status_override:null}):''; return 'Automatique'+(s?' : '+s:''); },opt:1,hint:'Loué / A Louer (Renon) / A Louer (Libre) : calculé d’après les locataires. Choisissez Inactif pour une unité hors location.'}],
   validate:v=>({...unitDup(v),...roomErr(),...meterErr(),...finErr(),...docErr()}), vdep:['building_id','unit_number'],
-  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...FIN_COLS,'docs_not_applicable','charges_not_applicable','meters_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...meterNaRow()}), render:r=>{$('extra').innerHTML='<section class="blk blkg" id="pebX"><h3 class="blkh">PEB</h3></section><section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section><section class="blk" id="planX"><h3 class="blkh">Plans</h3><div id="planB"></div></section>'; renderRooms(r); renderMeters(r); renderFin(r); pebBlock(); renderDocs(r); planUnit=r?.id||null; planN=0; planLoad(); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
+  more:[...UNIT_DOCS.flatMap(d=>[d.k+'_file',d.k+'_file_name']),...RC_COLS,...FIN_COLS,'docs_not_applicable','charges_not_applicable','meters_not_applicable'], extra:{row:()=>({...finRow(),...docRow(),...meterNaRow()}), render:r=>{$('extra').innerHTML='<section class="blk blkg" id="pebX"><h3 class="blkh">PEB</h3></section><section class="blk" id="roomsX"></section><section class="blk" id="metersX"></section><section class="blk blkg" id="finX"></section><section class="blk" id="docsX"></section><section class="blk" id="planX"><h3 class="blkh">Plans</h3><div id="planB"></div></section>'; renderRooms(r); renderMeters(r); renderFin(r); pebBlock(); renderDocs(r); planUnit=r?.id||null; planN=0; planLoad(); communHide(); $('f_unit_type')?.addEventListener('change',communHide);}, after:async id=>{await saveRooms(id); await saveMeters(id); await saveDocs(id);}}, onDelete:dropDocs,
   cols:[['IP-U',r=>nb(r,r.unit_code),'nowrap'],['IP-I',r=>{const b=bldOf(r.building_id);return b?esc(b.building_code)+'<div class="s">'+esc(addr(b))+'</div>':'';}],['Numéro',r=>esc(r.unit_number),'nowrap'],['Type',r=>esc(r.unit_type)],['PEB',r=>r.peb?'<span class="pill">'+esc(r.peb)+'</span>':''],['Composition',r=>roomsOf(r.id).map(x=>esc(x.room_type)+(x.quantity>1?' ×'+x.quantity:'')).join(', ')],['Compteurs',r=>metersOf(r.id).map(x=>esc(x.meter_type+(x.company?' ('+x.company+')':''))).join(', ')],['Documents',r=>docsOf(r).map(d=>esc(d.short)).join(', ')]],
   keys:['unit_code','unit_number','unit_type','peb',r=>(bldOf(r.building_id)||{}).building_code],
   figs:rs=>[[rs.filter(r=>r.unit_type!=='Commun').length,'unités (hors communs)'],[new Set(rs.map(r=>r.building_id)).size,'immeubles concernés'],...UNIT_TYPES.map(t=>[rs.filter(r=>r.unit_type===t).length,t.toLowerCase()+'s']).filter(x=>x[0])]},
@@ -2494,7 +2497,10 @@ async function saveCharges(id){
 /* ---------- Documents PDF d'une unité (certificat PEB, réceptions gaz / électricité / eau) ---------- */
 const DOC_BUCKET='peb-certificates', DOC_MAX=10*1024*1024;
 const docState={}; let docNA=false;
-const docRow=()=>$('docList')?{docs_not_applicable:docNA&&!DOCS_EE.some(d=>docState[d.k].on)}:{};
+const docRow=()=>{ if(!$('docList')) return {}; const o={docs_not_applicable:docNA&&!DOCS_EE.some(d=>docState[d.k].on)};
+ for(const d of DOCS_EE){ const st=docState[d.k], keep=st&&st.on&&docHas(st), rc=st&&st.rc||{};
+  o[d.k+'_report_number']=keep&&rc.n.trim()||null; o[d.k+'_date']=keep&&dateIso(rc.d)||null; if(!RC_LIFE[d.k]) o[d.k+'_valid_until']=keep&&dateIso(rc.v)||null; }
+ return o; };
 const docsOf=u=>UNIT_DOCS.filter(d=>u[d.k+'_file']);
 /* blocs documents de l'immeuble (Notaire, Architecte et Coordination Sécurité, Pompier, Environnement Technique, Expertise, Géomètre Cadastre, Permis Commune, Police) : un ou plusieurs fichiers (PDF ou photo), enregistrés dès le dépôt */
 const BLD_DOCS={not:{table:'building_notary_doc',pre:'notaire',l:'Documents du notaire',t:'Notaire'},arc:{table:'building_architect_doc',pre:'architecte',l:'Documents de l’architecte et de la coordination sécurité',t:'Architecte et Coordination Sécurité',none:'architect_none'},fir:{table:'building_fire_doc',pre:'pompier',l:'Documents des pompiers',t:'Pompier',none:'fire_none'},env:{table:'building_technical_doc',pre:'technique',l:'Documents de l’environnement technique',t:'Environnement Technique',none:'technical_none'},exp:{table:'building_expertise_doc',pre:'expertise',l:'Documents d’expertise',t:'Expertise',none:'expertise_none'},geo:{table:'building_surveyor_doc',pre:'geometre',l:'Documents du géomètre et du cadastre',t:'Géomètre Cadastre',none:'surveyor_none'},per:{table:'building_permit_doc',pre:'permis',l:'Documents du permis de la commune',t:'Permis Commune',none:'permit_none'},pol:{table:'building_police_doc',pre:'police',l:'Documents de la police',t:'Police',none:'police_none'}};
@@ -2541,7 +2547,7 @@ function pebBlock(){ const b=$('pebX'); if(!b) return;
 function pebNA(){ const na=$('f_peb')?.value==='NA'; for(const k of ['peb_date','peb_valid_until','peb_number']){ const el=$('f_'+k); if(el) el.closest('.f').hidden=na; } if($('pebDoc')) $('pebDoc').hidden=na; }
 function renderDocs(r){
  docNA=!!(r&&r.docs_not_applicable);
- for(const d of UNIT_DOCS){ const cur=r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null; docState[d.k]={new:null,drop:false,cur,on:!!cur||d.k==='peb'}; }
+ for(const d of UNIT_DOCS){ const cur=r&&r[d.k+'_file']?{path:r[d.k+'_file'],name:r[d.k+'_file_name']||d.k+'.pdf'}:null; docState[d.k]={new:null,drop:false,cur,on:!!cur||d.k==='peb',rc:{n:r&&r[d.k+'_report_number']||'',d:dateIn(r&&r[d.k+'_date']||''),v:dateIn(r&&r[d.k+'_valid_until']||'')}}; }
  $('docsX').innerHTML='<h3 class="blkh">Documents Énergie et Eau</h3><p class="s" id="docNone">Aucun document. Choisissez un document ou « Non Applicable » dans « + Ajouter un document ».</p><div class="pebf" id="docNA"><span class="fn">Non Applicable</span><span class="sp"></span><button type="button" class="del" id="docNAx">Retirer</button></div><div class="docs" id="docList"></div>'+
   '<div class="rmAddW"><button type="button" id="docAdd" aria-expanded="false" aria-controls="docPick">+ Ajouter un document</button><div id="docPick" class="pick" role="listbox" aria-label="Choisir un document" hidden></div></div><span class="e" id="docErr" role="alert"></span>';
  drawDocList(); if($('db_peb')){ drawDoc(UNIT_DOCS[0]); pebNA(); }
@@ -2572,7 +2578,8 @@ const docHas=st=>!!(st.new||(st.cur&&!st.drop));
 function docErr(){
  if(!$('docList')) return {};
  const miss=DOCS_EE.filter(d=>{ const st=docState[d.k]; return st&&st.on&&!docHas(st)&&!st.cur; });
- const err=miss.length?'Ajoutez le PDF de « '+miss[0].l+' » ou retirez-le de la liste.':'';
+ const bad=DOCS_EE.find(d=>{ const st=docState[d.k]; return st&&st.on&&docHas(st)&&((st.rc.d&&!dateIso(st.rc.d))||(!RC_LIFE[d.k]&&st.rc.v&&!dateIso(st.rc.v))); });
+ const err=miss.length?'Ajoutez le PDF de « '+miss[0].l+' » ou retirez-le de la liste.':bad?'« '+bad.l+' » : date invalide, utilisez JJ/MM/AAAA (ex. 15/03/2024).':'';
  $('docErr').textContent=err; return err?{__docs:err}:{};
 }
 function drawDoc(d){
@@ -2580,10 +2587,18 @@ function drawDoc(d){
  $('db_'+d.k).innerHTML=(has?'<div class="pebf"><span class="fn">'+esc(name)+'</span>'+(st.new?' <span class="s">(nouveau, envoyé à l’enregistrement)</span>':'')+
    '<span class="sp"></span>'+(!st.new?'<button type="button" id="'+id('dv')+'">Voir</button>':'')+'<button type="button" class="del" id="'+id('dr')+'">Retirer</button></div>':
    (st.drop?'<p class="s">Le document sera retiré à l’enregistrement. <button type="button" class="lnk" id="'+id('du')+'">Annuler</button></p>':''))+
+  (d.k!=='peb'&&has?'<div class="rcF"><div class="f"><label for="'+id('rn')+'">Numéro de Rapport</label><input id="'+id('rn')+'" placeholder="Facultatif" maxlength="60" autocomplete="off" value="'+esc(st.rc.n)+'"></div>'+
+   '<div class="f"><label for="'+id('rd')+'">Établi le</label><input id="'+id('rd')+'" placeholder="JJ/MM/AAAA" inputmode="numeric" autocomplete="off" value="'+esc(st.rc.d)+'"></div>'+
+   '<div class="f"><label for="'+id('rv')+'">Validité Maximale</label>'+(RC_LIFE[d.k]?'<input id="'+id('rv')+'" value="À vie" readonly tabindex="-1" class="rcLife">':'<input id="'+id('rv')+'" placeholder="JJ/MM/AAAA" inputmode="numeric" autocomplete="off" value="'+esc(st.rc.v)+'">')+'</div></div>':'')+
   '<label class="drop'+(has?' sm':'')+'" id="'+id('dz')+'" tabindex="0" aria-label="'+esc((has?'Remplacer : ':'Ajouter : ')+d.l)+'"><input type="file" id="'+id('di')+'" accept="application/pdf,.pdf" hidden>'+
   '<b>'+(has?'Remplacer le PDF':'Déposez le PDF ici')+'</b><span>ou cliquez pour le choisir (10 Mo maximum)</span></label>';
  const z=$(id('dz')), take=f=>{ if(!f) return; const err=!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'Seuls les fichiers PDF sont acceptés.':f.size>DOC_MAX?'Fichier trop lourd : 10 Mo maximum.':'';
-  $('de_'+d.k).textContent=err; if(err) return; st.new=f; st.drop=false; drawDoc(d); docErr(); blockStatusSoon(); if(d.k==='peb') pebFill(f); };
+  $('de_'+d.k).textContent=err; if(err) return; st.new=f; st.drop=false; drawDoc(d); docErr(); blockStatusSoon(); if(d.k==='peb') pebFill(f); else rcFill(d,f); };
+ if(d.k!=='peb'&&$(id('rn'))){ const dm=e=>{ const at=e.target.selectionStart===e.target.value.length; e.target.value=dateFmt(e.target.value.replace(/\D/g,'').slice(0,8)); if(at) e.target.setSelectionRange(e.target.value.length,e.target.value.length); };
+  $(id('rn')).addEventListener('input',e=>{ st.rc.n=e.target.value; });
+  $(id('rd')).addEventListener('input',e=>{ dm(e); const was=st.rc.d; st.rc.d=e.target.value; const y=RC_YEARS[d.k], iso=dateIso(st.rc.d);
+   if(y&&iso&&(!st.rc.v||(dateIso(was)&&st.rc.v===dateIn(addYears(dateIso(was),y))))){ st.rc.v=dateIn(addYears(iso,y)); $(id('rv')).value=st.rc.v; } docErr(); blockStatusSoon(); });
+  if(!RC_LIFE[d.k]) $(id('rv')).addEventListener('input',e=>{ dm(e); st.rc.v=e.target.value; docErr(); blockStatusSoon(); }); }
  $('dx_'+d.k).innerHTML=d.k!=='peb'&&!has&&!st.cur?'<button type="button" class="lnk" id="'+id('dk')+'" aria-label="Retirer '+esc(d.l)+' de la liste">Retirer de la liste</button>':'';
  if($(id('dk'))) $(id('dk')).addEventListener('click',()=>{ st.on=false; drawDocList(); docErr(); blockStatusSoon(); $('docAdd').focus(); });
  $(id('di')).addEventListener('change',e=>take(e.target.files[0]));
@@ -2660,6 +2675,20 @@ async function pebInfoOf(blob){
     const r=v&&iso(v.str.match(D)); if(r){ out.date=r; break; } } }
   return out; } finally { doc.destroy(); }
 }
+/* Lit un rapport de réception (gaz, électricité, eau) : numéro de rapport et date (nom normalisé AAAA.MM.JJ_ d’abord, sinon « Date du contrôle » / « Établi le ») */
+function rcParse(text,name){ const t=String(text||'').replace(/\s+/g,' '), out={num:null,date:null};
+ for(const re of [/Rapport\s*de\s*contr[ôo]le\s*n[°º]?\s*[:.]?\s*-?\s*([A-Z0-9][A-Z0-9\/.-]{3,24}[0-9])/i,/(?:N[°º]\s*(?:de\s*)?(?:rapport|PV)|Rapport\s*N[°º]|Num[ée]ro\s*de\s*rapport|PV\s*n[°º])\s*[.:]?\s*([A-Z0-9][A-Z0-9\/.-]{3,24}[0-9])/i]){
+  const m=t.match(re); if(m&&(m[1].match(/\d/g)||[]).length>=4){ out.num=m[1]; break; } }
+ const f=/^(\d{4})\.(\d{2})\.(\d{2})_/.exec(name||''); if(f) out.date=dateIso(f[3]+f[2]+f[1]);
+ if(!out.date) for(const re of [/Date\s*(?:du|de)\s*(?:contr[ôo]le|visite|la\s*visite)\s*[:.]?\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})\b/i,/[ÉE]tabli\s*le\s*[:.]?\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})\b/i,/Fait\s*(?:à\s*[^,]{1,30},?\s*)?le\s*[:.]?\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})\b/i]){
+  const m=t.match(re); if(m){ const y=m[3].length===2?'20'+m[3]:m[3]; const iso=dateIso(m[1].padStart(2,'0')+m[2].padStart(2,'0')+y); if(iso){ out.date=iso; break; } } }
+ return out; }
+async function rcFill(d,f){ const st=docState[d.k]; if(!st||st.new!==f) return;
+ try{ toast('Lecture du document « '+f.name+' »…'); const r=rcParse(await pdfTextQuick(f,3),f.name); if(st.new!==f) return; const got=[];
+  if(r.num&&!st.rc.n.trim()){ st.rc.n=r.num; got.push('numéro '+r.num); }
+  if(r.date&&!dateIso(st.rc.d)){ st.rc.d=dateIn(r.date); got.push('établi le '+st.rc.d); if(RC_YEARS[d.k]&&!st.rc.v){ st.rc.v=dateIn(addYears(r.date,RC_YEARS[d.k])); got.push('validité '+st.rc.v); } }
+  if(got.length){ drawDoc(d); docErr(); blockStatusSoon(); toast('Lu dans « '+d.l+' » : '+got.join(', ')); } else toast('« '+d.l+' » : numéro et date introuvables dans le document, complétez-les si besoin.'); }
+ catch(e){ console.warn('RC',e); } }
 async function pebFill(f){
  const el=$('f_peb_date'); if(!el) return;
  try{ const r=await pebInfoOf(f), got=[];
@@ -3383,7 +3412,7 @@ let psRen={};
 async function nmPrep(){ psRen={};
  if(typeof docState==='object'&&$('pebX')){ const uc=ipuOf({building_id:$('f_building_id')?.value,unit_number:$('f_unit_number')?.value})||ipuOf(cur||{});
   const UTY={peb:'CERTIFICAT_PEB',gas:'RAPPORT_CONTROLE_GAZ',electricity:'RAPPORT_CONTROLE_ELECTRIQUE',water:'RECEPTION_EAU'};
-  for(const d of UNIT_DOCS){ const st=docState[d.k]; if(!st||!st.new) continue; const NM=await nmFiles([st.new],{code:uc,type:UTY[d.k]||'',title:d.l+' – '+uc}); if(!NM) return false; st.nm=NM[0]; } }
+  for(const d of UNIT_DOCS){ const st=docState[d.k]; if(!st||!st.new) continue; const rd=st.rc&&dateIso(st.rc.d), NM=await nmFiles([st.new],{code:uc,type:UTY[d.k]||'',title:d.l+' – '+uc,guess:rd?()=>({date:rd.replace(/-/g,'.')}):null}); if(!NM) return false; st.nm=NM[0]; } }
  if(typeof docSt==='object'&&$('f_unit_id')) for(const d of TEN_DOCS){ const st=docSt[d.k]; if(!st||!st.new) continue; let nm=tenDocName(d,st.new);
   if(/^0000\.00\.00_/.test(nm)){ const r=await nmAsk([{name:st.new.name,rest:nm.slice(11)}],'Date du document : '+d.l); if(!r) return false; nm=r[0]; }
   st.nm=nm; }
