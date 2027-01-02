@@ -2915,13 +2915,12 @@ const hIdx=k=>{ const r=(data.healthIdx||[]).find(x=>String(x.month).slice(0,7)=
 const addYrs=(iso,n)=>{ const [y,m,d]=iso.split('-').map(Number), x=new Date(Date.UTC(y+n,m-1,d)); if(x.getUTCMonth()!==m-1) x.setUTCDate(0); return x.toISOString().slice(0,10); };
 const isoToday=()=>{ const d=new Date(); return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10); };
 const r2=v=>Math.round(v*100)/100;
-const IX_TEST_UNTIL='2027-01-31'; /* TEMPORAIRE pour les tests : affiche aussi les anniversaires de janvier 2027 */
 const PEB_PCT={D:.75,E:.5,F:0,G:0};
 async function loadIdx(){ try{ data.healthIdx=ok(await sb.from('health_index').select('month,value').order('month')); }catch(e){ data.healthIdx=[]; }
  try{ data.rentIdx=ok(await sb.from('rent_indexation').select('*')); }catch(e){ data.rentIdx=[]; } }
-/* dernière date anniversaire de l'entrée (passée ou dans les 45 jours) pas encore validée */
+/* dernière date anniversaire de l'entrée atteinte (aujourd'hui ou passée) pas encore validée */
 function ixDue(t){ if(!t.move_in_date||!(Number(t.rent_amount)>0)||t.lease_type==='Non Applicable'||t.exit_report_file) return null;
- const td0=isoToday(), lim=IX_TEST_UNTIL>td0?IX_TEST_UNTIL:td0; let a=null;
+ const lim=isoToday(); let a=null;
  for(let n=1;n<100;n++){ const x=addYrs(t.move_in_date,n); if(x>lim) break; a=x; }
  if(!a||(data.rentIdx||[]).some(r=>r.tenant_id===t.id&&r.anniversary===a)) return null; return a; }
 const ixPrev=t=>{ const v=(data.rentIdx||[]).filter(r=>r.tenant_id===t.id).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]; return v?Number(v.new_rent):Number(t.rent_amount); };
