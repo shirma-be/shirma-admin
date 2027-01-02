@@ -1319,6 +1319,10 @@ let docSt={}, naSt={}, renonOrig=null, idxOrig=null, idxRedOrig=null, idxTen=nul
 /* charges mensuelles du locataire : celles du formulaire s'il est ouvert, sinon celles enregistrées */
 const chgSumOf=tid=>{ if(document.getElementById('cgList')&&mod&&mod.id==='locataires'&&idxTen===tid) return r2c(chgRows().reduce((s,x)=>s+chgAmt(x),0)); return r2c((data.tenCharges||[]).filter(x=>x.tenant_id===tid).reduce((s,x)=>s+chgAmt(x),0)); };
 const r2c=v=>Math.round(v*100)/100;
+/* charges d'un locataire séparées : total des charges payées (gross) et nettoyage déduit du loyer (ded, montant positif) */
+const chgPartsOf=tid=>{ const l=(document.getElementById('cgList')&&mod&&mod.id==='locataires'&&idxTen===tid?chgRows():(data.tenCharges||[]).filter(x=>x.tenant_id===tid)).filter(x=>x.charge_type);
+ return {gross:r2c(l.filter(x=>x.charge_type!==CHG_DED).reduce((s,x)=>s+chgAmt(x),0)), ded:r2c(l.filter(x=>x.charge_type===CHG_DED).reduce((s,x)=>s+Math.abs(Number(x.monthly_amount)||0),0))}; };
+const chgPartsC=c=>c.chParts||{gross:Math.max(0,c.charges||0),ded:0};
 function idxFigDraw(){ const box=document.getElementById('idxFig'); if(!box) return;
  const rent=moneyParse(($('finRent')||{}).value), ch=chgSumOf(idxTen), last=idxTen?(data.rentIdx||[]).filter(x=>x.tenant_id===idxTen).sort((a,b)=>b.anniversary.localeCompare(a.anniversary))[0]:null;
  const m=v=>v==null||!Number.isFinite(Number(v))?'':moneyIn(v), cell=(l,v,t)=>'<div class="f"><label title="'+esc(t||l)+'">'+esc(l)+'</label><div class="amt"><input readonly tabindex="-1" value="'+esc(m(v))+'" placeholder="—"></div></div>';
@@ -2931,7 +2935,7 @@ const ixPrev=t=>{ const v=(data.rentIdx||[]).filter(r=>r.tenant_id===t.id).sort(
 function ixCalc(t,a,type,red){
  const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, sign=t.lease_signed_date||t.move_in_date, out={a,notes:[],missing:[]};
  /* pas d'indexation cette année : le loyer reste inchangé, sans indices ni courrier */
- if(type===IDX_NONE){ const prev=ixPrev(t); Object.assign(out,{none:true,charges:chgSumOf(t.id),base:Number(t.rent_amount),prev,indexed:prev,reduction:null,newRent:prev,diff:0}); out.notes.push('Pas d’indexation cette année : le loyer reste inchangé et aucun courrier n’est préparé.'); return out; }
+ if(type===IDX_NONE){ const prev=ixPrev(t); Object.assign(out,{none:true,charges:chgSumOf(t.id),chParts:chgPartsOf(t.id),base:Number(t.rent_amount),prev,indexed:prev,reduction:null,newRent:prev,diff:0}); out.notes.push('Pas d’indexation cette année : le loyer reste inchangé et aucun courrier n’est préparé.'); return out; }
  if(!t.lease_signed_date) out.notes.push('Date de signature du bail inconnue : la date d’entrée est utilisée pour l’indice de départ.');
  let base=Number(t.rent_amount), bm=prevYm(sign), nm=prevYm(a), fixed=null;
  const peb=String(u.peb||'').toUpperCase().charAt(0), pct=sign<'2022-11-01'&&!['A','B','C'].includes(peb)?(peb in PEB_PCT?PEB_PCT[peb]:0):null;
@@ -2943,7 +2947,7 @@ function ixCalc(t,a,type,red){
  const ib=hIdx(bm), inew=hIdx(nm); if(ib==null) out.missing.push(bm); if(inew==null) out.missing.push(nm);
  out.missing=[...new Set(out.missing)]; if(out.missing.length) return out;
  const prev=ixPrev(t), fl=v=>Math.floor(v+1e-9), indexed=fl(fixed!=null?fixed:base*inew/ib), redu=type===IDX_RED&&Number.isFinite(red)?red:0, nr=fl(indexed-redu);
- Object.assign(out,{charges:chgSumOf(t.id),base,bm,ib,nm,inew,prev,indexed,reduction:type===IDX_RED?redu:null,newRent:nr,diff:r2(nr-prev)});
+ Object.assign(out,{charges:chgSumOf(t.id),chParts:chgPartsOf(t.id),base,bm,ib,nm,inew,prev,indexed,reduction:type===IDX_RED?redu:null,newRent:nr,diff:r2(nr-prev)});
  if(/Renforcement de Caution/.test(type)){ const mo=Number(t.deposit_amount)>0&&Number(t.rent_amount)>0?Math.round(Number(t.deposit_amount)/Number(t.rent_amount)):0; out.depMonths=mo; out.depCur=Number(t.deposit_amount)>0?Number(t.deposit_amount):r2(mo*prev); out.depNew=r2(mo*nr); out.depTop=mo?Math.max(0,fl(out.depNew-out.depCur)):0; }
  if(/Effet Rétroactif/.test(type)){ const td=isoToday(), m=(+td.slice(0,4)-+a.slice(0,4))*12+(+td.slice(5,7)-+a.slice(5,7)); out.retroMonths=Math.max(0,Math.min(3,m)); out.retro=out.diff>0?fl(out.retroMonths*out.diff):0; }
  return out; }
@@ -3316,7 +3320,7 @@ function ixLetterData(t,a,type,c){
 /* modèles de courrier par type d'indexation (modifiables dans Word, page Modèles) ; {{clé}} = donnée, **…** = gras, [[BLOC]] = texte automatique, if = section conditionnelle */
 const IX_JSON={'Indexation Normale':'modeles/indexation-normale.json','Indexation avec Réduction':'modeles/indexation-reduction.json','Indexation avec Renforcement de Caution':'modeles/indexation-caution.json','Indexation avec Renforcement de Caution et Effet Rétroactif':'modeles/indexation-caution-retroactif.json'};
 async function ixLetterParas(L){
- const {c,type,t,a}=L, ch=c.charges||0, hasCh=ch>0, cc=v=>lEur(r2(v+ch));
+ const {c,type,t,a}=L, ch=c.charges||0, CP=chgPartsC(c), hasCh=CP.gross>0||CP.ded>0, cc=v=>lEur(r2(v+ch));
  const D=await tplGet(IX_JSON[type]||IX_JSON['Indexation Normale']), P=[];
  const V=(x,bd=1)=>[x,bd,1]; /* variable intégrée (en rouge dans l'aperçu) */
  const retro=c.retroMonths>0&&c.retro>0, depOk=c.depTop>0;
@@ -3325,15 +3329,17 @@ async function ixLetterParas(L){
   reduction:lEur(c.reduction||0),prev:lEur(c.prev||0),diff:lEur(c.diff||0),retroMonths:String(c.retroMonths||0),retro:lEur(c.retro||0),depMonths:String(c.depMonths||0),depNew:lEur(c.depNew||0),depCur:lEur(c.depCur||0),depTop:lEur(c.depTop||0),
   charges:lEur(ch),iban:L.rentIban?lIban(L.rentIban):null,ogm:L.u.rent_reference?lOgm(L.u.rent_reference):null,entName:L.entName||null,ref};
  /* données composées (segments) : charges, compte du loyer, période du rappel ; null = paragraphe omis (donnée absente) */
- const chR=v=>[[' + '],V(lEur(ch)),[' de charges, soit '],V(cc(v)),[' charges comprises',1]];
+ /* charges + déduction du nettoyage des communs assuré par le locataire, clairement séparées */
+ const chSeg=(v,bt)=>{ bt=bt?1:0; return [...(CP.gross>0?[[' + ',bt],V(lEur(CP.gross)),[' de charges',bt]]:[]),...(CP.ded>0?[[' – ',bt],V(lEur(CP.ded)),[' de déduction pour le nettoyage des communs assuré par le locataire',bt]]:[]),[', soit ',bt],V(cc(v)),[CP.gross>0?' charges comprises':' à payer',1]]; };
+ const chR=v=>chSeg(v,0);
  Object.assign(val,{baseCharges:hasCh?chR(c.base):[],indexedCharges:hasCh?chR(c.indexed):[[' hors charges']],
-  newRentCharges:hasCh?[[' + ',1],V(lEur(ch)),[' de charges, soit ',1],V(cc(c.newRent)),[' charges comprises',1]]:[[' hors charges',1]],
+  newRentCharges:hasCh?chSeg(c.newRent,1):[[' hors charges',1]],
   rentAccount:L.rentIban?[[' sur le compte suivant : '],V(lIban(L.rentIban))]:[],reductionYear:lEur(r2((c.reduction||0)*12)),
   retroPeriod:c.retroMonths>1?[V(String(c.retroMonths),0),[' derniers mois']]:[['dernier mois']],
   depIban:L.u.deposit_iban?lIban(L.u.deposit_iban):null,depName:(/physique/i.test(L.depEnt.legal_form||'')&&L.depEnt.admin_name)||L.depEnt.name||null});
  const SKIP={}, runs=txt=>{ const out=[]; let bold=0; for(const part of String(txt).split(/(\*\*|\{\{\w+\}\})/)){ if(!part) continue; if(part==='**'){ bold^=1; continue; } const m=/^\{\{(\w+)\}\}$/.exec(part); if(!m){ out.push([part,bold]); continue; }
   const v=val[m[1]]; if(v===null) throw SKIP; if(Array.isArray(v)) out.push(...v); else out.push([v??'…',bold,1]); } return out; };
- const chg=(v,tail)=>hasCh?[[' + '],V(lEur(ch)),[' de charges, soit '],V(cc(v)),[' charges comprises',1],['.']]:[[tail]];
+ const chg=(v,tail)=>hasCh?[...chSeg(v,0),['.']]:[[tail]];
  const pay=(...when)=>[{runs:[['Je vous remercie de bien vouloir adapter votre ordre de virement permanent à ce nouveau montant '],...when,...(L.rentIban?[[' sur le compte suivant : '],V(lIban(L.rentIban)),['.']]:[['.']])]},
   ...(L.u.rent_reference?[{runs:[['En veillant à conserver la communication structurée suivante : '],V(lOgm(L.u.rent_reference))]}]:[])];
  const blocks={
@@ -3341,7 +3347,7 @@ async function ixLetterParas(L){
   ixIndexed:()=>[{b:true,runs:[['Le montant légalement indexé est désormais de '],V(lEur(c.indexed)),...chg(c.indexed,' hors charges.')]}],
   ixPay:()=>pay(['à compter de cette date']),
   ixPayFrom:()=>pay(['à partir du '],V(lDate(a),0)),
-  ixReduction:()=>[{runs:[['Toutefois, conscient du poids que peut représenter une telle indexation dans le contexte économique actuel, et dans un souci de modération, je consens, à titre exceptionnel, à limiter le loyer mensuel à '],V(lEur(c.newRent)),...(hasCh?[[' + ',1],V(lEur(ch)),[' de charges, soit ',1],V(cc(c.newRent)),[' charges comprises',1]]:[[' hors charges',1]]),[', soit une '],['réduction volontaire de ',1],V(lEur(c.reduction)),[' par mois',1],[' ('],V(lEur(r2(c.reduction*12)),0),[' par an).']]}],
+  ixReduction:()=>[{runs:[['Toutefois, conscient du poids que peut représenter une telle indexation dans le contexte économique actuel, et dans un souci de modération, je consens, à titre exceptionnel, à limiter le loyer mensuel à '],V(lEur(c.newRent)),...(hasCh?chSeg(c.newRent,1):[[' hors charges',1]]),[', soit une '],['réduction volontaire de ',1],V(lEur(c.reduction)),[' par mois',1],[' ('],V(lEur(r2(c.reduction*12)),0),[' par an).']]}],
   ixRetroCalc:()=>[{b:true,runs:[['En conséquence, vous êtes redevable de '],V(lEur(c.diff),0),[' × '],V(String(c.retroMonths),0),[' mois = '],V(lEur(c.retro)),[' au titre de l’indexation rétroactive pour les '],...(c.retroMonths>1?[V(String(c.retroMonths),0),[' derniers mois.']]:[['dernier mois.']])]}],
   ixRetroAccount:()=>[...(L.rentIban?[{runs:[['Compte : ',1],V(lIban(L.rentIban),0)]}]:[]),...(L.entName?[{runs:[['Titulaire : ',1],V(L.entName,0)]}]:[]),{runs:[['Communication : ',1],['Indexation rétroactive – '],V(ref,0)]}],
   ixDepAccount:()=>{ const dn=(/physique/i.test(L.depEnt.legal_form||'')&&L.depEnt.admin_name)||L.depEnt.name; return [...(L.u.deposit_iban?[{runs:[['Compte de la garantie : ',1],V(lIban(L.u.deposit_iban),0)]}]:[]),...(dn?[{runs:[['Titulaire : ',1],V(dn,0)]}]:[]),{runs:[['Communication : ',1],['Complément garantie locative – '],V(ref,0)]}]; }};
@@ -3389,8 +3395,13 @@ async function ixLetterPdf(t,a,type,c,prev){ /* prev : aperçu, variables intég
  const exact=r2(c.base*c.inew/c.ib);
  rich([['Calcul effectué : '],[lEur(c.base),1,1],[' × ( ',1],[c.inew.toFixed(2).replace('.',','),1,1],[' ÷ ',1],[c.ib.toFixed(2).replace('.',','),1,1],[' ) = ',1],[lEur(exact),1,1]],M,X1-M,10); y+=1;
  rich([['Loyer indexé, arrondi à l’euro inférieur : '],[lEur(c.indexed),1,1]],M,X1-M,10);
- if(c.reduction) rich([['Réduction volontaire : '],['− ',1],[lEur(c.reduction),1,1],[' → nouveau loyer : '],[lEur(c.newRent),1,1]],M,X1-M,10);
+ if(c.reduction) rich([['Réduction volontaire : '],['– ',1],[lEur(c.reduction),1,1],[' → nouveau loyer : '],[lEur(c.newRent),1,1]],M,X1-M,10);
  rich([['Ce nouveau loyer est valable à partir de '],[MOIS_N[+a.slice(5,7)-1]+' '+a.slice(0,4),1,1],['.']],M,X1-M,10);
+ { const CP=chgPartsC(c), ch=c.charges||0; if(CP.gross>0||CP.ded>0){ y+=3; rich([['Montant mensuel à payer',1]],M,X1-M,12); y+=1;
+  rich([['Nouveau loyer hors charges : '],[lEur(c.newRent),1,1]],M,X1-M,10);
+  if(CP.gross>0) rich([['Charges : '],['+ ',1],[lEur(CP.gross),1,1]],M,X1-M,10);
+  if(CP.ded>0) rich([['Déduction pour le nettoyage des communs assuré par le locataire : '],['– ',1],[lEur(CP.ded),1,1]],M,X1-M,10);
+  rich([['Total à payer chaque mois : '],[lEur(c.newRent),1,1],...(CP.gross>0?[[' + ',1],[lEur(CP.gross),1,1]]:[]),...(CP.ded>0?[[' – ',1],[lEur(CP.ded),1,1]]:[]),[' = ',1],[lEur(r2(c.newRent+ch)),1,1]],M,X1-M,10); } }
  if(c.notes&&c.notes.length){ y+=3; mut(); for(const n of c.notes) rich([[n]],M,X1-M,9.5); ink(); }
  y+=4; mut(); rich([['Indices santé (base 2013 = 100) publiés mensuellement par Statbel. L’indice de départ est celui du mois qui précède la signature du bail ; le nouvel indice celui du mois qui précède l’anniversaire de l’entrée en vigueur. Méthode identique à celle du calculateur de loyer de Statbel.']],M,X1-M,8.5); ink();
  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); mut(); doc.text(i+' / '+n,X1,289,{align:'right'}); }
@@ -4134,10 +4145,10 @@ function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('
  const row=(l,v,cls)=>'<div class="ixR'+(cls?' '+cls:'')+'"><span>'+esc(l)+'</span><b>'+v+'</b></div>';
  let h='';
  if(c.missing.length) h='<p class="note err">L’indice santé de '+esc(c.missing.map(ymLabel).join(' et '))+' n’est pas encore publié par Statbel (publication en fin de mois). L’application le récupère automatiquement : l’indexation pourra être validée dès sa publication.</p>';
- else if(c.none){ const ch=c.charges, eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(ch))+' € = '+esc(moneyIn(r2(v+ch)))+' €';
-  h='<div class="ixR ixH"><span></span><b>Hors charges + Charges = Avec charges</b></div>'+row('Loyer Actuel',eq(c.prev))+row('Nouveau Loyer (inchangé)',eq(c.newRent),'tot'); }
- else { const ch=c.charges, eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(ch))+' € = '+esc(moneyIn(r2(v+ch)))+' €';
-  h='<div class="ixR ixH"><span></span><b>Hors charges + Charges = Avec charges</b></div>'+row('Loyer de Base',eq(c.base))+row('Indice de Départ ('+ymLabel(c.bm)+')',esc(c.ib.toFixed(2).replace('.',',')))+row('Nouvel Indice ('+ymLabel(c.nm)+')',esc(c.inew.toFixed(2).replace('.',',')))+row('Loyer Indexé',eq(c.indexed));
+ else if(c.none){ const ch=c.charges, CP=chgPartsC(c), eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(CP.gross))+' €'+(CP.ded>0?' − '+esc(moneyIn(CP.ded))+' €':'')+' = '+esc(moneyIn(r2(v+ch)))+' €';
+  h='<div class="ixR ixH"><span></span><b>Hors charges + Charges'+(CP.ded>0?' − Nettoyage déduit':'')+' = Avec charges</b></div>'+row('Loyer Actuel',eq(c.prev))+row('Nouveau Loyer (inchangé)',eq(c.newRent),'tot'); }
+ else { const ch=c.charges, CP=chgPartsC(c), eq=v=>esc(moneyIn(v))+' € + '+esc(moneyIn(CP.gross))+' €'+(CP.ded>0?' − '+esc(moneyIn(CP.ded))+' €':'')+' = '+esc(moneyIn(r2(v+ch)))+' €';
+  h='<div class="ixR ixH"><span></span><b>Hors charges + Charges'+(CP.ded>0?' − Nettoyage déduit':'')+' = Avec charges</b></div>'+row('Loyer de Base',eq(c.base))+row('Indice de Départ ('+ymLabel(c.bm)+')',esc(c.ib.toFixed(2).replace('.',',')))+row('Nouvel Indice ('+ymLabel(c.nm)+')',esc(c.inew.toFixed(2).replace('.',',')))+row('Loyer Indexé',eq(c.indexed));
   h+=row('Réduction',c.reduction!=null?'− '+esc(moneyIn(c.reduction))+' €':'—');
   h+=row('Nouveau Loyer',eq(c.newRent),'tot');
   if(c.depTop!=null) h+=row('Renforcement de la caution ('+c.depMonths+' mois)',esc(moneyIn(c.depTop))+' €');
@@ -4145,9 +4156,9 @@ function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('
  $('ixCalc').innerHTML=h+(c.notes.length?'<ul class="ixN">'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');
  const bad=type===IDX_RED&&!(Number.isFinite(red)&&red>0); $('ixRedE').textContent=type===IDX_RED&&$('ixRed').value.trim()&&!Number.isFinite(red)?'Montant invalide (ex. 25,00).':'';
  $('ixV').disabled=!type||bad||c.missing.length>0; $('ixPrev').disabled=$('ixV').disabled||!!c.none; $('ixMail').disabled=$('ixV').disabled||!!c.none; ixCur.c=c; }
-function ixMailBody(L){ const {c}=L, h=esc, ch=c.charges||0;
+function ixMailBody(L){ const {c}=L, h=esc, ch=c.charges||0, CP=chgPartsC(c);
  return '<p>Madame, Monsieur,</p><p>Veuillez trouver ci-joint notre courrier relatif à l’indexation annuelle du loyer '+h(L.unitWhat)+' '+h(L.addr||L.u.unit_code||'')+'.</p>'+
-  '<p>À partir du '+h(dateIn(L.a))+', le loyer mensuel s’élève à <b>'+h(moneyIn(c.newRent))+' €</b>'+(ch>0?' hors charges, soit '+h(moneyIn(r2(c.newRent+ch)))+' € charges comprises':'')+'. Le détail du calcul figure en annexe du courrier.</p>'+
+  '<p>À partir du '+h(dateIn(L.a))+', le loyer mensuel s’élève à <b>'+h(moneyIn(c.newRent))+' €</b>'+(CP.gross>0||CP.ded>0?' hors charges'+(CP.gross>0?' + '+h(moneyIn(CP.gross))+' € de charges':'')+(CP.ded>0?' − '+h(moneyIn(CP.ded))+' € de déduction pour le nettoyage des communs':'')+', soit '+h(moneyIn(r2(c.newRent+ch)))+' € à payer chaque mois':'')+'. Le détail du calcul figure en annexe du courrier.</p>'+
   '<p>Nous vous remercions d’adapter votre ordre permanent en conséquence.</p>'+mailSign(L.ent,L.signer,L.entName); }
 async function ixMail(){ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const bt=$('ixMail'), bl=bt.textContent; $('ixE').textContent=''; $('ixOk').hidden=true; bt.disabled=true; bt.textContent='Connexion à Outlook…';
  try{ const tok=await msToken(); bt.textContent='Préparation…';
