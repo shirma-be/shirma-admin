@@ -439,8 +439,8 @@ main.band{padding-bottom:96px}
  <p class="dsub">Les comptes caution de chaque IP-U (unité), tels qu’encodés dans le bloc Finance de l’unité, et les comptes bancaires de chaque identité juridique.</p>
  <h3 class="cbH">Comptes Caution des Unités</h3>
  <table class="stack ixT mtT">
-  <thead><tr><th>IP-U</th><th>Nom du Compte Caution</th><th>Numéro du Compte Caution</th></tr></thead>
-  <tbody id="cbRows1"><tr><td colspan="3">Chargement…</td></tr></tbody>
+  <thead><tr><th>IP-U</th><th>Nom du Compte Caution</th><th>Banque</th><th>Numéro du Compte Caution</th></tr></thead>
+  <tbody id="cbRows1"><tr><td colspan="4">Chargement…</td></tr></tbody>
  </table>
  <h3 class="cbH">Comptes Bancaires des Identités Juridiques</h3>
  <table class="stack ixT mtT">
@@ -607,7 +607,7 @@ const LEASE_LEN={'Bail Longue Durée (9 Ans)':{y:9},'Bail Courte Durée (1 An)':
 /* end = entry + duration - 1 day (01/09/2026 + 9 ans -> 31/08/2035) */
 const leaseEnd=(iso,t)=>{ const L=LEASE_LEN[t]; if(!iso||!L) return null; const [Y,M,D]=iso.split('-').map(Number); const ty=Y+(L.y||0), tm=M-1+(L.m||0), last=new Date(Date.UTC(ty,tm+1,0)).getUTCDate(); const x=new Date(Date.UTC(ty,tm,Math.min(D,last))); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
 const BAIL_COLS=['no_deposit','lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_amount','rent_amount'];
-const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_iban','deposit_amount','rent_amount','rent_reference','rent_account_id'];
+const FIN_COLS=['lease_signed_date','lease_signed_place','inspection_expert_id','inspection_date','inspection_time','rent_due_day','notice_months','lease_type','move_in_date','move_out_date','deposit_account_entity_id','deposit_bank','deposit_iban','deposit_amount','rent_amount','rent_reference','rent_account_id'];
 const UNIT_DOCS=[{k:'peb',l:'Certificat PEB',short:'PEB'},{k:'gas',l:'Réception Gaz',short:'gaz'},{k:'electricity',l:'Réception Électricité',short:'électricité'},{k:'water',l:'Réception Eau',short:'eau'}];
 const DOCS_EE=UNIT_DOCS.filter(d=>d.k!=='peb');  /* bloc Documents Énergie et Eau ; le certificat PEB a son propre bloc PEB */
 const UNIT_TYPES=['Appartement','Commerce','Commun','Garage','Hall','Maison'];
@@ -2269,6 +2269,7 @@ function renderFin(r){
  const fe=(id,l,inp,hint)=>'<div class="f'+(hint!==undefined?' w':'')+'"><label for="'+id+'">'+l+'</label>'+inp+(hint?'<small>'+hint+'</small>':'')+'<span class="e" id="'+id+'E"></span></div>';
  if(F) F.innerHTML='<h3 class="blkh">Finance</h3>'+
   fe('finEnt','Nom du Compte Caution','<select id="finEnt"><option value="">Choisir une identité juridique…</option>'+(data.entites||[]).slice().sort((a,b)=>cmpTxt(a.name||'',b.name||'')).map(e=>'<option value="'+esc(e.id)+'"'+(e.id===r?.deposit_account_entity_id?' selected':'')+'>'+esc(e.name||'')+'</option>').join('')+'</select>','')+
+  fe('finBank','Banque','<select id="finBank"><option value="">Choisir une banque…</option>'+(()=>{ const v=r?r.deposit_bank||'':'Beobank'; return (v&&!BANKS.includes(v)?[v,...BANKS]:BANKS).map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join(''); })()+'</select>','')+
   fe('finIban','Numéro du Compte Caution (IBAN)','<input id="finIban" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BEXX XXXX XXXX XXXX" value="'+esc(ibanFmt(r?.deposit_iban||''))+'">','')+
   fe('finAcc','Compte pour les Loyers','<select id="finAcc"></select>','')+
   fe('finOgm','Communication Structurée (paiement du loyer)','<div class="ogm"><input id="finOgm" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="+++XXX/XXXX/XXXXX+++" value="'+esc(ogmFmt(r?.rent_reference))+'"><button type="button" id="finGen">Générer</button></div>','12 chiffres, dont les 2 derniers sont un chiffre de contrôle. « Générer » en crée une nouvelle, unique.');
@@ -2360,7 +2361,7 @@ function renderFin(r){
  $('finRent').addEventListener('blur',e=>{ const v=moneyParse(e.target.value); if(Number.isFinite(v)) e.target.value=moneyIn(v); }); depCalc(); chgTotal();
 }
 function finVals(){ const o={};
- if($('finX')) Object.assign(o,{rent_account_id:$('finAcc').value||null, deposit_account_entity_id:$('finEnt').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_reference:$('finOgm').value.replace(/\D/g,'')||null});
+ if($('finX')) Object.assign(o,{rent_account_id:$('finAcc').value||null, deposit_account_entity_id:$('finEnt').value||null, deposit_bank:$('finBank').value||null, deposit_iban:ibanClean($('finIban').value).replace(/[^A-Z0-9]/g,'')||null, rent_reference:$('finOgm').value.replace(/\D/g,'')||null});
  if($('finLease')) Object.assign(o,{lease_signed_date:dateIso($('finSign').value), lease_signed_place:$('finSignAt').value.trim().replace(/\s+/g,' ')||null, inspection_expert_id:$('finExp').value||null, inspection_date:dateIso($('finEdlDate').value), inspection_time:$('finEdlTime').value||null, rent_due_day:Number($('finDue').value)||null, notice_months:Number($('finNotice').value)||null, lease_type:$('finLease').value||null, move_in_date:dateIso($('finDate').value), move_out_date:dateIso($('finOut').value), rent_amount:moneyParse($('finRent').value), no_deposit:$('finMonths').value==='0', deposit_amount:(()=>{ const n=Number($('finMonths').value)||0, r=moneyParse($('finRent').value); return n&&Number.isFinite(r)&&r>0?Math.round(n*r*100)/100:null; })()});
  return o; }
 function finErr(){
@@ -2898,7 +2899,7 @@ const TB={
  pbBlk:{title:'PEB et Réceptions',file:'TABLEAU_PEB_RECEPTIONS',cols:['IP-U','Classe PEB','Numéro PEB','Établi le','Validité','Réception Eau','Réception Gaz','Réception Électricité'],w:[44,26,44,26,26,36,36,42],rows:()=>pbData()},
  cpBlk:{title:'Codes Portes',file:'TABLEAU_CODES_PORTES',cols:['IP-U','Code Cellule','Code Privatif'],w:[60,60,60],rows:()=>cpData()},
  cbBlk:{title:'Comptes Bancaires',file:'TABLEAU_COMPTES_BANCAIRES',parts:[
-  {title:'Comptes Caution des Unités',cols:['IP-U','Nom du Compte Caution','Numéro du Compte Caution'],w:[50,80,60],rows:()=>cbUnits()},
+  {title:'Comptes Caution des Unités',cols:['IP-U','Nom du Compte Caution','Banque','Numéro du Compte Caution'],w:[45,70,45,55],rows:()=>cbUnits()},
   {title:'Comptes Bancaires des Identités Juridiques',cols:['Identité Juridique','Banque','Type de Compte','Numéro de Compte'],w:[60,50,50,60],rows:()=>cbEnts().map(r=>({...r,p:r.first?r.c:['',r.c[1],r.c[2],r.c[3]]}))}]},
  mtBlk:{title:'Compteurs',file:'TABLEAU_COMPTEURS',cols:['IP-U','Type','Numéro de compteur','Compagnie','Numéro EAN'],w:[70,45,60,55,47],rows:()=>mtData().map(r=>({...r,first:r.first||r.none,c:r.none?[r.c[0],'','Aucun compteur','','']:r.c,p:r.none?[r.c[0],'','Aucun compteur encodé','','']:[r.first?r.c[0]:'',r.c[1],r.c[2],r.c[3],r.c[4]?eanFmt(r.c[4]):''],it:r.none?2:-1}))}};
 const unitsSorted=()=>{ const M=byId.unites; return (data.unites||[]).slice().sort(M&&M.sort||((a,b)=>cmpTxt(a.unit_code,b.unit_code))); };
@@ -2970,7 +2971,7 @@ function cpFilterUi(){ const B=$('cpBlk'); if(!B.querySelector('.tbF')){
  const el=$('cpFu'), cur=el.value; el.innerHTML='<option value="">Toutes les IP-I</option>'+ipiList().map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join(''); }
 /* bloc ID.05 : comptes caution (unités, bloc Finance) et comptes bancaires des identités juridiques */
 function cbUnits(){ const E={}; for(const e of data.entites||[]) E[e.id]=e.name||'';
- return unitsSorted().map(u=>{ const c=[u.unit_code||'',E[u.deposit_account_entity_id]||'',u.deposit_iban?ibanFmt(u.deposit_iban):'']; return {c,p:c,first:true,it:-1}; }); }
+ return unitsSorted().map(u=>{ const c=[u.unit_code||'',E[u.deposit_account_entity_id]||'',u.deposit_bank||'',u.deposit_iban?ibanFmt(u.deposit_iban):'']; return {c,p:c,first:true,it:-1}; }); }
 function cbEnts(){ const out=[]; for(const e of (data.entites||[]).slice().sort((a,b)=>cmpTxt(a.name||'',b.name||''))){ const acc=accountsOf(e.id).filter(a=>a.account_number);
   (acc.length?acc:[null]).forEach((a,i)=>out.push({c:[e.name||'',a?a.bank_name||'':'',a?a.account_type||'':'',a?ibanFmt(a.account_number):''],first:i===0,it:-1})); } return out; }
 /* filtres du bloc ID.04 (IP-I, numéro, étage, commune) : appliqués à la liste et aux exports */
@@ -3030,9 +3031,9 @@ function renderTab(){ foldBlocks('#v-tab'); setTimeout(()=>dashAlign('v-tab'),0)
   $('pbRows').innerHTML=pb.length?pb.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>k>=5?'<td>'+rc(v)+'</td>':'<td'+(k===0?' class="mtU"':k>=2?' class="mtE"':'')+'>'+(v?esc(v):k===1?'<span class="mtNo">Non encodée</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(pbOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>'; }
  cpFilterUi(); { const cp=cpData(); $('cpCnt').textContent=cp.filter(r=>r.c[1]||r.c[2]).length;
   $('cpRows').innerHTML=cp.length?cp.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':' class="mtE"')+'>'+(v?esc(v):k?'<span class="mtNo">Aucun</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="3">'+(CP_F.u?'Aucune IP-U ne correspond au filtre.':'Aucune unité.')+'</td></tr>'; }
- { const U=cbUnits(), G=cbEnts(); $('cbCnt').textContent=U.filter(r=>r.c[2]).length+G.filter(r=>r.c[3]).length;
+ { const U=cbUnits(), G=cbEnts(); $('cbCnt').textContent=U.filter(r=>r.c[3]).length+G.filter(r=>r.c[3]).length;
   const td=(v,k,no)=>'<td'+(k===0?' class="mtU"':'')+'>'+(v?esc(v):no?'<span class="mtNo">'+no+'</span>':'—')+'</td>';
-  $('cbRows1').innerHTML=U.length?U.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+td(r.c[0],0)+td(r.c[1],1,'Aucun')+'<td class="mtE">'+(r.c[2]?esc(r.c[2]):'<span class="mtNo">Aucun</span>')+'</td></tr>').join(''):'<tr><td colspan="3">Aucune unité.</td></tr>';
+  $('cbRows1').innerHTML=U.length?U.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+td(r.c[0],0)+td(r.c[1],1,'Aucun')+td(r.c[2],2)+'<td class="mtE">'+(r.c[3]?esc(r.c[3]):'<span class="mtNo">Aucun</span>')+'</td></tr>').join(''):'<tr><td colspan="4">Aucune unité.</td></tr>';
   let z=1; $('cbRows2').innerHTML=G.length?G.map(r=>{ if(r.first) z^=1; return '<tr class="'+(r.first?'mtG':'')+(z?' mtZ':'')+'">'+td(r.first?r.c[0]:'',0).replace('>—<','><')+td(r.c[1],1)+td(r.c[2],2)+'<td class="mtE">'+(r.c[3]?esc(r.c[3]):'<span class="mtNo">Aucun compte</span>')+'</td></tr>'; }).join(''):'<tr><td colspan="4">Aucune identité juridique.</td></tr>'; }
  mtFilterUi(); const rows=mtData(), n=rows.filter(r=>!r.none).length; $('mtCnt').textContent=n;
  let z=1; rows.forEach(r=>{ if(r.none||r.first) z^=1; r.z=z; });
@@ -3702,7 +3703,7 @@ function leaseMissing(L){ const v=L.v, m=[], dep=!v.no_deposit&&v.deposit_amount
  /* données d'une autre fiche : lien qui ouvre cette fiche (nouvel onglet) sur le champ */
  const U=['unites',L.u.id], B=['immeubles',L.b.id], E=['entites',L.ent.id], GO={'identité juridique (bailleur)':[...B,'#f_legal_entity_id'],'Immeuble|adresse':[...B,'#f_street'],'numéro de l’emplacement':[...U,'#f_unit_number'],
   'Identité juridique|nom':[...E,'#f_name'],'Identité juridique|adresse':[...E,'#f_street'],'Identité juridique|numéro d’entreprise (BCE)':[...E,'#f_enterprise_number'],'compte bancaire pour le paiement du loyer':[...U,'#finAcc'],
-  'communication structurée':[...U,'#finOgm'],'nom du compte caution':[...U,'#finEnt'],'numéro du compte caution (IBAN)':[...U,'#finIban'],'pièces du logement':[...U,'#rmAdd'],
+  'communication structurée':[...U,'#finOgm'],'nom du compte caution':[...U,'#finEnt'],'banque':[...U,'#finBank'],'numéro du compte caution (IBAN)':[...U,'#finIban'],'pièces du logement':[...U,'#rmAdd'],
   'classe PEB':[...U,'#f_peb'],'date du certificat PEB':[...U,'#f_peb_date'],'numéro PEB':[...U,'#f_peb_number'],'numéros des compteurs':[...U,'#mtAdd']};
  for(const x of m) if(!x[2]){ const g=GO[x[0]+'|'+x[1]]||GO[x[1]]; if(g&&g[1]) x[3]=g; }
  return m; }
