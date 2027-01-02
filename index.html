@@ -2958,7 +2958,8 @@ function ixCalc(t,a,type,red){
  if(type===IDX_NONE){ const prev=ixPrev(t,a); Object.assign(out,{none:true,charges:chgSumOf(t.id),chParts:chgPartsOf(t.id),base:Number(t.rent_amount),prev,indexed:prev,reduction:null,newRent:prev,diff:0}); out.notes.push('Pas d’indexation cette année : le loyer reste inchangé et aucun courrier n’est préparé.'); return out; }
  if(!t.lease_signed_date) out.notes.push('Date de signature du bail inconnue : la date d’entrée est utilisée pour l’indice de départ.');
  let base=Number(t.rent_amount), bm=prevYm(sign), nm=prevYm(a), fixed=null;
- const peb=String(u.peb||'').toUpperCase().charAt(0), pct=sign<'2022-11-01'&&!['A','B','C'].includes(peb)?(peb in PEB_PCT?PEB_PCT[peb]:0):null;
+ /* règle wallonne : uniquement les logements (baux d'habitation) ; PEB « NA » (hall, garage, commun) non concerné */
+ const pebRaw=String(u.peb||'').trim().toUpperCase(), resid=pebRaw!=='NA'&&!['Hall','Garage','Commun'].includes(u.unit_type), peb=pebRaw.charAt(0), pct=resid&&sign<'2022-11-01'&&!['A','B','C'].includes(peb)?(peb in PEB_PCT?PEB_PCT[peb]:0):null;
  if(pct!=null){ let a0=null; for(let n=1;n<100;n++){ const x=addYrs(t.move_in_date,n); if(x>'2023-10-31') break; if(x>='2022-11-01'){ a0=x; break; } }
   if(a0&&a0<=a){ const ib0=hIdx(bm), i0=hIdx(prevYm(a0)); if(ib0==null) out.missing.push(bm); if(i0==null) out.missing.push(prevYm(a0));
    if(!out.missing.length){ const adapted=r2(base+(base*i0/ib0-base)*pct);
