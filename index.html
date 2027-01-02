@@ -463,9 +463,9 @@ main.band{padding-bottom:96px}
  </table>
  </section>
  <section class="blk dblk" id="cpBlk"><h2 class="blkh">Codes Portes <span class="dCnt" id="cpCnt"></span></h2>
- <p class="dsub">Les codes d’accès de chaque IP-U (unité), repris de la fiche de son immeuble : code cellule (code barrière) et code privatif (code porte d’entrée).</p>
+ <p class="dsub">Les codes d’accès de chaque IP-U (unité), repris de la fiche de son immeuble : code barrière et code porte (porte d’entrée).</p>
  <table class="stack ixT mtT">
-  <thead><tr><th>IP-U</th><th>Code Cellule</th><th>Code Privatif</th></tr></thead>
+  <thead><tr><th>IP-U</th><th>Code Barrière</th><th>Code Porte</th></tr></thead>
   <tbody id="cpRows"><tr><td colspan="3">Chargement…</td></tr></tbody>
  </table>
  </section>
@@ -2926,7 +2926,7 @@ const TB={
  roBlk:{title:'Références Occupants',file:'TABLEAU_REFERENCES_OCCUPANTS',cols:['IP-U','Type','Nom','Prénom','Numéro ID / BCE','Téléphone','Adresse e-mail'],w:[40,22,44,34,36,38,55],rows:()=>roData().map(r=>({...r,first:r.first||r.none,c:r.none?[r.u,'','Aucun occupant','','','','']:r.c,p:r.none?[r.u,'','Aucun occupant','','','','']:[r.first?r.u:'',...r.c.slice(1)],it:r.none?2:-1}))},
  ocBlk:{title:'Communications Structurées',file:'TABLEAU_COMMUNICATIONS_STRUCTUREES',cols:['IP-U','Rue','Numéro','Étage','Code postal','Commune','Pays','Communication structurée'],w:[44,62,20,18,24,40,26,48],rows:()=>ocData()},
  pbBlk:{title:'PEB et Réceptions',file:'TABLEAU_PEB_RECEPTIONS',cols:['IP-U','Document','Classe PEB','Numéro','Établi le','Validité','Statut'],w:[42,44,24,48,26,26,34],rows:()=>pbData().map(r=>({...r,p:[r.first?r.c[0]:'',...r.c.slice(1)]}))},
- cpBlk:{title:'Codes Portes',file:'TABLEAU_CODES_PORTES',cols:['IP-U','Code Cellule','Code Privatif'],w:[60,60,60],rows:()=>cpData()},
+ cpBlk:{title:'Codes Portes',file:'TABLEAU_CODES_PORTES',cols:['IP-U','Code Barrière','Code Porte'],w:[60,60,60],rows:()=>cpData()},
  cbBlk:{title:'Comptes Bancaires',file:'TABLEAU_COMPTES_BANCAIRES',parts:[
   {title:'Comptes Caution des Unités',cols:['IP-U','Nom du Compte Caution','Banque','Numéro du Compte Caution'],w:[45,70,45,55],rows:()=>cbUnits()},
   {title:'Comptes Bancaires des Identités Juridiques',cols:['Identité Juridique','Banque','Type de Compte','Numéro de Compte'],w:[60,50,50,60],rows:()=>cbEnts().map(r=>({...r,p:r.first?r.c:['',r.c[1],r.c[2],r.c[3]]}))}]},
