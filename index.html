@@ -1343,8 +1343,8 @@ async function ixHistUp(files){ const tid=idxTen, E=$('ixLetE'); if(!tid||!files
   try{ ok(await sb.storage.from(DOC_BUCKET).upload(path,f,{contentType:f.type||(ext==='pdf'?'application/pdf':'image/jpeg')})); ok(await sb.from('tenant_index_letter').insert({tenant_id:tid,file_path:path,file_name:NM[fi]})); n++; }catch(err){ toast('Envoi impossible : '+(err&&err.message||err)); } }
  if(n) toast(n+' courrier'+(n>1?'s':'')+' d’indexation ajouté'+(n>1?'s':'')+'.'); ixHistLoad(); }
 const IDX_RED='Indexation avec Réduction';
-const IDX_NONE="Pas d'indexation";
-const IDX_TYPES=[IDX_NONE,'Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement de Caution et Effet Rétroactif'];
+const IDX_NONE="Pas d'Indexation";
+const IDX_TYPES=['Indexation Normale','Indexation avec Réduction','Indexation avec Renforcement de Caution','Indexation avec Renforcement de Caution et Effet Rétroactif',IDX_NONE];
 /* « pas d'ordre de mission » / « pas de photos » : cochés à la main, ils font passer le bloc au vert */
 const NA_COLS=['entry_no_mission','exit_no_mission','entry_no_report','exit_no_report','entry_no_energy','exit_no_energy','entry_no_water','exit_no_water','entry_no_photos','exit_no_photos'];
 const naBox=(col,l)=>'<label class="ck2 na"><input type="checkbox" data-na="'+col+'"'+(naSt[col]?' checked':'')+'> '+l+'</label>';
@@ -2421,9 +2421,9 @@ function finErr(){
 }
 const finRow=()=>$('finX')||$('finLease')?finVals():{};
 /* ---------- Charges mensuelles d'une unité (ou Non Applicable) ---------- */
-/* « Nettoyage Communs (Locataire) » : le locataire nettoie lui-même les communs ; le montant (saisi en positif) est déduit du loyer */
-const CHG_DED='Nettoyage Communs (Locataire)', chgAmt=x=>{ const v=Number(x&&x.monthly_amount); return Number.isFinite(v)?(x.charge_type===CHG_DED?-v:v):0; };
-const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Entretien Micro-Station','Nettoyage Communs','Nettoyage Communs (Locataire)','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Décompteur','Provision Eau'];
+/* « Nettoyage Communs (Déductible) » : le locataire nettoie lui-même les communs ; le montant (saisi en positif) est déduit du loyer */
+const CHG_DED='Nettoyage Communs (Déductible)', chgAmt=x=>{ const v=Number(x&&x.monthly_amount); return Number.isFinite(v)?(x.charge_type===CHG_DED?-v:v):0; };
+const CHARGE_TYPES=['Electricité Communs','Entretien Chaudière/Boiler','Entretien Micro-Station','Nettoyage Communs','Nettoyage Communs (Déductible)','Nettoyage Terrasse(s)','Nettoyage Parking(s)','Provision Chauffage','Provision Décompteur','Provision Eau'];
 let chargesOrig=[], chgNA=false;
 const agName=x=>x?[upName(x.name),capName(x.first_name)].filter(Boolean).join(' '):'';
 const agSort=(a,b)=>cmpTxt(a.name,b.name)||cmpTxt(a.first_name||'',b.first_name||'');
