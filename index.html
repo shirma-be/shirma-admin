@@ -241,7 +241,7 @@ main.band{padding-bottom:96px}
 #ixDlg::backdrop,#lgBox::backdrop{background:rgba(15,23,42,.45)}#ixF,#lgBF{padding:20px 22px;display:grid;gap:12px}#ixF h2,#lgBF h2{font:600 19px Outfit,sans-serif;margin:0}#ixF footer,#lgBF footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}#ixF footer .sp,#lgBF footer .sp{flex:1}#ixF .f,#lgBF .f{display:grid;gap:4px}#ixF [hidden],#lgBF [hidden]{display:none}
 .ixCalc{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}.ixR{display:flex;justify-content:space-between;gap:12px;font-size:14px}.ixR b{white-space:nowrap}.ixR.ixH{font-size:12px;color:var(--mut,#55606e)}.ixR.ixH b{font-weight:500}.ixR.tot{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:15px}.ixN{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mut,#55606e)}
 .tplR{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.tplR:first-child{border-top:0}.tplN{display:flex;flex-direction:column;gap:2px}.tplA{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tplR .drop,.tplR .e,.tplR .tplW{grid-column:1/-1}.tplR .drop.busy{opacity:.5;pointer-events:none}.tplW{color:#b45309;font-weight:600}.tplHelp{margin-top:14px}.tplHelp summary{cursor:pointer;font-weight:600}.tplPhL{columns:2;margin:8px 0 0;padding-left:18px}.tplPhL code{color:#c00000;font-weight:600}
-.dblk{margin-top:8px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}
+.dblk{margin-top:8px}.dSep{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut,#55606e);margin:30px 0 4px;padding-bottom:8px;border-bottom:2px solid var(--line,#dfe3e8)}.dSep:first-of-type{margin-top:6px}.dblk>.blkh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dCnt{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#ea580c;color:#fff;font:600 14px Inter,sans-serif}.dCnt:empty,.dCnt[data-z]{display:none}
 /* Dashboard : pastilles alignées verticalement, à gauche du bouton Déplier */
 .nlBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}.nlBar .lnk{background:none;border:0;padding:0;min-height:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit}.nlBar .lnk:disabled{opacity:.5;cursor:default;text-decoration:none}.nlLast{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .nmL{max-height:58vh;overflow:auto;display:grid;gap:14px;margin:10px 0}.nmR{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.nmO{margin:0 0 8px;font-size:13px;word-break:break-all}.nmG{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px}.nmG label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.nmG input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.nmP{margin:8px 0 0;word-break:break-all}.nmDlg{width:min(860px,96vw)}
@@ -315,6 +315,57 @@ main.band{padding-bottom:96px}
 </section>
 <main class="band"><div class="wrap">
  <div id="dmsg" class="note" hidden></div>
+ <h2 class="dSep" id="sepC">Candidats Locataires</h2>
+ <section class="blk dblk"><h2 class="blkh">Formulaires (1 - Données) Candidats Envoyés <span class="dCnt" id="fwCnt"></span></h2>
+ <p class="dsub">Candidats aux statuts « Nouveau » et « Visite planifiée » à qui le formulaire 1 (leurs données) a été envoyé et qui ne l’ont pas encore rempli. La ligne reste tant que le formulaire n’est pas complet (badge « incomplet » si le candidat l’a envoyé sans toutes les données obligatoires). Si le candidat demande un nouveau lien, « Valider nouveau lien » prépare un court e-mail avec ce lien. Un lien expiré peut être renvoyé depuis la fiche.</p>
+ <table class="stack ixT">
+  <thead><tr><th>Envoyé le</th><th>Lien valable jusqu’au</th><th>Unité</th><th>Candidats</th><th>Téléphone</th><th>Contenu</th><th></th></tr></thead>
+  <tbody id="fwRows"></tbody>
+ </table>
+ </section>
+ <section class="blk dblk"><h2 class="blkh">Formulaires (1 - Données) Candidats Reçus <span class="dCnt" id="cfCnt"></span></h2>
+ <p class="dsub">Candidats au statut « Nouveau » qui ont rempli le formulaire 1 (leurs données). La ligne disparaît quand le statut change.</p>
+ <table class="stack ixT">
+  <thead id="cfHead"><tr><th class="thf"><button type="button" class="thb" data-k="d">Reçu le<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="u">Unité<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="c">Candidats<span class="ti"></span></button></th><th>Téléphone</th><th>Contenu</th><th></th></tr></thead>
+  <tbody id="cfRows"></tbody>
+ </table>
+ </section>
+ <section class="blk dblk"><h2 class="blkh">Visites Planifiées <span class="dCnt" id="vpCnt"></span></h2>
+ <p class="dsub">Candidatures au statut « Visite planifiée », de la plus proche à la plus lointaine.</p>
+ <table class="stack ixT">
+  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Téléphone</th><th>Visite par</th><th></th></tr></thead>
+  <tbody id="vpRows"></tbody>
+ </table>
+ </section>
+ <section class="blk dblk"><h2 class="blkh">Visites Effectuées <span class="dCnt" id="veCnt"></span></h2>
+ <p class="dsub">Candidatures au statut « Visite planifiée » dont l’heure de visite est passée depuis au moins 30 minutes. « Ouvrir dossier » passe la candidature en « Dossier en cours » et prépare dans Outlook l’e-mail du formulaire 2 (à relire avant l’envoi) ; « Refuser » la passe en « Refusé ».</p>
+ <table class="stack ixT">
+  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Visite par</th><th></th></tr></thead>
+  <tbody id="veRows"></tbody>
+ </table>
+ </section>
+ <section class="blk dblk"><h2 class="blkh">Formulaires (2 - Données et Documents) Candidats Envoyés <span class="dCnt" id="fw2Cnt"></span></h2>
+ <p class="dsub">Candidats à partir du statut « Dossier en cours » à qui le formulaire 2 (leurs données et leurs documents) a été envoyé et qui ne l’ont pas encore rempli. La ligne reste tant que le formulaire n’est pas complet (badge « incomplet » si le candidat l’a envoyé sans toutes les données obligatoires). Si le candidat demande un nouveau lien, « Valider nouveau lien » prépare un court e-mail avec ce lien. Un lien expiré peut être renvoyé depuis la fiche.</p>
+ <table class="stack ixT">
+  <thead><tr><th>Envoyé le</th><th>Lien valable jusqu’au</th><th>Unité</th><th>Candidats</th><th>Téléphone</th><th>Contenu</th><th></th></tr></thead>
+  <tbody id="fw2Rows"></tbody>
+ </table>
+ </section>
+ <section class="blk dblk"><h2 class="blkh">Formulaires (2 - Données et Documents) Candidats Reçus <span class="dCnt" id="cf2Cnt"></span></h2>
+ <p class="dsub">Candidats au statut « Dossier reçu » qui ont rempli le formulaire 2 (leurs données et leurs documents) : vérifiez le dossier. La ligne disparaît quand le statut change.</p>
+ <table class="stack ixT">
+  <thead id="cf2Head"><tr><th class="thf"><button type="button" class="thb" data-k="d">Reçu le<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="u">Unité<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="c">Candidats<span class="ti"></span></button></th><th>Téléphone</th><th>Contenu</th><th></th></tr></thead>
+  <tbody id="cf2Rows"></tbody>
+ </table>
+ </section>
+ <section class="blk dblk"><h2 class="blkh">Baux Envoyés <span class="dCnt" id="lbCnt"></span></h2>
+ <p class="dsub">Candidatures dont le bail a été préparé dans Outlook (bouton « Envoyer par e-mail » de « Générer le bail »). La ligne disparaît quand la candidature passe en « Accepté », « Refusé » ou « Désisté ».</p>
+ <table class="stack ixT">
+  <thead><tr><th>Envoyé le</th><th>Unité</th><th>Candidats</th><th>Téléphone</th><th>Bail</th><th></th></tr></thead>
+  <tbody id="lbRows"></tbody>
+ </table>
+ </section>
+ <h2 class="dSep" id="sepL">Locataires</h2>
  <section class="blk dblk"><h2 class="blkh">Indexation des Loyers à Valider <span class="dCnt" id="ixCnt"></span></h2>
  <p class="dsub">Locataires dont la date anniversaire de l’entrée est atteinte ou échue. Loyer indexé = loyer de base × nouvel indice ÷ indice de départ (indice santé, base 2013, méthode Statbel).</p>
  <table class="stack ixT">
@@ -327,33 +378,6 @@ main.band{padding-bottom:96px}
  <table class="stack ixT">
   <thead><tr><th>Unité louée</th><th>Locataire</th><th>Date d’entrée</th><th>Modèle</th><th></th></tr></thead>
   <tbody id="rcRows"></tbody>
- </table>
- </section>
- <section class="blk dblk"><h2 class="blkh">Formulaires Candidats Envoyés <span class="dCnt" id="fwCnt"></span></h2>
- <p class="dsub">Candidats à qui le formulaire en ligne a été envoyé et qui ne l’ont pas encore rempli : aux statuts « Nouveau » et « Visite planifiée », leurs données ; à partir de « Dossier en cours », leurs données et leurs documents. La ligne reste tant que le formulaire n’est pas complet (badge « incomplet » si le candidat l’a envoyé sans toutes les données obligatoires). Si le candidat demande un nouveau lien, « Valider nouveau lien » prépare un court e-mail avec ce lien. Un lien expiré peut être renvoyé depuis la fiche.</p>
- <table class="stack ixT">
-  <thead><tr><th>Envoyé le</th><th>Lien valable jusqu’au</th><th>Unité</th><th>Candidats</th><th>Téléphone</th><th>Contenu</th><th></th></tr></thead>
-  <tbody id="fwRows"></tbody>
- </table>
- </section>
- <section class="blk dblk"><h2 class="blkh">Formulaires Candidats Reçus <span class="dCnt" id="cfCnt"></span></h2>
- <p class="dsub">Candidats qui ont rempli le formulaire en ligne : au statut « Nouveau », leurs données ; au statut « Dossier reçu », leurs données et leurs documents (vérifiez le dossier). La ligne disparaît quand le statut change.</p>
- <table class="stack ixT">
-  <thead id="cfHead"><tr><th class="thf"><button type="button" class="thb" data-k="d">Reçu le<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="u">Unité<span class="ti"></span></button></th><th class="thf"><button type="button" class="thb" data-k="c">Candidats<span class="ti"></span></button></th><th>Téléphone</th><th>Contenu</th><th></th></tr></thead>
-  <tbody id="cfRows"></tbody>
- </table>
- </section>
- <section class="blk dblk"><h2 class="blkh">Visites Planifiées <span class="dCnt" id="vpCnt"></span></h2>
- <p class="dsub">Candidatures au statut « Visite planifiée », de la plus proche à la plus lointaine.</p>
- <table class="stack ixT">
-  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Téléphone</th><th>Visite par</th><th></th></tr></thead>
-  <tbody id="vpRows"></tbody>
- </table>
- </section> <section class="blk dblk"><h2 class="blkh">Visites Effectuées <span class="dCnt" id="veCnt"></span></h2>
- <p class="dsub">Candidatures au statut « Visite planifiée » dont l’heure de visite est passée depuis au moins 30 minutes. « Ouvrir dossier » passe la candidature en « Dossier en cours » et prépare dans Outlook l’e-mail du formulaire 2 (à relire avant l’envoi) ; « Refuser » la passe en « Refusé ».</p>
- <table class="stack ixT">
-  <thead><tr><th>Date</th><th>Heure</th><th>Unité</th><th>Candidats</th><th>Visite par</th><th></th></tr></thead>
-  <tbody id="veRows"></tbody>
  </table>
  </section>
  <p class="note" id="dEmpty" hidden>Aucune tâche à effectuer pour le moment.</p>
@@ -2915,7 +2939,7 @@ function dashAlign(id='v-dash'){ const V=$(id); if(!V||V.hidden) return;
  const C=[...V.querySelectorAll('.blkt .dCnt')]; C.forEach(c=>c.style.marginLeft=c.style.marginRight='0px'); let cw=0; C.forEach(c=>{ cw=Math.max(cw,c.getBoundingClientRect().width); }); C.forEach(c=>{ const d=(cw-c.getBoundingClientRect().width)/2; c.style.marginLeft=c.style.marginRight=d.toFixed(1)+'px'; }); }
 addEventListener('resize',()=>{ dashAlign(); dashAlign('v-tab'); });
 /* tri des tableaux du Dashboard : clic sur un titre de colonne (flèche) ; 2e clic = ordre inverse */
-const D_SORT={fwRows:{c:0,d:1},ixRows:{c:2,d:1},rcRows:{c:2,d:1},vpRows:{c:0,d:1},veRows:{c:0,d:1}};
+const D_SORT={fwRows:{c:0,d:1},fw2Rows:{c:0,d:1},lbRows:{c:0,d:-1},ixRows:{c:2,d:1},rcRows:{c:2,d:1},vpRows:{c:0,d:1},veRows:{c:0,d:1}};
 function dSortApply(id){ const tb=$(id), st=D_SORT[id]; if(!tb||!st) return; const head=tb.closest('table').querySelector('thead');
  head.querySelectorAll('th').forEach((th,i)=>{ if(th.querySelector('.thb')||!th.textContent.trim()) return; th.classList.add('thf'); th.innerHTML='<button type="button" class="thb" data-dc="'+i+'">'+esc(th.textContent)+'<span class="ti"></span></button>'; });
  head.querySelectorAll('.thb').forEach(b=>{ const on=+b.dataset.dc===st.c; b.classList.toggle('on',on); b.title='Trier par '+b.firstChild.textContent.toLowerCase(); b.setAttribute('aria-sort',on?(st.d>0?'ascending':'descending'):'none'); b.querySelector('.ti').textContent=on?(st.d>0?' ↑':' ↓'):' ↕'; });
@@ -3154,17 +3178,22 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
  $('rcRows').innerHTML=R.length?R.map(t=>{ const u=(data.unites||[]).find(x=>x.id===t.unit_id)||{}, lab=RC_OF[u.unit_type];
    return '<tr><td>'+esc(unitCodeOf(t))+'</td><td>'+esc(tenFirst(t))+'</td><td data-s="'+esc(t.move_in_date||'')+'">'+esc(dateIn(t.move_in_date))+(t.move_in_date<td?' <span class="ixLate">entré</span>':t.move_in_date===td?' <span class="vpToday">aujourd’hui</span>':'')+'</td><td>'+(lab?esc(lab):'<span class="ixMiss">Modèle à venir ('+esc(u.unit_type||'type ?')+')</span>')+'</td><td><button type="button" class="pri rcGo" data-t="'+esc(t.id)+'">Préparer</button></td></tr>'; }).join('')
   :'<tr><td colspan="5" class="ixNone">Aucun récapitulatif à envoyer pour le moment.</td></tr>';
- const FW=(data.candidats||[]).filter(r=>r.form_sent_at&&(!r.form_submitted_at||candInc(r))&&r.status!=='Accepté'&&!CAND_ARCH(r.status)), now=new Date();
- $('fwCnt').textContent=FW.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+FW.length+'</b><span>formulaire'+(FW.length>1?'s':'')+' envoyé'+(FW.length>1?'s':'')+'</span></div>');
- $('fwRows').innerHTML=FW.map(r=>{ const ex=r.form_expires_at&&new Date(r.form_expires_at)<=now;
+ const FWa=(data.candidats||[]).filter(r=>r.form_sent_at&&(!r.form_submitted_at||candInc(r))&&r.status!=='Accepté'&&!CAND_ARCH(r.status)), now=new Date();
+ $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+FWa.length+'</b><span>formulaire'+(FWa.length>1?'s':'')+' envoyé'+(FWa.length>1?'s':'')+'</span></div>');
+ for(const [tb,cn,one] of [['fwRows','fwCnt',1],['fw2Rows','fw2Cnt',0]]){ const FW=FWa.filter(r=>!!cfEarly(r.status)===!!one); $(cn).textContent=FW.length;
+ $(tb).innerHTML=FW.map(r=>{ const ex=r.form_expires_at&&new Date(r.form_expires_at)<=now;
    const used=!!r.form_submitted_at, ask=fwAsk(r);
-   return '<tr><td data-s="'+esc(r.form_sent_at)+'">'+esc(cfDT(r.form_sent_at))+'</td><td data-s="'+esc(used?'':r.form_expires_at||'')+'">'+(used?'<span class="ixMiss" title="Rempli le '+esc(cfDT(r.form_submitted_at))+'">lien utilisé</span>':(r.form_expires_at?esc(dateIn(String(r.form_expires_at).slice(0,10))):'—')+(ex?' <span class="ixLate">expiré</span>':''))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candFirst(r))+'</td><td class="nowrap">'+candTel(r)+'</td><td>'+(cfEarly(r.status)?'Données':'Données et documents')+(used&&candInc(r)?' <span class="ixLate">incomplet</span>':'')+'</td><td class="nowrap">'+fwBtn(r)+'<button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>'; }).join('');
+   return '<tr><td data-s="'+esc(r.form_sent_at)+'">'+esc(cfDT(r.form_sent_at))+'</td><td data-s="'+esc(used?'':r.form_expires_at||'')+'">'+(used?'<span class="ixMiss" title="Rempli le '+esc(cfDT(r.form_submitted_at))+'">lien utilisé</span>':(r.form_expires_at?esc(dateIn(String(r.form_expires_at).slice(0,10))):'—')+(ex?' <span class="ixLate">expiré</span>':''))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candFirst(r))+'</td><td class="nowrap">'+candTel(r)+'</td><td>'+(cfEarly(r.status)?'Données':'Données et documents')+(used&&candInc(r)?' <span class="ixLate">incomplet</span>':'')+'</td><td class="nowrap">'+fwBtn(r)+'<button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>'; }).join(''); }
  const F=(data.candidats||[]).filter(r=>r.form_submitted_at&&!candInc(r)&&(r.status==='Dossier reçu'||r.status==='Nouveau'));
  { const k=cfSort.k, d=cfSort.d, key=r=>k==='d'?String(r.form_submitted_at||''):k==='u'?unitCodeOf(r):candFirst(r);
    F.sort((x,y)=>d*key(x).localeCompare(key(y),'fr',{numeric:true,sensitivity:'base'})||String(y.form_submitted_at).localeCompare(String(x.form_submitted_at)));
-   document.querySelectorAll('#cfHead .thb').forEach(b=>{ const on=b.dataset.k===k; b.classList.toggle('on',on); b.title='Trier par '+b.firstChild.textContent.toLowerCase(); b.setAttribute('aria-sort',on?(d>0?'ascending':'descending'):'none'); b.querySelector('.ti').textContent=on?(d>0?' ↑':' ↓'):' ↕'; }); }
- $('cfCnt').textContent=F.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+F.length+'</b><span>formulaire'+(F.length>1?'s':'')+' reçu'+(F.length>1?'s':'')+'</span></div>');
- $('cfRows').innerHTML=F.map(r=>'<tr><td>'+esc(cfDT(r.form_submitted_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candFirst(r))+'</td><td class="nowrap">'+candTel(r)+'</td><td>'+(r.status==='Nouveau'?'Données':'Données et documents')+'</td><td class="nowrap">'+fwBtn(r)+'<button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join('');
+   document.querySelectorAll('#cfHead .thb,#cf2Head .thb').forEach(b=>{ const on=b.dataset.k===k; b.classList.toggle('on',on); b.title='Trier par '+b.firstChild.textContent.toLowerCase(); b.setAttribute('aria-sort',on?(d>0?'ascending':'descending'):'none'); b.querySelector('.ti').textContent=on?(d>0?' ↑':' ↓'):' ↕'; }); }
+ $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+F.length+'</b><span>formulaire'+(F.length>1?'s':'')+' reçu'+(F.length>1?'s':'')+'</span></div>');
+ for(const [tb,cn,one] of [['cfRows','cfCnt',1],['cf2Rows','cf2Cnt',0]]){ const Fx=F.filter(r=>(r.status==='Nouveau')===!!one); $(cn).textContent=Fx.length;
+ $(tb).innerHTML=Fx.map(r=>'<tr><td>'+esc(cfDT(r.form_submitted_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candFirst(r))+'</td><td class="nowrap">'+candTel(r)+'</td><td>'+(r.status==='Nouveau'?'Données':'Données et documents')+'</td><td class="nowrap">'+fwBtn(r)+'<button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join(''); }
+ const LB=(data.candidats||[]).filter(r=>r.lease_sent_at&&r.status!=='Accepté'&&!CAND_ARCH(r.status)).sort((x,y)=>String(y.lease_sent_at).localeCompare(String(x.lease_sent_at)));
+ $('lbCnt').textContent=LB.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+LB.length+'</b><span>ba'+(LB.length>1?'ux':'il')+' envoyé'+(LB.length>1?'s':'')+'</span></div>');
+ $('lbRows').innerHTML=LB.map(r=>'<tr><td data-s="'+esc(r.lease_sent_at)+'">'+esc(cfDT(r.lease_sent_at))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candFirst(r))+'</td><td class="nowrap">'+candTel(r)+'</td><td>'+esc(r.lease_type||'—')+'</td><td class="nowrap"><button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>').join('');
  const vDone=r=>{ if(!r.visit_date) return false; if(!r.visit_time) return r.visit_date<td; const d=new Date(r.visit_date+'T'+String(r.visit_time).slice(0,5)+':00'); return !isNaN(d)&&Date.now()>=d.getTime()+30*60000; };
  const V=(data.candidats||[]).filter(r=>r.status==='Visite planifiée'&&!vDone(r)).sort((x,y)=>String(x.visit_date||'9999').localeCompare(String(y.visit_date||'9999'))||String(x.visit_time||'').localeCompare(String(y.visit_time||'')));
  $('vpCnt').textContent=V.length; $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+V.length+'</b><span>visite'+(V.length>1?'s':'')+' planifiée'+(V.length>1?'s':'')+'</span></div>');
@@ -3177,7 +3206,7 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
  $('veRows').innerHTML=VE.map(r=>{ const ag=(data.agents||[]).find(a=>a.id===r.visit_agent_id);
    return '<tr><td data-s="'+esc((r.visit_date||'')+' '+String(r.visit_time||'').slice(0,5))+'">'+esc(dateIn(r.visit_date))+'</td><td>'+esc(r.visit_time?String(r.visit_time).slice(0,5):'—')+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candFirst(r))+'</td><td>'+esc(ag?agName(ag):'—')+'</td><td class="nowrap"><button type="button" class="pri veGo" data-c="'+esc(r.id)+'">Ouvrir dossier</button> <button type="button" class="veNo" data-c="'+esc(r.id)+'">Refuser</button></td></tr>'; }).join(''); dSortApply('veRows');
  /* un bloc sans tâche (compteur à 0) est masqué */
- { let any=false; for(const id of ['ixCnt','rcCnt','fwCnt','cfCnt','vpCnt','veCnt']){ const n=Number($(id).textContent)||0, sec=$(id).closest('section'); sec.hidden=!n; any=any||n>0; } $('dEmpty').hidden=any; }
+ { let any=false; const G={sepC:['fwCnt','cfCnt','vpCnt','veCnt','fw2Cnt','cf2Cnt','lbCnt'],sepL:['ixCnt','rcCnt']}; for(const [sp,ids] of Object.entries(G)){ let g=false; for(const id of ids){ const n=Number($(id).textContent)||0, sec=$(id).closest('section'); sec.hidden=!n; g=g||n>0; } $(sp).hidden=!g; any=any||g; } $('dEmpty').hidden=any; }
  const H=[...(data.healthIdx||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
  const miss=[...new Set(T.flatMap(({t,a})=>ixCalc(t,a,t.indexation_type||'Indexation Normale',Number(t.indexation_reduction)).missing))].sort();
  $('hiMiss').innerHTML=miss.length?'<p class="note err">Indices manquants pour calculer les indexations : '+esc(miss.map(ymLabel).join(', '))+'. Vous les trouvez sur le site de Statbel (indice santé, base 2013).</p>':'';
@@ -4058,6 +4087,8 @@ async function lgMail(){ const bt=$('lgBMail'), bl=bt.textContent; $('lgBE').tex
    attachments:[...await Promise.all(small.map(async f=>({'@odata.type':'#microsoft.graph.fileAttachment',name:f.name,contentType:f.type,contentBytes:await blobB64(f.blob)}))),...inl]});
   for(const f of big){ bt.textContent='Pièce jointe : '+f.name+'…'; await msAttachBig(tok,d.id,f); }
   const w=d.webLink?window.open(d.webLink,'_blank'):null;
+  /* bloc « Baux Envoyés » du Dashboard : date du brouillon du bail d'une candidature */
+  if(cardMod&&cardMod.id==='candidats'&&cur&&cur.id){ const at=new Date().toISOString(); try{ ok(await sb.from('tenant_candidate').update({lease_sent_at:at}).eq('id',cur.id)); cur.lease_sent_at=at; const rr=(data.candidats||[]).find(x=>x.id===cur.id); if(rr) rr.lease_sent_at=at; }catch(er){ console.warn('lease_sent_at',er); } }
   $('lgBOk').hidden=false; $('lgBOk').innerHTML='Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+(noPeb?', sans certificat PEB : aucun PDF enregistré dans la fiche de l’unité':'')+'). Relisez-le puis cliquez « Envoyer » dans Outlook.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); }
  catch(err){ const c=err&&err.errorCode; $('lgBE').textContent=c==='user_cancelled'?'Connexion à Microsoft annulée.':c==='popup_window_error'?'Le navigateur a bloqué la fenêtre de connexion Microsoft : autorisez les fenêtres pour ce site puis réessayez.':'Impossible de créer le brouillon : '+(err&&err.message||err); }
  finally{ bt.disabled=false; bt.textContent=bl; } }
@@ -4103,10 +4134,10 @@ function ixOpen(t,a){ ixCur={t,a}; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },
 /* nom de famille : toujours en majuscules, même tapé en minuscules */
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ast, .cp input.aci, .cp input.bp')) return; const v=el.value, u=placeCap(v); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
 document.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('.cp input.ln, .cp input.rln, .cp input.fn, .cp input.rfn')) return; const v=el.value, u=/fn$/.test(el.className.split(' ')[0])?v.replace(/(^|[\s'’-])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase('fr')):v.toLocaleUpperCase('fr'); if(v===u) return; const a=el.selectionStart, b=el.selectionEnd; el.value=u; try{ el.setSelectionRange(a,b); }catch(_){} });
-$('cfHead').addEventListener('click',e=>{ const b=e.target.closest('.thb'); if(!b) return; const k=b.dataset.k; cfSort=cfSort.k===k?{k,d:-cfSort.d}:{k,d:k==='d'?-1:1}; renderDash(); });
-$('cfRows').addEventListener('click',async e=>{ const nb=e.target.closest('.fwNew'); if(nb){ await fwNewGo(nb); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
+for(const hd of ['cfHead','cf2Head']) $(hd).addEventListener('click',e=>{ const b=e.target.closest('.thb'); if(!b) return; const k=b.dataset.k; cfSort=cfSort.k===k?{k,d:-cfSort.d}:{k,d:k==='d'?-1:1}; renderDash(); });
+for(const tb of ['cfRows','cf2Rows','lbRows']) $(tb).addEventListener('click',async e=>{ const nb=e.target.closest('.fwNew'); if(nb){ await fwNewGo(nb); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 async function fwNewGo(nb){ const id=nb.dataset.c; await cfSend(id,nb,true); const r=(data.candidats||[]).find(x=>x.id===id); if(r&&!fwAsk(r)) nb.replaceWith(Object.assign(document.createElement('span'),{className:'vpToday',textContent:'nouveau lien préparé'})); }
-$('fwRows').addEventListener('click',async e=>{ const nb=e.target.closest('.fwNew'); if(nb){ await fwNewGo(nb); return; }
+for(const tb of ['fwRows','fw2Rows']) $(tb).addEventListener('click',async e=>{ const nb=e.target.closest('.fwNew'); if(nb){ await fwNewGo(nb); return; }
  const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('vpRows').addEventListener('click',e=>{ const ic=e.target.closest('.vpIcs'); if(ic){ const r=(data.candidats||[]).find(x=>x.id===ic.dataset.c); if(r) visitCal({id:r.id,date:r.visit_date,time:String(r.visit_time).slice(0,5),agent_id:r.visit_agent_id,unit_id:r.unit_id,label:candLabel(r),phones:candPhones(r.id)}); return; } const b=e.target.closest('.vpGo'); if(!b) return; pendingOpen=b.dataset.c; location.hash='#candidats'; });
 $('veRows').addEventListener('click',async e=>{ const b=e.target.closest('.veGo,.veNo'); if(!b||b.disabled) return; const r=(data.candidats||[]).find(x=>x.id===b.dataset.c); if(!r) return; const go=b.classList.contains('veGo');
