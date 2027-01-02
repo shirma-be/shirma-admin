@@ -3180,7 +3180,8 @@ function renderDash(){ foldBlocks('#v-dash'); setTimeout(dashAlign,0);
  /* une candidature dont le bail est envoyé n'apparaît plus que dans « Baux Envoyés » */
  const FWa=(data.candidats||[]).filter(r=>!r.lease_sent_at&&r.form_sent_at&&(!r.form_submitted_at||candInc(r))&&r.status!=='Accepté'&&!CAND_ARCH(r.status)), now=new Date();
  $('dFigs').insertAdjacentHTML('beforeend','<div><b>'+FWa.length+'</b><span>formulaire'+(FWa.length>1?'s':'')+' envoyé'+(FWa.length>1?'s':'')+'</span></div>');
- for(const [tb,cn,one] of [['fwRows','fwCnt',1],['fw2Rows','fw2Cnt',0]]){ const FW=FWa.filter(r=>!!cfEarly(r.status)===!!one); $(cn).textContent=FW.length;
+ /* un candidat n'est que dans un bloc : le plus avancé de la séquence (une visite planifiée l'emporte sur le formulaire 1) */
+ for(const [tb,cn,one] of [['fwRows','fwCnt',1],['fw2Rows','fw2Cnt',0]]){ const FW=FWa.filter(r=>!!cfEarly(r.status)===!!one&&!(one&&r.status==='Visite planifiée')); $(cn).textContent=FW.length;
  $(tb).innerHTML=FW.map(r=>{ const ex=r.form_expires_at&&new Date(r.form_expires_at)<=now;
    const used=!!r.form_submitted_at, ask=fwAsk(r);
    return '<tr><td data-s="'+esc(r.form_sent_at)+'">'+esc(cfDT(r.form_sent_at))+'</td><td data-s="'+esc(used?'':r.form_expires_at||'')+'">'+(used?'<span class="ixMiss" title="Rempli le '+esc(cfDT(r.form_submitted_at))+'">lien utilisé</span>':(r.form_expires_at?esc(dateIn(String(r.form_expires_at).slice(0,10))):'—')+(ex?' <span class="ixLate">expiré</span>':''))+'</td><td>'+esc(unitCodeOf(r))+'</td><td>'+esc(candFirst(r))+'</td><td class="nowrap">'+candTel(r)+'</td><td>'+(cfEarly(r.status)?'Données':'Données et documents')+(used&&candInc(r)?' <span class="ixLate">incomplet</span>':'')+'</td><td class="nowrap">'+fwBtn(r)+'<button type="button" class="pri vpGo" data-c="'+esc(r.id)+'">Ouvrir</button></td></tr>'; }).join(''); }
