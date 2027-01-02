@@ -3797,6 +3797,8 @@ async function leasePdf(prev){
   if(q.b){ need(LH); doc.setFont('helvetica','normal'); doc.setFontSize(FS); ink(); doc.text('–',M+2,y); rich(q.runs,M+7,X1-M-7,FS); continue; }
   rich(q.runs,M,X1-M,FS); y+=2; }
  /* lieu, date et signatures (gardés ensemble sur la même page) */
+ { const tm=L.v.inspection_time?String(L.v.inspection_time).slice(0,5).replace(':','h'):'';
+  rich([['Les parties conviennent que l’état des lieux d’entrée se fera le '],[L.v.inspection_date?lgDmy(L.v.inspection_date):lgM('date de l’état des lieux'),0,1],[' à '],[tm||lgM('heure de l’état des lieux'),0,1],[', à l’adresse du bien loué : '],[L.addr||lgM('adresse du bien'),0,1],['.']],M,X1-M,FS); y+=2; }
  need(42); y+=4;
  rich(D.closing||[['Fait en deux exemplaires à '],[L.v.lease_signed_place||lgM('lieu de signature'),0,1],[', le '],[L.v.lease_signed_date?lgDmy(L.v.lease_signed_date):lgM('date de signature'),0,1],['.']],M,X1-M,FS); y+=8;
  const sy=y; doc.setFont('helvetica','bold'); doc.setFontSize(FS); ink(); doc.text('Le bailleur',M,sy); doc.text(ps.length>1?'Les preneurs':'Le preneur',118,sy);
