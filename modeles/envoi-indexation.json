@@ -1,0 +1,26 @@
+{
+"kind": "letter",
+"mail": 1,
+"ixmail": 1,
+"greet": "Bonjour {{noms}},",
+"title": "E-mail d’envoi du courrier d’indexation",
+"subject": "Indexation du loyer – {{ref}} – {{addr}}",
+"attach": [],
+"paras": [
+{
+"r": "Veuillez trouver ci-joint notre courrier relatif à l’indexation annuelle du loyer du bien situé {{addr}}."
+},
+{
+"r": "À partir du **{{date}}**, le loyer mensuel s’élève à **{{loyer}}** hors charges{{charges}}, soit **{{total}} à payer chaque mois**."
+},
+{
+"r": "Le détail du calcul figure en annexe du courrier."
+},
+{
+"r": "Nous vous remercions d’adapter votre ordre de virement permanent en conséquence, en conservant la même communication structurée."
+},
+{
+"r": "Nous restons à votre disposition pour toute question."
+}
+]
+}

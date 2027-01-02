@@ -422,6 +422,7 @@ main.band{padding-bottom:96px}
  <p class="dsub">Un modèle par type d’indexation, utilisé lors de la validation de l’indexation. Les textes en rouge entre accolades sont remplacés par les montants et dates du calcul ; le texte en gras dans Word reste en gras dans le courrier. Les sections entre [[SI : …]] et [[FIN SI]] n’apparaissent que si elles s’appliquent (rappel rétroactif, complément de garantie). [[SÉPARATEUR]] trace un filet. L’en-tête, l’objet, la formule d’appel, la signature et l’annexe de calcul sont ajoutés automatiquement.</p>
  <div id="ixTplList"></div>
  <details class="tplHelp"><summary>Données disponibles dans les courriers</summary><div id="ixPh"></div></details>
+ <details class="tplHelp"><summary>Données disponibles dans l’e-mail d’envoi du courrier d’indexation</summary><div id="ixmPh"></div></details>
  </section>
  <section class="blk dblk"><h2 class="blkh">Récapitulatifs Avant Entrée</h2>
  <p class="dsub">Un modèle par type d’unité, envoyé par e-mail une semaine avant l’entrée (Dashboard). Les textes en rouge entre accolades sont remplacés par les données de la fiche du locataire ; le texte en gras reste en gras. La section entre [[SI : reprise d’objets]] et [[FIN SI]] n’est ajoutée que si vous cochez la case lors de l’envoi. La formule « Bonjour Madame, Monsieur, », la signature de l’e-mail et les pièces jointes sont ajoutées automatiquement.</p>
@@ -3542,9 +3543,11 @@ function leaseData(){
    annexe 1 (note explicative du Gouvernement wallon) dans modeles/annexe1-bail-habitation-wallonie.json ; {{clé}} = donnée de la fiche (en rouge dans l'aperçu) */
 const FM_JSON={'Formulaire 1 – Nouveau candidat':'modeles/formulaire-1.json','Formulaire 2 – Après la visite':'modeles/formulaire-2.json'};
 const LM_JSON={'E-mail d’envoi du bail':'modeles/envoi-bail.json'};
+const IXM_LAB='E-mail d’envoi du courrier d’indexation', IXM_JSON={[IXM_LAB]:'modeles/envoi-indexation.json'};
+const IXM_PH={noms:'prénom et nom des locataires (« Léa Dupont et Marc Durand »)',ref:'référence de l’unité (IP-U)',addr:'adresse du bien',date:'date de prise d’effet de l’indexation',loyer:'nouveau loyer hors charges',charges:'« + … de charges – … de déduction pour le nettoyage des communs » (vide sans charges)',total:'montant à payer chaque mois (charges comprises)',reduction:'réduction volontaire mensuelle (vide sans réduction)',entite:'nom du bailleur'};
 const LM_PH={noms:'prénom et nom des preneurs (« Mathieu Straps et Anne Dupont »)',ref:'référence de l’unité (IP-U)',addr:'adresse du bien',entree:'date d’entrée',caution:'nom du compte de la garantie (fiche de l’unité, bloc Finance « Nom du Compte Caution »)',manque:'liste des informations qui manquent aux preneurs (seule sur sa ligne ; omise avec le titre qui la précède quand rien ne manque)',complete:'liste des éléments que vous compléterez vous-mêmes (même règle)'};
 const FM_PH={unit:'référence de l’unité (code, par exemple 25_VIGNES.ETA2)',addr:'adresse du bien (rue et numéro, code postal et ville)',lien:'lien « Compléter mon dossier », suivi du QR code (à mettre seul sur sa ligne)'};
-const tplEditable=f=>Object.values(LEASE_JSON).includes(f)||Object.values(IX_JSON).includes(f)||Object.values(RC_JSON).includes(f)||Object.values(FM_JSON).includes(f)||Object.values(LM_JSON).includes(f);
+const tplEditable=f=>Object.values(LEASE_JSON).includes(f)||Object.values(IX_JSON).includes(f)||Object.values(RC_JSON).includes(f)||Object.values(FM_JSON).includes(f)||Object.values(LM_JSON).includes(f)||Object.values(IXM_JSON).includes(f);
 const tplJson={}, tplOrig=f=>fetch(f,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('Modèle introuvable ('+f+').'); return r.json(); });
 /* modèle modifié via Word (table lease_template) prioritaire sur le modèle d'origine */
 const tplGet=f=>tplJson[f]||(tplJson[f]=(tplEditable(f)?sb.from('lease_template').select('content').eq('file',f).maybeSingle().then(r=>r.data&&r.data.content||null,()=>null):Promise.resolve(null)).then(c=>c||tplOrig(f)).catch(e=>{ delete tplJson[f]; throw e; }));
@@ -3652,7 +3655,7 @@ function ixDocx(D,label){ const x=t=>String(t).replace(/&/g,'&amp;').replace(/</
    par(red('Ville, le date du jour'),sp(0,840)+jr)+small(red('NOM Prénom des locataires (un par ligne)',{b:1}),'<w:ind w:left="600"/>')+small(red('Adresse du bien loué'),'<w:ind w:left="600"/>')+small(red('Code postal et ville'),'<w:ind w:left="600"/>')]]),
   par(run('Objet : Indexation du loyer'+(retro?' avec effet rétroactif':'')+(dep?' et ajustement de la garantie locative':'')+' – ',{b:1,sz:22})+red('code de l’unité',{b:1,sz:22}),sp(360,120)+jl),
   par(run('Madame, Monsieur,'),sp(0,120))];
- if(D.mail) B.splice(0,B.length,par(run('Modèle « '+label+' ». Vous pouvez modifier la ligne « Objet : » et tout le texte entre « '+(D.greet||'Bonjour Madame, Monsieur,')+' » et « Bien à vous, » : c’est la partie reprise à l’import. La signature de l’e-mail'+(D.leasemail?', le projet de bail et le certificat PEB sont ajoutés automatiquement. Les textes en rouge sont remplacés par les données du bail ; {{manque}} et {{complete}} deviennent des listes à puces.'+(conds.includes('dep')?' Les paragraphes sur fond bleu n’apparaissent que s’il y a une garantie locative.':''):D.form?' est ajoutée automatiquement. Les textes en rouge sont remplacés par les données de la candidature ; {{lien}} devient le lien vers le formulaire suivi du QR code.':' et les pièces jointes sont ajoutées automatiquement. Les textes en rouge sont remplacés par les données de la fiche du locataire.')+(conds.includes('objets')?' Les paragraphes sur fond vert n’apparaissent que si la case « reprise d’objets » est cochée lors de l’envoi.':''),{i:1,grey:1,sz:16}),sp(0,240)+jl),
+ if(D.mail) B.splice(0,B.length,par(run('Modèle « '+label+' ». Vous pouvez modifier la ligne « Objet : » et tout le texte entre « '+(D.greet||'Bonjour Madame, Monsieur,')+' » et « Bien à vous, » : c’est la partie reprise à l’import. La signature de l’e-mail'+(D.leasemail?', le projet de bail et le certificat PEB sont ajoutés automatiquement. Les textes en rouge sont remplacés par les données du bail ; {{manque}} et {{complete}} deviennent des listes à puces.'+(conds.includes('dep')?' Les paragraphes sur fond bleu n’apparaissent que s’il y a une garantie locative.':''):D.ixmail?' et le courrier d’indexation (PDF) sont ajoutés automatiquement. Les textes en rouge sont remplacés par les données de l’indexation.':D.form?' est ajoutée automatiquement. Les textes en rouge sont remplacés par les données de la candidature ; {{lien}} devient le lien vers le formulaire suivi du QR code.':' et les pièces jointes sont ajoutées automatiquement. Les textes en rouge sont remplacés par les données de la fiche du locataire.')+(conds.includes('objets')?' Les paragraphes sur fond vert n’apparaissent que si la case « reprise d’objets » est cochée lors de l’envoi.':''),{i:1,grey:1,sz:16}),sp(0,240)+jl),
   par(run('Objet : ',{b:1,sz:22})+txt('**'+(D.subject||'')+'**'),sp(0,240)+jl),par(run(D.greet||'Bonjour Madame, Monsieur,'),sp(0,120)));
  for(const q of D.paras){ const sh=q.if&&IX_FILL[q.if]?'<w:shd w:val="clear" w:color="auto" w:fill="'+IX_FILL[q.if]+'"/>':'';
   if(q.sep) B.push(par('','<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="C8CDD4"/></w:pBdr>'+sh+sp(0,120)));
@@ -3750,13 +3753,13 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
  if(cond) throw new Error('[[SI : '+IX_IF[cond]+']] sans [[FIN SI]]');
  if(!D.title) D.title=orig.title; if(!D.paras.length) throw new Error('le courrier est vide');
  const bad=new Set(); for(const q of D.paras) for(const m of String(q.r||'').matchAll(/\{\{\s*(\w+)\s*\}\}/g)) if(!(orig.mail?RC_PH:IX_PH)[m[1]]) bad.add(m[1]);
- if(orig.form||orig.leasemail){ bad.clear(); const ph=orig.form?FM_PH:LM_PH; for(const q of D.paras) for(const m of String(q.r||'').matchAll(/\{\{\s*(\w+)\s*\}\}/g)) if(!ph[m[1]]) bad.add(m[1]); }
+ if(orig.form||orig.leasemail||orig.ixmail){ bad.clear(); const ph=orig.form?FM_PH:orig.ixmail?IXM_PH:LM_PH; for(const q of D.paras) for(const m of String(q.r||'').matchAll(/\{\{\s*(\w+)\s*\}\}/g)) if(!ph[m[1]]) bad.add(m[1]); }
  if(bad.size) throw new Error('donnée inconnue : '+[...bad].map(x=>'{{'+x+'}}').join(', ')+' (voir « Données disponibles dans les courriers »)');
  for(const q of D.paras) if(q.r) q.r=q.r.replace(/\{\{\s*(\w+)\s*\}\}/g,'{{$1}}');
  const gone=[...new Set(orig.paras.filter(q=>q.k).map(q=>q.k))].filter(k=>!D.paras.some(q=>q.k===k)); if(gone.length) warn.push('bloc automatique retiré : '+gone.map(k=>IX_BLK[k]).join(', '));
- if(orig.source) D.source=orig.source; if(orig.mail){ D.mail=1; D.subject=orig.subject; D.attach=orig.attach; if(orig.greet) D.greet=orig.greet; if(orig.form) D.form=1; if(orig.leasemail) D.leasemail=1;
+ if(orig.source) D.source=orig.source; if(orig.mail){ D.mail=1; D.subject=orig.subject; D.attach=orig.attach; if(orig.greet) D.greet=orig.greet; if(orig.form) D.form=1; if(orig.leasemail) D.leasemail=1; if(orig.ixmail) D.ixmail=1;
   const ob=framed?paras.slice(0,i0).map(pp=>plain(ptext(pp))).find(t=>/^Objet\s*:/i.test(t)):null, sj=ob&&ob.replace(/^Objet\s*:\s*/i,'').replace(/\{\{\s*(\w+)\s*\}\}/g,'{{$1}}').trim();
-  if(sj){ const ph=orig.form?FM_PH:orig.leasemail?LM_PH:RC_PH, bs=[...sj.matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]).filter(k=>!ph[k]||k==='lien'); if(bs.length) throw new Error('donnée inconnue dans l’objet : '+bs.map(x=>'{{'+x+'}}').join(', ')); D.subject=sj; }
+  if(sj){ const ph=orig.form?FM_PH:orig.leasemail?LM_PH:orig.ixmail?IXM_PH:RC_PH, bs=[...sj.matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]).filter(k=>!ph[k]||k==='lien'); if(bs.length) throw new Error('donnée inconnue dans l’objet : '+bs.map(x=>'{{'+x+'}}').join(', ')); D.subject=sj; }
   if(orig.form&&!D.paras.some(q=>/\{\{lien\}\}/.test(q.r||''))) throw new Error('le texte doit contenir {{lien}} (le lien vers le formulaire et le QR code)'); }
  { const vars=x=>x.paras.some(q=>/\{\{\w+\}\}/.test(q.r||'')), dots=D.paras.filter(q=>/…{2,}|\.{4,}|…\s*€|\+\+\+…/.test(q.r||'')).length;
    if(vars(orig)&&!vars(D)) throw new Error('ce fichier ne contient aucune donnée entre accolades (par exemple {{moveIn}}) : les montants, dates et comptes resteraient vides (« … »). Partez du fichier obtenu avec « Télécharger (Word) », modifiez-le, puis déposez-le.');
@@ -3765,9 +3768,9 @@ async function ixFromDocx(file,orig){ const z=await zipText(file,['word/document
 async function renderTpl(){ if(!$('tplList')) return;
  foldBlocks('#v-tpl');
  const phL=o=>'<ul class="tplPhL">'+Object.entries(o).map(([k,t])=>'<li><code>{{'+k+'}}</code> '+esc(t)+'</li>').join('')+'</ul>'; $('tplPh').innerHTML=phL(TPL_PH); $('rcPh').innerHTML=phL(RC_PH)+'<p class="s">Une donnée absente de la fiche apparaît comme « … » dans l’e-mail ; sans garantie (« Pas de garantie »), les paragraphes sur la garantie sont omis.</p>'; $('ixPh').innerHTML=phL(IX_PH)+'<p class="s">Un paragraphe qui contient le compte, la communication structurée ou un titulaire est omis quand cette donnée manque dans la fiche.</p>';
- $('fmPh').innerHTML=phL(FM_PH); if($('lmPh')) $('lmPh').innerHTML=phL(LM_PH)+'<p class="s">Les paragraphes sur fond bleu (ou entre [[SI : garantie]] et [[FIN SI]]) n’apparaissent que s’il y a une garantie locative. Le projet de bail et le certificat PEB sont joints automatiquement.</p>';
+ $('fmPh').innerHTML=phL(FM_PH); if($('ixmPh')) $('ixmPh').innerHTML=phL(IXM_PH)+'<p class="s">Le courrier d’indexation (PDF) est joint automatiquement. Le brouillon est créé dans Outlook quand vous validez l’indexation : rien n’est envoyé sans votre clic sur « Envoyer ».</p>'; if($('lmPh')) $('lmPh').innerHTML=phL(LM_PH)+'<p class="s">Les paragraphes sur fond bleu (ou entre [[SI : garantie]] et [[FIN SI]]) n’apparaissent que s’il y a une garantie locative. Le projet de bail et le certificat PEB sont joints automatiquement.</p>';
  const boxes=[$('fmTplList'),$('tplList'),$('ixTplList'),$('rcTplList')]; if(!tplRows){ for(const x of boxes) x.innerHTML='<p class="s">Chargement…</p>'; try{ const r=await sb.from('lease_template').select('file,file_name,updated_at'); ok(r); tplRows=r.data||[]; }catch(e){ for(const x of boxes) x.innerHTML='<p class="e">Chargement impossible : '+esc(e.message||e)+'</p>'; return; } }
- tplGroup(FM_JSON,$('fmTplList')); tplGroup({...LM_JSON,...LEASE_JSON},$('tplList')); tplGroup(IX_JSON,$('ixTplList')); tplGroup(RC_JSON,$('rcTplList')); }
+ tplGroup(FM_JSON,$('fmTplList')); tplGroup({...LM_JSON,...LEASE_JSON},$('tplList')); tplGroup({...IXM_JSON,...IX_JSON},$('ixTplList')); tplGroup(RC_JSON,$('rcTplList')); }
 function tplGroup(map,box){
  box.innerHTML=Object.entries(map).map(([lab,f],i)=>{ const o=tplRows.find(x=>x.file===f);
   return '<div class="tplR" data-f="'+esc(f)+'"><div class="tplN"><b>'+esc(lab)+'</b><span class="s">'+(o?'Modifié le '+esc(dateIn(o.updated_at.slice(0,10)))+(o.file_name?' ('+esc(o.file_name)+')':''):'Modèle d’origine')+'</span></div>'+
@@ -4164,20 +4167,32 @@ function ixDraw(){ const {t,a}=ixCur, type=$('ixType').value, red=moneyParse($('
   if(c.retroMonths!=null) h+=row('Rappel rétroactif ('+c.retroMonths+' mois, 3 maximum)',esc(moneyIn(c.retro))+' €'); }
  $('ixCalc').innerHTML=h+(c.notes.length?'<ul class="ixN">'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');
  const bad=type===IDX_RED&&!(Number.isFinite(red)&&red>0); $('ixRedE').textContent=type===IDX_RED&&$('ixRed').value.trim()&&!Number.isFinite(red)?'Montant invalide (ex. 25,00).':'';
- $('ixV').disabled=!type||bad||c.missing.length>0; $('ixPrev').disabled=$('ixV').disabled||!!c.none; $('ixMail').disabled=$('ixV').disabled||!!c.none; ixCur.c=c; }
-function ixMailBody(L){ const {c}=L, h=esc, ch=c.charges||0, CP=chgPartsC(c);
- return '<p>Madame, Monsieur,</p><p>Veuillez trouver ci-joint notre courrier relatif à l’indexation annuelle du loyer '+h(L.unitWhat)+' '+h(L.addr||L.u.unit_code||'')+'.</p>'+
-  '<p>À partir du '+h(dateIn(L.a))+', le loyer mensuel s’élève à <b>'+h(moneyIn(c.newRent))+' €</b>'+(CP.gross>0||CP.ded>0?' hors charges'+(CP.gross>0?' + '+h(moneyIn(CP.gross))+' € de charges':'')+(CP.ded>0?' − '+h(moneyIn(CP.ded))+' € de déduction pour le nettoyage des communs':'')+', soit '+h(moneyIn(r2(c.newRent+ch)))+' € à payer chaque mois':'')+'. Le détail du calcul figure en annexe du courrier.</p>'+
-  '<p>Nous vous remercions d’adapter votre ordre permanent en conséquence.</p>'+mailSign(L.ent,L.signer,L.entName); }
+ $('ixV').disabled=!type||bad||c.missing.length>0||!!ixCur.done; $('ixPrev').disabled=$('ixV').disabled||!!c.none; $('ixMail').disabled=$('ixV').disabled||!!c.none; ixCur.c=c; }
+/* e-mail d'envoi du courrier d'indexation : modèle modifiable (page Modèles), rendu en HTML ; retourne {subject, html} */
+function ixMailBody(L,M){ const {c}=L, h=esc, ch=c.charges||0, CP=chgPartsC(c);
+ const pn=x=>x.person_type==='morale'?(x.company_name||''):[capName(x.first_name||''),capName(x.last_name||'')].filter(Boolean).join(' '), names=tenPersonsOf(L.t.id).map(pn).filter(Boolean);
+ const val={noms:names.length>1?names.slice(0,-1).join(', ')+' et '+names[names.length-1]:(names[0]||'Madame, Monsieur'),ref:L.u.unit_code||'…',addr:L.addr||'…',date:dateIn(L.a)||'…',loyer:moneyIn(c.newRent)+' €',
+  charges:(CP.gross>0?' + '+moneyIn(CP.gross)+' € de charges':'')+(CP.ded>0?' – '+moneyIn(CP.ded)+' € de déduction pour le nettoyage des communs':''),total:moneyIn(r2(c.newRent+ch))+' €',reduction:Number(c.reduction)>0?moneyIn(c.reduction)+' €':'',entite:L.entName||''};
+ const sub=t=>String(t||'').replace(/\{\{(\w+)\}\}/g,(_,k)=>val[k]??'…').replace(/\*\*/g,'');
+ const runs=t=>{ let b=0, o=''; for(const z of String(t).split(/(\*\*|\{\{\w+\}\})/)){ if(!z) continue; if(z==='**'){ b^=1; continue; } const mm=/^\{\{(\w+)\}\}$/.exec(z); let x=mm?h(val[mm[1]]??'…'):h(z); if(b&&x) x='<b>'+x+'</b>'; o+=x; } return o; };
+ const out=['<p style="margin:0 0 8px">'+runs(M.greet||'Madame, Monsieur,')+'</p>']; let ul=false;
+ for(const q of M.paras){ if(q.sep||q.k) continue; const x=runs(q.r); if(q.b&&!ul){ out.push('<ul style="margin:4px 0 8px">'); ul=true; } if(!q.b&&ul){ out.push('</ul>'); ul=false; }
+  out.push(q.b?'<li>'+x+'</li>':q.h?'<p style="margin:14px 0 4px;font-weight:bold;color:#1e3a8a">'+x+'</p>':'<p style="margin:0 0 8px">'+x+'</p>'); }
+ if(ul) out.push('</ul>');
+ return {subject:sub(M.subject||'Indexation du loyer – {{ref}}'),html:out.join('')+mailSign(L.ent,L.signer,L.entName)}; }
+/* brouillon Outlook avec le courrier en pièce jointe (jamais envoyé automatiquement) */
+async function ixDraftMake(tok,t,a,type,c,P){ const L=ixLetterData(t,a,type,c), M=await tplGet(IXM_JSON[IXM_LAB]), B=ixMailBody(L,M), to=mailTo(tenPersonsOf(t.id)), {html,inl}=msInline(B.html);
+ const d=await msDraft(tok,{subject:B.subject,body:{contentType:'HTML',content:html},toRecipients:to.map(x=>({emailAddress:{address:x}})),
+  attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name:P.name,contentType:'application/pdf',contentBytes:await blobB64(P.blob)},...inl]});
+ return {d,to}; }
+const ixDraftMsg=(d,to)=>'Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+'), avec le courrier en pièce jointe. Relisez-le puis cliquez « Envoyer » dans Outlook : rien n’est envoyé automatiquement.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':'');
 async function ixMail(){ const {t,a,c}=ixCur||{}, type=$('ixType').value; if(!c||c.missing.length||!type) return; const bt=$('ixMail'), bl=bt.textContent; $('ixE').textContent=''; $('ixOk').hidden=true; bt.disabled=true; bt.textContent='Connexion à Outlook…';
  try{ const tok=await msToken(); bt.textContent='Préparation…';
-  const D=ixLetterData(t,a,type,c), P=await ixLetterPdf(t,a,type,c,false), to=mailTo(tenPersonsOf(t.id)), {html,inl}=msInline(ixMailBody(D));
-  const d=await msDraft(tok,{subject:'Indexation du loyer – '+(D.u.unit_code||'')+(D.addr?' – '+D.addr:''),body:{contentType:'HTML',content:html},toRecipients:to.map(x=>({emailAddress:{address:x}})),
-   attachments:[{'@odata.type':'#microsoft.graph.fileAttachment',name:P.name,contentType:'application/pdf',contentBytes:await blobB64(P.blob)},...inl]});
+  const P=await ixLetterPdf(t,a,type,c,false), {d,to}=await ixDraftMake(tok,t,a,type,c,P);
   if(d.webLink) window.open(d.webLink,'_blank');
-  $('ixOk').hidden=false; $('ixOk').innerHTML='Brouillon créé dans Outlook (dossier Brouillons'+(to.length?'':', sans destinataire : aucune adresse e-mail dans la fiche')+'). Relisez-le puis cliquez « Envoyer » dans Outlook. N’oubliez pas de valider l’indexation ici.'+(d.webLink?' <a href="'+esc(d.webLink)+'" target="_blank" rel="noopener">Ouvrir le brouillon</a>':''); }
+  $('ixOk').hidden=false; $('ixOk').innerHTML=ixDraftMsg(d,to)+(ixCur.done?'':' N’oubliez pas de valider l’indexation ici.'); }
  catch(err){ $('ixE').textContent=msErr(err); } finally{ bt.disabled=false; bt.textContent=bl; } }
-function ixOpen(t,a,fix){ ixCur={t,a,fix:fix||null}; ixFixId=fix?fix.id:null; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },0); /* préchargement du générateur PDF */
+function ixOpen(t,a,fix){ ixCur={t,a,fix:fix||null}; $('ixC').textContent='Annuler'; ixFixId=fix?fix.id:null; setTimeout(()=>{ jsPdfLib().catch(()=>{}); },0); /* préchargement du générateur PDF */
  const ty0=fix?fix.indexation_type:(t.indexation_type||''), red0=fix?(fix.reduction!=null?Number(fix.reduction):null):t.indexation_reduction;
  $('ixT').textContent=(fix?'Corriger l’indexation : ':'Valider l’indexation : ')+unitCodeOf(t)+' · '+tenLabel(t); $('ixV').textContent=fix?'Valider la correction':'Valider l’indexation';
  $('ixB').innerHTML='<p class="dsub">Date anniversaire de l’entrée : <b>'+esc(dateIn(a))+'</b>. '+(fix?'Modifiez le type ou la réduction : la correction remplace l’indexation validée le '+esc(dateIn(String(fix.validated_at||'').slice(0,10))||'…')+' et son courrier.':'Confirmez le type d’indexation'+(t.indexation_type?'':' (aucun type choisi dans la fiche du locataire)')+'.')+'</p>'+
@@ -4210,7 +4225,9 @@ $('ixPrev').addEventListener('click',async()=>{ const {t,a,c}=ixCur||{}, type=$(
  try{ const L=await ixLetterPdf(t,a,type,c,true), u=URL.createObjectURL(L.blob), w=window.open(u,'_blank'); if(!w) dlBlob(L.blob,L.name); setTimeout(()=>URL.revokeObjectURL(u),60000); }
  catch(err){ $('ixE').textContent='Aperçu impossible : '+(err&&err.message||err); } finally{ bt.disabled=false; bt.textContent=bl; } });
 $('ixDlg').addEventListener('close',()=>{ ixFixId=null; });
-$('ixV').addEventListener('click',async()=>{ const {t,a,c,fix}=ixCur, type=$('ixType').value; if(!c||c.missing.length||!type) return; $('ixV').disabled=true; $('ixE').textContent='';
+$('ixV').addEventListener('click',async()=>{ const {t,a,c,fix}=ixCur, type=$('ixType').value; if(!c||c.missing.length||!type||ixCur.done) return; $('ixV').disabled=true; $('ixE').textContent=''; const vl=$('ixV').textContent;
+ /* connexion Outlook d'abord (fenêtre de connexion liée au clic), pour préparer ensuite le brouillon de l'e-mail */
+ let tok=null, mErr=''; if(!c.none){ $('ixV').textContent='Connexion à Outlook…'; try{ tok=await msToken(); }catch(e){ mErr=msErr(e); } $('ixV').textContent=vl; }
  try{ const iso=k=>k?k+'-01':null;
   const rec={tenant_id:t.id,anniversary:a,indexation_type:type,reduction:c.reduction,base_rent:c.base,base_index_month:iso(c.bm),base_index:c.ib,new_index_month:iso(c.nm),new_index:c.inew,indexed_rent:c.indexed,previous_rent:c.prev,new_rent:c.newRent,deposit_topup:c.depTop??null,retro_months:c.retroMonths??null,retro_amount:c.retro??null,charges:c.charges};
   /* correction : la ligne existante (même anniversaire) est remplacée, l'ancien courrier retiré */
@@ -4220,7 +4237,11 @@ $('ixV').addEventListener('click',async()=>{ const {t,a,c,fix}=ixCur, type=$('ix
    ok(await sb.storage.from(DOC_BUCKET).upload(path,letter.blob,{contentType:'application/pdf'})); ok(await sb.from('rent_indexation').update({letter_file:path,letter_file_name:letter.name}).eq('id',row.id)); }
   catch(e){ toast('Indexation validée, mais le courrier n’a pas pu être enregistré : '+(e&&e.message||e)); }
   const red=type===IDX_RED?c.reduction:null; if(type!==t.indexation_type||(red??null)!==(t.indexation_reduction!=null?Number(t.indexation_reduction):null)){ ok(await sb.from('tenant').update({indexation_type:type,indexation_reduction:red}).eq('id',t.id)); t.indexation_type=type; t.indexation_reduction=red; }
-  await loadIdx(); $('ixDlg').close(); renderDash(); if(idxTen===t.id){ idxFigDraw(); ixHistLoad(); } if(letter) dlBlob(letter.blob,letter.name); toast((fix?'Indexation corrigée. ':'')+(c.none?'Pas d’indexation validée : le loyer reste à ':'Indexation validée : nouveau loyer ')+moneyIn(c.newRent)+' €'+(letter?'. Le courrier est téléchargé et enregistré dans la fiche du locataire.':''));
+  await loadIdx(); renderDash(); if(idxTen===t.id){ idxFigDraw(); ixHistLoad(); } if(letter) dlBlob(letter.blob,letter.name);
+  if(!c.none){ ixCur.done=true; $('ixV').textContent=fix?'Correction validée':'Indexation validée'; $('ixV').disabled=true; $('ixC').textContent='Fermer'; let m='';
+   if(letter&&tok){ try{ $('ixOk').hidden=false; $('ixOk').textContent='Préparation du brouillon Outlook…'; const {d,to}=await ixDraftMake(tok,t,a,type,c,letter); if(d.webLink) window.open(d.webLink,'_blank'); m=ixDraftMsg(d,to); }catch(e){ mErr=msErr(e); } }
+   $('ixOk').hidden=false; $('ixOk').innerHTML=(fix?'Indexation corrigée':'Indexation validée')+' : nouveau loyer '+esc(moneyIn(c.newRent))+' €. Le courrier est téléchargé et enregistré dans la fiche du locataire. '+(m||(letter?'Le brouillon de l’e-mail n’a pas pu être créé'+(mErr?' ('+esc(mErr)+')':'')+' : cliquez « Envoyer le courrier » pour réessayer.':'')); return; }
+  $('ixDlg').close(); toast((fix?'Indexation corrigée. ':'')+(c.none?'Pas d’indexation validée : le loyer reste à ':'Indexation validée : nouveau loyer ')+moneyIn(c.newRent)+' €'+(letter?'. Le courrier est téléchargé et enregistré dans la fiche du locataire.':''));
  }catch(err){ $('ixE').textContent='Échec de la validation : '+(err&&err.message||err); $('ixV').disabled=false; } });
 $('hiU').addEventListener('click',()=>hiSync(true));
 $('hiM').addEventListener('input',e=>{ const d=e.target.value.replace(/\D/g,'').slice(0,6); e.target.value=d.length>2?d.slice(0,2)+'/'+d.slice(2):d; });
