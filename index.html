@@ -456,10 +456,10 @@ main.band{padding-bottom:96px}
  </table>
  </section>
  <section class="blk dblk" id="pbBlk"><h2 class="blkh">PEB et Réceptions <span class="dCnt" id="pbCnt"></span></h2>
- <p class="dsub">Le certificat PEB de chaque IP-U (unité) et, pour les réceptions eau, gaz et électricité, si le document est téléchargé dans la fiche de l’unité.</p>
+ <p class="dsub">Pour chaque IP-U (unité), une ligne par document : certificat PEB, réception eau, réception électricité et réception gaz, avec le numéro, la date, la validité et si le document est téléchargé dans la fiche de l’unité.</p>
  <table class="stack ixT mtT">
-  <thead><tr><th>IP-U</th><th>Classe PEB</th><th>Numéro PEB</th><th>Établi le</th><th>Validité</th><th>Réception Eau</th><th>Réception Gaz</th><th>Réception Électricité</th></tr></thead>
-  <tbody id="pbRows"><tr><td colspan="8">Chargement…</td></tr></tbody>
+  <thead><tr><th>IP-U</th><th>Document</th><th>Classe PEB</th><th>Numéro</th><th>Établi le</th><th>Validité</th><th>Statut</th></tr></thead>
+  <tbody id="pbRows"><tr><td colspan="7">Chargement…</td></tr></tbody>
  </table>
  </section>
  <section class="blk dblk" id="cpBlk"><h2 class="blkh">Codes Portes <span class="dCnt" id="cpCnt"></span></h2>
@@ -2925,7 +2925,7 @@ const TB={
  ijBlk:{title:'Identités Juridiques',file:'TABLEAU_IDENTITES_JURIDIQUES',cols:['Propriétaire','Numéro d’entreprise','Siège social','Administrateur','Tél. en urgence','Canal de communication','Compte bancaire bailleur'],w:[42,41,55,34,31,46,44],rows:()=>ijData().map(r=>({...r,p:r.first?r.c:['','','','','','',r.c[6]]}))},
  roBlk:{title:'Références Occupants',file:'TABLEAU_REFERENCES_OCCUPANTS',cols:['IP-U','Type','Nom','Prénom','Numéro ID / BCE','Téléphone','Adresse e-mail'],w:[40,22,44,34,36,38,55],rows:()=>roData().map(r=>({...r,first:r.first||r.none,c:r.none?[r.u,'','Aucun occupant','','','','']:r.c,p:r.none?[r.u,'','Aucun occupant','','','','']:[r.first?r.u:'',...r.c.slice(1)],it:r.none?2:-1}))},
  ocBlk:{title:'Communications Structurées',file:'TABLEAU_COMMUNICATIONS_STRUCTUREES',cols:['IP-U','Rue','Numéro','Étage','Code postal','Commune','Pays','Communication structurée'],w:[44,62,20,18,24,40,26,48],rows:()=>ocData()},
- pbBlk:{title:'PEB et Réceptions',file:'TABLEAU_PEB_RECEPTIONS',cols:['IP-U','Classe PEB','Numéro PEB','Établi le','Validité','Réception Eau','Réception Gaz','Réception Électricité'],w:[44,26,44,26,26,36,36,42],rows:()=>pbData()},
+ pbBlk:{title:'PEB et Réceptions',file:'TABLEAU_PEB_RECEPTIONS',cols:['IP-U','Document','Classe PEB','Numéro','Établi le','Validité','Statut'],w:[42,44,24,48,26,26,34],rows:()=>pbData().map(r=>({...r,p:[r.first?r.c[0]:'',...r.c.slice(1)]}))},
  cpBlk:{title:'Codes Portes',file:'TABLEAU_CODES_PORTES',cols:['IP-U','Code Cellule','Code Privatif'],w:[60,60,60],rows:()=>cpData()},
  cbBlk:{title:'Comptes Bancaires',file:'TABLEAU_COMPTES_BANCAIRES',parts:[
   {title:'Comptes Caution des Unités',cols:['IP-U','Nom du Compte Caution','Banque','Numéro du Compte Caution'],w:[45,70,45,55],rows:()=>cbUnits()},
@@ -2977,18 +2977,26 @@ function ijData(){ const out=[]; for(const e of (data.entites||[]).slice().sort(
   const base=[e.name||'',e.enterprise_number||'',addr(e)+(e.country&&String(e.country).toUpperCase()!=='BE'?', '+ctryName(e.country):''),e.admin_name||'',e.mobile_phone||'',e.email||''];
   (acc.length?acc:['']).forEach((a,i)=>out.push({c:[...base,a],first:i===0,it:-1,e})); } return out; }
 /* bloc ID.07 : PEB (classe, numéro, dates) et réceptions eau / gaz / électricité (document téléchargé ou non) ; filtre IP-I */
-const PB_F={u:'',c:'',w:'',g:'',e:''}; const pbOn=()=>!!(PB_F.u||PB_F.c||PB_F.w||PB_F.g||PB_F.e);
+const PB_F={u:'',d:'',c:'',s:''}; const pbOn=()=>!!(PB_F.u||PB_F.d||PB_F.c||PB_F.s);
 const pbDate=v=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||''); return m?m[3]+'/'+m[2]+'/'+m[1]:''; };
-function pbData(){ return unitsSorted().map(u=>{ const na=u.peb==='NA', rc=k=>u[k+'_file']?'Téléchargé':u.docs_not_applicable?'Non applicable':'Non téléchargé';
-  const c=[u.unit_code||'',na?'Non Applicable':(u.peb||''),na?'':(u.peb_number||''),na?'':pbDate(u.peb_date),na?'':pbDate(u.peb_valid_until),rc('water'),rc('gas'),rc('electricity')];
-  return {c,p:c,first:true,it:-1,ip:ipiOf(u)}; }).filter(r=>(!PB_F.u||r.ip===PB_F.u)&&(!PB_F.c||(PB_F.c==='—'?!r.c[1]:r.c[1]===PB_F.c))&&(!PB_F.w||r.c[5]===PB_F.w)&&(!PB_F.g||r.c[6]===PB_F.g)&&(!PB_F.e||r.c[7]===PB_F.e)); }
+const PB_DOCS=[['peb','Certificat PEB'],['water','Réception Eau'],['electricity','Réception Électricité'],['gas','Réception Gaz']];
+function pbData(){ const out=[];
+ for(const u of unitsSorted()){ const ip=ipiOf(u), na=u.peb==='NA', cls=na?'Non Applicable':(u.peb||'');
+  if(PB_F.u&&ip!==PB_F.u) continue; if(PB_F.c&&(PB_F.c==='—'?!!u.peb:cls!==PB_F.c)) continue;
+  let first=true;
+  for(const [k,l] of PB_DOCS){ let c;
+   if(k==='peb') c=[u.unit_code||'',l,cls,na?'':(u.peb_number||''),na?'':pbDate(u.peb_date),na?'':pbDate(u.peb_valid_until),na?'Non applicable':u.peb_file?'Téléchargé':'Non téléchargé'];
+   else { const has=!!u[k+'_file'], st=has?'Téléchargé':u.docs_not_applicable?'Non applicable':'Non téléchargé';
+    c=[u.unit_code||'',l,'',has?(u[k+'_report_number']||''):'',has?pbDate(u[k+'_date']):'',has?(RC_LIFE[k]?'À vie':pbDate(u[k+'_valid_until'])):'',st]; }
+   if(PB_F.d&&l!==PB_F.d) continue; if(PB_F.s&&c[6]!==PB_F.s) continue;
+   out.push({c,first,it:-1,ip,doc:k}); first=false; } }
+ return out; }
 function pbFilterUi(){ const B=$('pbBlk'); if(!B.querySelector('.tbF')){
-  B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-I<select id="pbFu"></select></label><label>Classe PEB<select id="pbFc"></select></label><label>Réception Eau<select id="pbFw"></select></label><label>Réception Gaz<select id="pbFg"></select></label><label>Réception Électricité<select id="pbFe"></select></label><button type="button" class="lnk" id="pbF0" hidden>Effacer les filtres</button></div>');
-  const ids=['pbFu','pbFc','pbFw','pbFg','pbFe'], go=()=>{ PB_F.u=$('pbFu').value; PB_F.c=$('pbFc').value; PB_F.w=$('pbFw').value; PB_F.g=$('pbFg').value; PB_F.e=$('pbFe').value; $('pbF0').hidden=!pbOn(); renderTab(); };
+  B.querySelector('table').insertAdjacentHTML('beforebegin','<div class="hiF tbF"><label>IP-I<select id="pbFu"></select></label><label>Document<select id="pbFd"></select></label><label>Classe PEB<select id="pbFc"></select></label><label>Statut<select id="pbFs"></select></label><button type="button" class="lnk" id="pbF0" hidden>Effacer les filtres</button></div>');
+  const ids=['pbFu','pbFd','pbFc','pbFs'], go=()=>{ PB_F.u=$('pbFu').value; PB_F.d=$('pbFd').value; PB_F.c=$('pbFc').value; PB_F.s=$('pbFs').value; $('pbF0').hidden=!pbOn(); renderTab(); };
   ids.forEach(i=>$(i).addEventListener('change',go)); $('pbF0').addEventListener('click',()=>{ ids.forEach(i=>$(i).value=''); go(); }); }
  const fill=(id,v,lbl)=>{ const el=$(id), cur=el.value; el.innerHTML='<option value="">'+lbl+'</option>'+v.map(x=>{ const [val,t]=Array.isArray(x)?x:[x,x]; return '<option value="'+esc(val)+'"'+(val===cur?' selected':'')+'>'+esc(t)+'</option>'; }).join(''); };
- const RC=['Téléchargé','Non téléchargé','Non applicable'];
- fill('pbFu',ipiList(),'Toutes les IP-I'); fill('pbFc',[...['A','B','C','D','E','F','G'],'Non Applicable',['—','Non encodée']],'Toutes'); fill('pbFw',RC,'Tous'); fill('pbFg',RC,'Tous'); fill('pbFe',RC,'Tous'); }
+ fill('pbFu',ipiList(),'Toutes les IP-I'); fill('pbFd',PB_DOCS.map(x=>x[1]),'Tous'); fill('pbFc',[...['A','B','C','D','E','F','G'],'Non Applicable',['—','Non encodée']],'Toutes'); fill('pbFs',['Téléchargé','Non téléchargé','Non applicable'],'Tous'); }
 /* bloc ID.08 : codes d'accès (repris de l'immeuble) ; filtre IP-I */
 const CP_F={u:''};
 function cpData(){ const B={}; for(const b of data.immeubles||[]) B[b.id]=b;
@@ -3055,9 +3063,9 @@ function renderTab(){ foldBlocks('#v-tab'); setTimeout(()=>dashAlign('v-tab'),0)
    return '<tr class="'+cl+'">'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===4?' class="mtE"':'')+'>'+(k===0?(r.first?esc(v):''):k===5&&v?'<a href="tel:'+esc(v.replace(/[^+\d]/g,''))+'">'+esc(v)+'</a>':k===6&&v?'<a href="mailto:'+esc(v)+'">'+esc(v)+'</a>':v?esc(v):'—')+'</td>').join('')+'</tr>'; }).join(''):'<tr><td colspan="7">'+(roOn()?'Aucun occupant ne correspond aux filtres.':'Aucune unité.')+'</td></tr>'; }
  ocFilterUi(); const oc=ocData(); $('ocCnt').textContent=oc.filter(r=>r.has).length;
  $('ocRows').innerHTML=oc.length?oc.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':k===7?' class="mtE"':'')+'>'+(v?esc(v):k===7?'<span class="mtNo">Aucune</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(ocOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>';
- pbFilterUi(); { const pb=pbData(); $('pbCnt').textContent=pb.filter(r=>r.c[1]).length;
+ pbFilterUi(); { const pb=pbData(); $('pbCnt').textContent=pb.filter(r=>r.c[6]==='Téléchargé').length; let z=1; pb.forEach(r=>{ if(r.first) z^=1; r.z=z; });
   const rc=v=>'<span class="pbR pbR-'+(v==='Téléchargé'?'ok':v==='Non applicable'?'na':'no')+'">'+esc(v)+'</span>';
-  $('pbRows').innerHTML=pb.length?pb.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>k>=5?'<td>'+rc(v)+'</td>':'<td'+(k===0?' class="mtU"':k>=2?' class="mtE"':'')+'>'+(v?esc(v):k===1?'<span class="mtNo">Non encodée</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">'+(pbOn()?'Aucune IP-U ne correspond aux filtres.':'Aucune unité.')+'</td></tr>'; }
+  $('pbRows').innerHTML=pb.length?pb.map(r=>'<tr class="'+(r.first?'mtG':'')+(r.z?' mtZ':'')+'"><td class="mtU">'+(r.first?esc(r.c[0]):'')+'</td><td>'+esc(r.c[1])+'</td><td>'+(r.doc==='peb'?(r.c[2]?esc(r.c[2]):'<span class="mtNo">Non encodée</span>'):'')+'</td><td class="mtE">'+(r.c[3]?esc(r.c[3]):'—')+'</td><td class="mtE">'+(r.c[4]?esc(r.c[4]):'—')+'</td><td class="mtE">'+(r.c[5]?esc(r.c[5]):'—')+'</td><td>'+rc(r.c[6])+'</td></tr>').join(''):'<tr><td colspan="7">'+(pbOn()?'Aucun document ne correspond aux filtres.':'Aucune unité.')+'</td></tr>'; }
  cpFilterUi(); { const cp=cpData(); $('cpCnt').textContent=cp.filter(r=>r.c[1]||r.c[2]).length;
   $('cpRows').innerHTML=cp.length?cp.map((r,i)=>'<tr'+(i%2?' class="mtZ"':'')+'>'+r.c.map((v,k)=>'<td'+(k===0?' class="mtU"':' class="mtE"')+'>'+(v?esc(v):k?'<span class="mtNo">Aucun</span>':'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="3">'+(CP_F.u?'Aucune IP-U ne correspond au filtre.':'Aucune unité.')+'</td></tr>'; }
  { const U=cbUnits(), G=cbEnts(); $('cbCnt').textContent=U.filter(r=>r.c[3]).length+G.filter(r=>r.c[3]).length;
